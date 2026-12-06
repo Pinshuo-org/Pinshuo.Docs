@@ -1,0 +1,30 @@
+---
+title: "Architecture Overview"
+description: "How the native frontends, the Gateway and the swappable engines connect, and where the three contracts live."
+sidebar:
+  order: 1
+---
+
+![Pinshuo architecture: native frontends, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
+
+Native frontend → Gateway container → several engine containers (pinyin, voice). The Gateway aggregates, picks and ranks, and hands the result back to the frontend. It also sends data outward, asynchronously, for a future Reducer and the downstream record centres (message history, AI learning, statistics). Everything except the frontend is deployed as containers.
+
+## The three contracts
+
+| Contract | Between | Status |
+| --- | --- | --- |
+| `protocol/client/` | Native frontend ↔ Gateway | Draft notes |
+| `protocol/engine/` | Gateway ↔ pinyin and voice engines | Draft notes |
+| `protocol/ingest/` | Gateway → a future Reducer | Reserved |
+
+The `protocol/engine/` contract decides whether an engine can be replaced. Details are in [Protocols and contracts](/en-US/architecture/protocols/).
+
+## Use cases
+
+![Pinshuo use cases](../../../../assets/architecture/pinshuo-usecases.svg)
+
+## Read on
+
+- [Components and dependencies](/en-US/architecture/components/): what each component is and what it depends on.
+- [Data flow](/en-US/architecture/data-flow/): how a keystroke or an utterance travels, and the outbound exit.
+- [Deployment and configuration](/en-US/architecture/deployment/): the containers and the Gateway configuration.

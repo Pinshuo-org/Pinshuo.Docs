@@ -1,0 +1,26 @@
+---
+title: "协议与契约"
+description: "client、engine、ingest 三份契约的范围,以及传输方式和演进规则。"
+sidebar:
+  order: 4
+---
+
+契约独立于任何一种语言,实现放在各组件目录里。
+
+| 目录 | 双方 | 说明 |
+| --- | --- | --- |
+| `protocol/client/` | 原生前端 ↔ Gateway | 含 `client.proto`。服务状态(可用、降级、不可用)按能力分开报告 |
+| `protocol/engine/` | Gateway ↔ 拼音、语音后端 | 含 `engine.proto`。后端用 `GetCapabilities` 声明能力,用 `GetHealth` 报告健康。这份契约决定后端能不能替换 |
+| `protocol/ingest/` | Gateway → 以后的 Reducer | 预留,只有说明 |
+
+## 传输方式
+
+`client` 和 `engine` 提议使用 gRPC,契约用 Protocol Buffers 描述。理由是双向流式适合按键和音频,`.proto` 与语言无关,并且是持久的 HTTP/2 连接。这个决定目前仍是**提议**,需要用最小原型验证前端到 Gateway 的延迟和 Windows 前端的集成方式后才改为已接受。详见[决策记录](/decisions/)。
+
+`ingest` 暂不定传输方式,等 Reducer 要做时再选。
+
+## 演进规则
+
+写 `.proto` 时遵守 protobuf 的演进规则:不复用字段号,新增字段保持可选。改动契约时,同一个提交里同步更新用到它的组件和说明。
+
+Gateway 与后端有协议版本。版本不兼容的后端会被标为不可用,原因是协议版本不匹配,Gateway 照常启动并按退避时间重试发现。

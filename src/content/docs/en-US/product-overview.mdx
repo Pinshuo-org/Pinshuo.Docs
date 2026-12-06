@@ -1,0 +1,28 @@
+---
+title: "Product Overview"
+description: "What Pinshuo is, what it is made of, and how far it has got."
+sidebar:
+  order: 1
+---
+
+import { REPO_URL } from "../../../../site.config.mjs"
+
+Pinshuo is an input method in which pinyin and voice share one input session, and the engines behind it can be replaced.
+
+## What it is made of
+
+- **Native frontends.** They run on the user's machine, take the keystrokes and speech, and show the candidates. Linux uses fcitx5, Windows uses TSF, macOS uses InputMethodKit.
+- **The Gateway.** The frontend talks only to it. It registers several pinyin and voice engines, aggregates, picks and ranks their results, and hands them back to the frontend.
+- **Engines.** One container per engine, running on the same machine, on the LAN or remotely.
+
+How the parts fit together is in the [architecture overview](/en-US/architecture/overview/), and what each component depends on is in [Components and dependencies](/en-US/architecture/components/).
+
+## How far it has got
+
+The current work is a minimal end-to-end slice on Linux: the fcitx5 frontend talks gRPC to the Gateway, and the Gateway talks the engine protocol to the engine containers. The Gateway already provides engine registration, capability discovery, health checks, timeouts and degradation.
+
+These are **not in this phase**: Windows and macOS frontends, aggregation and ranking across several engines, Rime and other voice engines, the Reducer and the downstream record centres.
+
+## License and source
+
+Apache-2.0. The source, the issue tracker and the latest status are in the <a href={REPO_URL}>project repository</a>.

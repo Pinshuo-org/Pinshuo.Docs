@@ -1,0 +1,7 @@
+site:
+  title: 拼说文档
+  description: "拼说(Pinshuo)文档:拼音和语音共用一个会话、后端可替换的输入法。架构、组件、协议和决策记录。"
+social:
+  githubRepository: GitHub 仓库
+languageSelect:
+  accessibleLabel: 选择语言

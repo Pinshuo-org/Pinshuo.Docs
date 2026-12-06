@@ -1,0 +1,64 @@
+localesRoot: src/i18n/locales
+repoRoot: .
+# UI strings: en-US is the base (the generator's hard constraint); zh-CN is the target.
+# Content baseline is zh-CN (root route): Chinese pages are authored first, then en-US pages.
+baseLocale: en-US
+targetLocales:
+  - zh-CN
+# Values that stay identical to the en-US base in every language, listed per file and key with a reason.
+auditIdenticalAllowlist:
+  blog.yml:
+    - ui.starlightBlog.post.date # date format placeholder
+    - ui.starlightBlog.sidebar.rss # technical identifier RSS
+  common.yml:
+    - languageSelect.rootOptionLabel # language name shown in its own language
+    - languageSelect.englishOptionLabel # language name shown in its own language
+  metadata.yml:
+    - locales.root.sourceLocale # language configuration identifier
+    - locales.root.routeLocale # language configuration identifier
+    - locales.root.label # language name shown in its own language
+    - locales.root.lang # language configuration identifier
+    - locales.root.htmlLang # language configuration identifier
+    - locales.root.direction # language configuration identifier
+    - locales.en-US.sourceLocale # language configuration identifier
+    - locales.en-US.routeLocale # language configuration identifier
+    - locales.en-US.label # language name shown in its own language
+    - locales.en-US.lang # language configuration identifier
+    - locales.en-US.htmlLang # language configuration identifier
+    - locales.en-US.direction # language configuration identifier
+    - aliases.zh # language configuration identifier
+    - aliases.zh-CN # language configuration identifier
+    - aliases.zh-Hans # language configuration identifier
+    - aliases.zh-SG # language configuration identifier
+    - aliases.root # language configuration identifier
+    - aliases.en # language configuration identifier
+    - aliases.en-US # language configuration identifier
+    - aliases.en-us # language configuration identifier
+doctor:
+  excludedDirectories:
+    - .astro
+    - .git
+    - .tmp
+    - build
+    - coverage
+    - dist
+    - node_modules
+    - public
+  excludedPathPrefixes:
+    - src/content/docs/
+  textFileExtensions:
+    - .astro
+    - .css
+    - .js
+    - .jsx
+    - .json
+    - .mjs
+    - .ts
+    - .tsx
+    - .yaml
+    - .yml
+  allowlist:
+    legacy-language-change-call: []
+    legacy-locale-path: []
+    legacy-ui-language-literal: []
+    legacy-ui-language-union: []

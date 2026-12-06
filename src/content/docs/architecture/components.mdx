@@ -1,0 +1,42 @@
+---
+title: "组件与依赖"
+description: "每个组件是什么、用什么语言、依赖谁、怎样部署。"
+sidebar:
+  order: 2
+---
+
+## 组件一览
+
+| 组件 | 目录 | 语言与构建 | 部署 |
+| --- | --- | --- | --- |
+| fcitx5 前端 | `frontends/fcitx5/` | C++,CMake,链接 gRPC C++。独立目录,不进 Cargo 工作区 | 原生,不容器化;构建和测试在 podman 容器里进行 |
+| Gateway | `gateway/` | Rust,tonic 与 prost | 容器 |
+| 假后端 | `backends/fake/` | Rust,可注入延迟与失败,供全部自动测试使用 | 容器 |
+| 豆包后端 | `backends/doubao/` | Rust,一个容器同时声明拼音和语音 | 容器,内含 Wine 豆包引擎 |
+| 协议生成代码 | `crates/pinshuo-proto/` | Rust,由 `protocol/` 生成 | 库,随 Gateway 和后端构建 |
+| 延迟探测工具 | `tools/probe/` | Rust | 开发工具 |
+| 部署文件 | `deploy/` | 容器镜像、编排示例、Gateway 配置示例 | |
+
+Windows(TSF)和 macOS 前端在计划中,本期不做。
+
+## 依赖关系
+
+| 谁 | 依赖谁 | 通过什么 |
+| --- | --- | --- |
+| 前端 | Gateway | `protocol/client/`(gRPC) |
+| Gateway | 后端 | `protocol/engine/`(gRPC);后端在能力声明里说明自己提供拼音还是语音 |
+| Gateway | 以后的 Reducer | `protocol/ingest/`(预留,单向、异步) |
+| Gateway 和后端 | `pinshuo-proto` | 同一份由 `.proto` 生成的代码 |
+| 豆包后端 | Wine 豆包引擎 | 一个容器内的桥接子进程;引擎互斥,同一时间只有一个会话占用引擎 |
+
+## 依赖规则
+
+- 前端只连 Gateway,不直接连后端。
+- 后端只通过 `protocol/engine/` 与 Gateway 交互。新增后端 = 一个新容器 + 在 Gateway 配置里登记。
+- **能力以声明为准。** Gateway 只按后端声明的能力路由,不按目录名或容器名推断。
+- 每种能力本期只路由到一个后端。两个后端声明同一能力时,Gateway 启动报冲突,不静默选一个。
+- 契约先于实现:改动 `protocol/` 下的契约时,同一个提交里同步更新用到它的组件和说明。
+
+## 构建工具链
+
+Rust 部分共用一个 Cargo 工作区和一个 `Cargo.lock`。工作区用 `protoc-bin-vendored` 提供 protoc,本机和容器里都不需要单独安装 protoc。

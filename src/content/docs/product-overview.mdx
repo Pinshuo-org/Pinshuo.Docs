@@ -1,0 +1,28 @@
+---
+title: "产品概览"
+description: "拼说是什么、由哪些部分组成,以及目前做到哪一步。"
+sidebar:
+  order: 1
+---
+
+import { REPO_URL } from "../../../site.config.mjs"
+
+拼说(Pinshuo)是一个输入法:拼音和语音共用同一个输入会话,背后的引擎可以替换。
+
+## 它由什么组成
+
+- **原生前端。** 在用户机器上运行,负责接收按键和语音、显示候选。Linux 用 fcitx5,Windows 用 TSF,macOS 用 InputMethodKit。
+- **Gateway。** 前端只连它。它登记多个拼音和语音后端,聚合、优选、排序后把结果交回前端。
+- **后端。** 每个引擎一个容器,位置可以是本机、局域网或远端。
+
+各部分之间的关系见[架构总览](/architecture/overview/),每个组件依赖什么见[组件与依赖](/architecture/components/)。
+
+## 目前做到哪一步
+
+目前做的是 Linux 端到端的最小切片:fcitx5 前端经 gRPC 连 Gateway,Gateway 经引擎协议连后端容器。Gateway 已经提供后端登记、能力发现、健康检查、超时与降级。
+
+下面这些**不在本期**:Windows 和 macOS 前端、多后端的聚合与优选排序、Rime 和其他语音引擎、Reducer 与下游记录中心。
+
+## 许可证与源码
+
+Apache-2.0。源码、问题反馈和最新状态都在<a href={REPO_URL}>项目仓库</a>。

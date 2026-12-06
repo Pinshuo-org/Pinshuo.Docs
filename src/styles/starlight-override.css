@@ -1,0 +1,11 @@
+/* Pinshuo docs: neutral palette placeholder. Replace the values when the brand colours are decided. */
+:root {
+  --sl-color-accent-low: #374151;
+  --sl-color-accent: #4b5563;
+  --sl-color-accent-high: #e5e7eb;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e5e7eb;
+  --sl-color-accent: #4b5563;
+  --sl-color-accent-high: #1f2937;
+}

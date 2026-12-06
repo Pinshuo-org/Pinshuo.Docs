@@ -1,0 +1,32 @@
+---
+title: "拼说 Pinshuo"
+description: "拼音和语音共用一个会话、后端可替换的输入法。"
+template: splash
+hero:
+  tagline: 拼音和语音共用一个会话,后端可替换。
+  actions:
+    - text: 产品概览
+      link: /product-overview/
+      icon: right-arrow
+    - text: 架构总览
+      link: /architecture/overview/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components"
+import { REPO_URL } from "../../../site.config.mjs"
+
+<CardGrid>
+  <Card title="一个会话" icon="pencil">
+    拼音和语音在同一个输入会话里完成,不用在两种输入方式之间来回切换。
+  </Card>
+  <Card title="后端可替换" icon="puzzle">
+    前端只连 Gateway。新增后端等于一个新容器,再在 Gateway 配置里登记。
+  </Card>
+  <Card title="原生前端" icon="laptop">
+    前端在用户机器上运行,能用原生方式实现的就用原生方式实现。
+  </Card>
+  <Card title="契约先于实现" icon="document">
+    前端、后端和外发数据各有一份独立于语言的契约。源码在<a href={REPO_URL}>项目仓库</a>。
+  </Card>
+</CardGrid>

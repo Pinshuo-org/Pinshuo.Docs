@@ -1,0 +1,46 @@
+name: Docs CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+
+concurrency:
+  group: docs-ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_verify:
+    runs-on: ubuntu-latest
+    name: Build and Verify Docs
+    permissions:
+      contents: read
+    env:
+      NODE_VERSION: "24"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Registry neutrality
+        run: pnpm run check:registry
+
+      - name: Residue checks
+        run: pnpm run verify:residue && pnpm run test:residue && pnpm run test:sidebar && pnpm run test:warm-deployment-domains
+
+      - name: Build and verify docs
+        run: pnpm run build:ci

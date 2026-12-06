@@ -1,0 +1,7 @@
+site:
+  title: Pinshuo Docs
+  description: "Pinshuo documentation: one input session for pinyin and voice, with swappable engines behind it. Architecture, components, protocols and decisions."
+social:
+  githubRepository: GitHub repository
+languageSelect:
+  accessibleLabel: Select language

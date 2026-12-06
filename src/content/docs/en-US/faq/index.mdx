@@ -1,0 +1,32 @@
+---
+title: "FAQ"
+description: "What Pinshuo is, how far it works today, which platforms it supports, and where the data goes."
+sidebar:
+  order: 1
+---
+
+import { ISSUES_URL } from "../../../../../site.config.mjs"
+
+## How is Pinshuo different from an ordinary input method?
+
+Pinshuo shares one input session between pinyin and voice, and the engines behind it can be replaced. The frontend talks only to the Gateway, so changing an engine does not change the frontend.
+
+## Which platforms are supported?
+
+The current work is a minimal slice on Linux, with an fcitx5 plugin as the frontend. Windows (TSF) and macOS (InputMethodKit) are planned and not part of this phase.
+
+## Can pinyin and voice be used at the same time?
+
+Not with the Doubao engine: both capabilities share one Wine-hosted Doubao engine, and only one session uses it at a time.
+
+## Does an unavailable engine affect typing?
+
+The Gateway marks the affected capability unavailable, reconnects in the background, and the capability becomes available again once the engine is back. None of these failures makes the Gateway exit or hang.
+
+## Is the text I type recorded?
+
+Logs and error messages record only states, addresses, capability names, error codes and engine ids, never recognised text or pinyin content. The outbound data exit is only reserved for now: there is no Reducer and no record centre.
+
+## Where do I report a problem?
+
+On the <a href={ISSUES_URL}>issues page</a> of the project repository.

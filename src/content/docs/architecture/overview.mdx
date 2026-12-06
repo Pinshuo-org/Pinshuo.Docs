@@ -1,0 +1,30 @@
+---
+title: "架构总览"
+description: "原生前端、Gateway 和可替换后端怎样连在一起,以及三份契约放在哪里。"
+sidebar:
+  order: 1
+---
+
+![拼说架构:原生前端、Gateway、可换后端](../../../assets/architecture/pinshuo-architecture.svg)
+
+原生前端 → Gateway 容器 → 多个后端容器(拼音、语音)。Gateway 负责聚合、优选、排序,把结果交回前端;同时把数据异步向外发出,留给以后的 Reducer 和下游记录中心(历史消息汇总、AI 学习、数据统计)。除前端外,全部以容器部署。
+
+## 三份契约
+
+| 契约 | 双方 | 状态 |
+| --- | --- | --- |
+| `protocol/client/` | 原生前端 ↔ Gateway | 草稿说明 |
+| `protocol/engine/` | Gateway ↔ 拼音、语音后端 | 草稿说明 |
+| `protocol/ingest/` | Gateway → 以后的 Reducer | 预留 |
+
+`protocol/engine/` 这份契约决定后端能不能替换。细节见[协议与契约](/architecture/protocols/)。
+
+## 用例
+
+![拼说用例图](../../../assets/architecture/pinshuo-usecases.svg)
+
+## 接着读
+
+- [组件与依赖](/architecture/components/):每个组件是什么、依赖什么。
+- [数据流](/architecture/data-flow/):一次按键或一段语音怎样走完,以及外发出口。
+- [部署与配置](/architecture/deployment/):容器和 Gateway 配置。

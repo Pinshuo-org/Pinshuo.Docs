@@ -1,0 +1,26 @@
+---
+title: "Protocols and Contracts"
+description: "The scope of the client, engine and ingest contracts, and the transport and evolution rules."
+sidebar:
+  order: 4
+---
+
+The contracts are independent of any language, and the implementations live in the component directories.
+
+| Directory | Between | Notes |
+| --- | --- | --- |
+| `protocol/client/` | Native frontend ↔ Gateway | Contains `client.proto`. Service state (available, degraded, unavailable) is reported per capability |
+| `protocol/engine/` | Gateway ↔ pinyin and voice engines | Contains `engine.proto`. An engine declares capabilities with `GetCapabilities` and reports health with `GetHealth`. This contract decides whether an engine can be replaced |
+| `protocol/ingest/` | Gateway → a future Reducer | Reserved, notes only |
+
+## Transport
+
+`client` and `engine` are proposed to use gRPC, with the contracts described in Protocol Buffers. The reasons are that bidirectional streaming suits keystrokes and audio, that `.proto` is language-independent, and that the HTTP/2 connection is persistent. The decision is still a **proposal**: it becomes accepted only after a minimal prototype has measured the latency from the frontend to the Gateway and checked how the Windows frontend integrates. See the [decision records](/en-US/decisions/).
+
+`ingest` has no transport yet; it will be chosen when the Reducer is built.
+
+## Evolution rules
+
+When writing `.proto` files, follow protobuf's evolution rules: never reuse a field number, and keep new fields optional. A change to a contract updates the components and notes that use it in the same commit.
+
+The Gateway and the engines carry a protocol version. An engine with an incompatible version is marked unavailable with the reason protocol mismatch; the Gateway still starts and retries discovery with backoff.

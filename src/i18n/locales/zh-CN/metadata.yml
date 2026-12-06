@@ -1,0 +1,24 @@
+locales:
+  root:
+    sourceLocale: zh-CN
+    routeLocale: root
+    label: 简体中文
+    lang: zh-CN
+    htmlLang: zh-CN
+    direction: ltr
+  en-US:
+    sourceLocale: en-US
+    routeLocale: en-US
+    label: English
+    lang: en-US
+    htmlLang: en-US
+    direction: ltr
+aliases:
+  zh: root
+  zh-CN: root
+  zh-Hans: root
+  zh-SG: root
+  root: root
+  en: en-US
+  en-US: en-US
+  en-us: en-US
