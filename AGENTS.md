@@ -54,9 +54,9 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 
 ### 部署状态(2026-12-07)
 
-- 已完成:Worker `pinshuo-docs` 已创建,自定义域名 `pinshuo.hagicode.com` 已绑定(代理的 `AAAA 100::` 记录由绑定自动创建),站点在该域名上返回 200。Worker 是用 `cf deploy` 从 `dist/` 的临时副本创建的,`cf` 配置里有 `domains: ["pinshuo.hagicode.com"]`。
-- 未完成:Workers Builds 还没有连到本仓库。`cf builds repos connections upsert` 返回 `8000008`(项目与 Git 账号断开):Cloudflare 的 GitHub App 还没有安装到组织 `Pinshuo-org`。需要组织所有者在 Cloudflare 控制台(Workers & Pages,连接 Git)授权后,再执行 `cf builds repos connections upsert`(provider `github`,账号 `Pinshuo-org`,仓库 `Pinshuo.Docs`)和 `cf builds workers create`(分支 `gh-pages`,部署命令 `npx wrangler deploy`,构建令牌与 `modsift-docs`、`superducky-docs` 相同)。在此之前,`gh-pages` 的更新不会自动部署。
-- workers.dev 地址现在返回 404:临时部署没有开启 workers.dev。Workers Builds 第一次用 `.github/gh-pages/wrangler.jsonc`(`workers_dev: true`)部署后会开启;在此之前,`docs-deploy-gh-pages.yml` 的预热步骤会因 workers.dev 失败,但不会回滚已发布的 `gh-pages`。
+- Worker `pinshuo-docs` 已创建,自定义域名 `pinshuo.hagicode.com` 已绑定(代理的 `AAAA 100::` 记录由绑定自动创建)。Worker 最初是用 `cf deploy` 从 `dist/` 的临时副本创建的,`cf` 配置里有 `domains: ["pinshuo.hagicode.com"]`。
+- Workers Builds 已连到本仓库:Cloudflare 的 GitHub App 已安装到组织 `Pinshuo-org`,触发器监听 `gh-pages`,部署命令 `npx wrangler deploy`,构建令牌与 `modsift-docs`、`superducky-docs` 相同,预览已开启。第一次手动触发的构建成功,workers.dev 地址和 `pinshuo.hagicode.com` 都返回 200。
+- 之后推送 `main` 会经 `docs-deploy-gh-pages.yml` 更新 `gh-pages`,再由 Workers Builds 自动部署。
 
 Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run` 再执行;账号 id、邮箱和令牌不要写进仓库。
 
