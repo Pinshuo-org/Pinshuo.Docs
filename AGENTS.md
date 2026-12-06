@@ -62,7 +62,11 @@ Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run
 
 ## 仓库工作流
 
-当前 `origin` 是 GitHub。`.gitea/workflows/sync-main.yml` 是迁到 NAS 为源之后用的 `main` 中转(只快进,需要 secret `GH_SYNC_TOKEN`);迁移前不会运行。因为发布流程会在 GitHub 上创建 `gh-pages` 分支,NAS 到 GitHub 的同步必须是 sync-main,不能是整库推送镜像,否则镜像会删掉 `gh-pages`。
+本仓库是 `local-hub-source` 形态:NAS 上的 Gitea 是源,`origin` 指向 `http://192.168.50.148:30500/Pinshuo-org/Pinshuo.Docs.git`,GitHub 是远端 `github`。日常只推 `origin`,不要自己推 `github`,也不要强推。
+
+`.gitea/workflows/sync-main.yml` 在 NAS 的 runner 上运行(每次推送 `main`、每 30 分钟、可手动触发),只把 `main` 快进推到 GitHub,需要组织 `Pinshuo-org` 的 secret `GH_SYNC_TOKEN`(已设置)。它不用 `--force` 或 `--mirror`,所以 GitHub 上的 `gh-pages` 和标签不会被删除;GitHub 的 `main` 若分叉,运行会失败而不是覆盖。因此这个仓库不能再配整库推送镜像。
+
+推送 `main` 到 GitHub 会触发 `docs-deploy-gh-pages.yml`,再由 Workers Builds 部署。
 
 ## 内容规则
 
