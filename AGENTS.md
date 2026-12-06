@@ -52,7 +52,7 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 2. `docs-deploy-gh-pages.yml` 把通过校验的 `dist/` 加 `.github/gh-pages/wrangler.jsonc` 作为孤儿提交强制发布到 `gh-pages` 分支,然后用 `scripts/warm-deployment-domains.mjs` 预热 workers.dev 地址和站点域名。工作流本身从不调用 Cloudflare API。
 3. Cloudflare Worker `pinshuo-docs` 通过 Workers Builds 连接本仓库,监听 `gh-pages`,部署命令是 `npx wrangler deploy`。workers.dev 地址保持开启(`workers_dev: true`),因为预热要用。自定义域名 `pinshuo.hagicode.com` 挂在 Worker 上,不写在 `wrangler.jsonc` 里。
 
-### 部署状态(2026-12-07)
+### 部署状态(2026-12-06)
 
 - Worker `pinshuo-docs` 已创建,自定义域名 `pinshuo.hagicode.com` 已绑定(代理的 `AAAA 100::` 记录由绑定自动创建)。Worker 最初是用 `cf deploy` 从 `dist/` 的临时副本创建的,`cf` 配置里有 `domains: ["pinshuo.hagicode.com"]`。
 - Workers Builds 已连到本仓库:Cloudflare 的 GitHub App 已安装到组织 `Pinshuo-org`,触发器监听 `gh-pages`,部署命令 `npx wrangler deploy`,构建令牌与 `modsift-docs`、`superducky-docs` 相同,预览已开启。第一次手动触发的构建成功,workers.dev 地址和 `pinshuo.hagicode.com` 都返回 200。
