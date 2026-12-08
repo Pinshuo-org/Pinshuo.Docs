@@ -2,31 +2,8 @@
 title: "Pinshuo"
 description: "One input session for pinyin and voice. Swap the engines behind it."
 template: splash
-hero:
-  tagline: One session for pinyin and voice. Swap the engines behind it.
-  actions:
-    - text: Product Overview
-      link: /en-US/product-overview/
-      icon: right-arrow
-    - text: Architecture
-      link: /en-US/architecture/overview/
-      variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components"
-import { REPO_URL } from "../../../../site.config.mjs"
+import Home from "../../../components/home/Home.astro"
 
-<CardGrid>
-  <Card title="One session" icon="pencil">
-    Pinyin and voice happen in the same input session, so you do not switch between two input methods.
-  </Card>
-  <Card title="Swappable engines" icon="puzzle">
-    The frontend talks only to the Gateway. A new engine is a new container plus one entry in the Gateway configuration.
-  </Card>
-  <Card title="Native frontends" icon="laptop">
-    The frontend runs on the user's machine, and is implemented natively wherever that is possible.
-  </Card>
-  <Card title="Contracts before code" icon="document">
-    The frontend, the engines and the outbound data each have a language-independent contract. The source is in the <a href={REPO_URL}>project repository</a>.
-  </Card>
-</CardGrid>
+<Home locale="en-US" />

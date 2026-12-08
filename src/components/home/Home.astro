@@ -1,0 +1,145 @@
+---
+import { Image } from "astro:assets"
+import { HOME, type HomeLocale } from "../../data/home"
+import { REPO_URL } from "../../../site.config.mjs"
+import heroImage from "../../assets/home/hero.webp"
+import enginesImage from "../../assets/home/engines.webp"
+import ribbonImage from "../../assets/home/ribbon.webp"
+
+interface Props {
+  locale: HomeLocale
+}
+
+const { locale } = Astro.props
+const t = HOME[locale]
+---
+
+<div class="pin-home" lang={t.lang}>
+  <section class="ph-hero" aria-labelledby="ph-title">
+    <div class="ph-hero-copy">
+      <h1 id="ph-title" aria-label={t.titleLabel}>
+        <span class="ph-title-a" aria-hidden="true">{t.titleParts[0]}</span><span class="ph-title-b" aria-hidden="true">{t.titleParts[1]}</span>
+      </h1>
+      <p class="ph-deck">{t.deck}</p>
+      <p class="ph-lede">{t.lede}</p>
+      <p class="ph-actions">
+        <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.primary.text}</a>
+        <a class="ph-btn" href={t.secondary.href}>{t.secondary.text}</a>
+      </p>
+      <ul class="ph-facts">
+        {t.facts.map((fact) => <li>{fact}</li>)}
+      </ul>
+    </div>
+    <figure class="ph-plate ph-plate-hero">
+      <Image src={heroImage} alt={t.heroAlt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) 56vw, 100vw" loading="eager" fetchpriority="high" />
+      <figcaption>{t.imageNote}</figcaption>
+    </figure>
+  </section>
+
+  <div class="ph-ribbon" aria-hidden="true">
+    <Image src={ribbonImage} alt="" widths={[768, 1280, 1536]} sizes="100vw" loading="lazy" />
+  </div>
+
+  <section class="ph-band ph-session" aria-labelledby="ph-session-title">
+    <div class="ph-text">
+      <h2 id="ph-session-title">{t.sessionTitle}</h2>
+      <p>{t.sessionBody}</p>
+      <p class="ph-small">{t.specimenNote}</p>
+    </div>
+    <figure class="ph-specimen">
+      <div class="ph-card" role="img" aria-label={`${t.specimenPinyin}: ${t.specimenCandidates.join(", ")}`}>
+        <p class="ph-preedit">{t.specimenPinyin}<span class="ph-caret" aria-hidden="true"></span></p>
+        <ol class="ph-cands">
+          {t.specimenCandidates.map((c) => <li>{c}</li>)}
+        </ol>
+        <p class="ph-voice">
+          <span class="ph-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          {t.specimenVoice}
+        </p>
+      </div>
+      <figcaption>{t.specimenLabel}</figcaption>
+    </figure>
+  </section>
+
+  <section class="ph-band ph-engines" aria-labelledby="ph-engines-title">
+    <figure class="ph-plate">
+      <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 44vw, 100vw" loading="eager" />
+      <figcaption>{t.imageNote}</figcaption>
+    </figure>
+    <div class="ph-text">
+      <h2 id="ph-engines-title">{t.enginesTitle}</h2>
+      <p>{t.enginesBody}</p>
+      <div class="ph-table-wrap" tabindex="0" role="region" aria-label={t.ledgerCaption}>
+        <table class="ph-ledger">
+          <caption>{t.ledgerCaption}</caption>
+          <thead>
+            <tr>{t.ledgerHead.map((h) => <th scope="col">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {
+              t.ledger.map(([engine, cap, state]) => (
+                <tr>
+                  <th scope="row">{engine}</th>
+                  <td>{cap}</td>
+                  <td>{state}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="ph-band ph-status" aria-labelledby="ph-status-title">
+    <h2 id="ph-status-title">{t.statusTitle}</h2>
+    <div class="ph-status-cols">
+      <div>
+        <h3>{t.doneTitle}</h3>
+        <ul class="ph-marks ph-done">
+          {t.done.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h3>{t.todoTitle}</h3>
+        <ul class="ph-marks ph-todo">
+          {t.todo.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h3>{t.principlesTitle}</h3>
+        <dl class="ph-rules">
+          {
+            t.principles.map((p) => (
+              <>
+                <dt>{p.term}</dt>
+                <dd>{p.text}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="ph-band ph-index" aria-labelledby="ph-index-title">
+    <h2 id="ph-index-title">{t.indexTitle}</h2>
+    <ul class="ph-index-list">
+      {
+        t.index.map((entry) => (
+          <li>
+            <a href={entry.href}>
+              <span class="ph-index-title">{entry.title}</span>
+              <span class="ph-index-text">{entry.text}</span>
+              <svg class="ph-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <p class="ph-foot">{t.sourceText}<a href={REPO_URL}>{t.sourceLink}</a> · {t.licence}</p>
+</div>
