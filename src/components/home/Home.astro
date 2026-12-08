@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets"
 import { HOME, type HomeLocale } from "../../data/home"
+import { groupVoice, rankPinyin } from "./preferred"
 import { REPO_URL } from "../../../site.config.mjs"
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
@@ -12,6 +13,35 @@ interface Props {
 
 const { locale } = Astro.props
 const t = HOME[locale]
+const d = t.demo
+const sep = locale === "en-US" ? " " : ""
+const plain = (text: string) => text.replace("|", sep)
+const pieces = (text: string) => text.split("|").map((piece) => piece.trim())
+
+const pinyinIds = t.pinyinLanes.map((lane) => lane.id)
+const voiceIds = t.voiceLanes.map((lane) => lane.id)
+const pinyinResult = rankPinyin(t.pinyinLanes, pinyinIds, t.pinyinTotal)
+const voiceGroups = groupVoice(t.voiceLanes, voiceIds)
+const badgeOf = Object.fromEntries([...t.pinyinLanes, ...t.voiceLanes].map((lane) => [lane.id, { badge: lane.badge, name: lane.name }]))
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]))
+const whyFirst = (() => {
+  const first = pinyinResult.ranked[0]
+  return fill(first.level === "A" ? d.whyWhole : d.whyPart, { n: first.engines.length, m: pinyinResult.participants })
+})()
+const tagText = pinyinResult.label === "anchor" ? d.tagAnchor : pinyinResult.label === "consensus" ? d.tagConsensus : ""
+
+const demoData = {
+  copy: d,
+  pinyinLanes: t.pinyinLanes,
+  pinyinTotal: t.pinyinTotal,
+  voiceLanes: t.voiceLanes,
+}
+const pinyinRoster = t.roster.filter((e) => e.pinyin).sort((a, b) => a.pinyin! - b.pinyin!)
+const voiceRoster = t.roster.filter((e) => e.speech).sort((a, b) => a.speech! - b.speech!)
+const rows = [
+  { key: "pinyin", title: t.rosterPinyin, engines: pinyinRoster, rank: (e: (typeof t.roster)[number]) => e.pinyin! },
+  { key: "speech", title: t.rosterVoice, engines: voiceRoster, rank: (e: (typeof t.roster)[number]) => e.speech! },
+]
 ---
 
 <div class="pin-home" lang={t.lang}>
@@ -20,7 +50,7 @@ const t = HOME[locale]
       <h1 id="ph-title" aria-label={t.titleLabel}>
         <span class="ph-title-a" aria-hidden="true">{t.titleParts[0]}</span><span class="ph-title-b" aria-hidden="true">{t.titleParts[1]}</span>
       </h1>
-      <p class="ph-deck">{t.deck}</p>
+      <p class="ph-deck">{pieces(t.deck).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</p>
       <p class="ph-lede">{t.lede}</p>
       <p class="ph-actions">
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.primary.text}</a>
@@ -40,54 +70,183 @@ const t = HOME[locale]
     <Image src={ribbonImage} alt="" widths={[768, 1280, 1536]} sizes="100vw" loading="lazy" />
   </div>
 
-  <section class="ph-band ph-session" aria-labelledby="ph-session-title">
-    <div class="ph-text">
-      <h2 id="ph-session-title">{t.sessionTitle}</h2>
-      <p>{t.sessionBody}</p>
-      <p class="ph-small">{t.specimenNote}</p>
+  <section class="ph-band ph-prefer" aria-labelledby="ph-prefer-title">
+    <div class="ph-prefer-head">
+      <h2 id="ph-prefer-title">{pieces(d.title).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</h2>
+      <p>{d.body}</p>
+      <ol class="ph-steps">
+        {
+          d.steps.map((step) => (
+            <li>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
     </div>
-    <figure class="ph-specimen">
-      <div class="ph-card" role="img" aria-label={`${t.specimenPinyin}: ${t.specimenCandidates.join(", ")}`}>
-        <p class="ph-preedit">{t.specimenPinyin}<span class="ph-caret" aria-hidden="true"></span></p>
-        <ol class="ph-cands">
-          {t.specimenCandidates.map((c) => <li>{c}</li>)}
-        </ol>
-        <p class="ph-voice">
-          <span class="ph-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          {t.specimenVoice}
-        </p>
+
+    <div class="ph-demo" data-demo={JSON.stringify(demoData)}>
+      <div class="ph-demo-top">
+        <div class="ph-tabs" role="tablist" aria-label={plain(d.title)}>
+          <button class="ph-tab" role="tab" id="ph-tab-pinyin" aria-controls="ph-panel-pinyin" aria-selected="true" data-tab="pinyin">{d.tabPinyin}</button>
+          <button class="ph-tab" role="tab" id="ph-tab-voice" aria-controls="ph-panel-voice" aria-selected="false" tabindex="-1" data-tab="voice">{d.tabVoice}</button>
+        </div>
+        <p class="ph-hint">{d.enginesLabel}</p>
+        <button class="ph-replay" type="button" hidden data-replay>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v4h4" /></svg>
+          {d.replay}
+        </button>
       </div>
-      <figcaption>{t.specimenLabel}</figcaption>
-    </figure>
+
+      <div class="ph-panel" role="tabpanel" id="ph-panel-pinyin" aria-labelledby="ph-tab-pinyin" data-panel="pinyin">
+        <p class="ph-pre">{d.pinyinInput}<code>nihaoshijie</code></p>
+        <div class="ph-flow">
+          <div class="ph-lanes" aria-label={d.pinyinLanesTitle}>
+            {
+              t.pinyinLanes.map((lane, i) => (
+                <section class="ph-lane" data-engine={lane.id} style={`--lane: ${i}`}>
+                  <button class="ph-lane-toggle" type="button" aria-pressed="true" disabled>
+                    <span class="ph-badge" aria-hidden="true">{lane.badge}</span>
+                    <span class="ph-lane-name">{lane.name}</span>
+                    <span class="ph-pri" aria-hidden="true">{i + 1}</span>
+                  </button>
+                  <ol>
+                    {lane.items.map((item, n) => <li style={`--i: ${n}`}>{item.text}</li>)}
+                  </ol>
+                </section>
+              ))
+            }
+          </div>
+          <svg class="ph-merge" viewBox="0 0 48 24" width="48" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h42M36 4l8 8-8 8" /></svg>
+          <div class="ph-result" aria-live="polite">
+            <h4>{d.pinyinResultTitle}</h4>
+            <ol class="ph-res-list" data-pinyin-result>
+              {
+                pinyinResult.ranked.map((item, n) => (
+                  <li data-key={`${item.text}|${item.consumed}`} class:list={{ "is-first": n === 0 }}>
+                    <span class="ph-res-text">{item.text}</span>
+                    <span class="ph-prov">
+                      {item.engines.map((id) => <span class="ph-badge ph-badge-sm" title={badgeOf[id].name}>{badgeOf[id].badge}<span class="ph-sr">{badgeOf[id].name}</span></span>)}
+                    </span>
+                    {n === 0 && tagText ? <span class="ph-tag">{tagText}</span> : null}
+                  </li>
+                ))
+              }
+            </ol>
+            <p class="ph-why" data-pinyin-why>{whyFirst}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ph-panel" role="tabpanel" id="ph-panel-voice" aria-labelledby="ph-tab-voice" data-panel="voice" hidden>
+        <p class="ph-pre">{d.voiceSaid}<span class="ph-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
+        <div class="ph-flow">
+          <div class="ph-lanes" aria-label={d.voiceLanesTitle}>
+            {
+              t.voiceLanes.map((lane, i) => (
+                <section class="ph-lane" data-engine={lane.id} style={`--lane: ${i}`}>
+                  <button class="ph-lane-toggle" type="button" aria-pressed="true" disabled>
+                    <span class="ph-badge" aria-hidden="true">{lane.badge}</span>
+                    <span class="ph-lane-name">{lane.name}</span>
+                    <span class="ph-pri" aria-hidden="true">{i + 1}</span>
+                  </button>
+                  <p class="ph-said">{lane.text}</p>
+                </section>
+              ))
+            }
+          </div>
+          <svg class="ph-merge" viewBox="0 0 48 24" width="48" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h42M36 4l8 8-8 8" /></svg>
+          <div class="ph-result" aria-live="polite">
+            <h4>{d.voiceResultTitle}</h4>
+            <div data-voice-result>
+              <p class="ph-verdict">{voiceGroups.length > 1 ? d.voiceChoose : d.voiceAgree}</p>
+              <ol class="ph-choices">
+                {
+                  voiceGroups.map((group, n) => (
+                    <li>
+                      <span class:list={["ph-choice", { "is-first": n === 0 }]}>
+                        <span class="ph-choice-no">{n + 1}</span>
+                        <span class="ph-res-text">{group.text}</span>
+                        <span class="ph-prov">
+                          {group.engines.map((id) => <span class="ph-badge ph-badge-sm" title={badgeOf[id].name}>{badgeOf[id].badge}<span class="ph-sr">{badgeOf[id].name}</span></span>)}
+                        </span>
+                      </span>
+                    </li>
+                  ))
+                }
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="ph-small ph-demo-note">{d.note}</p>
+    </div>
   </section>
 
   <section class="ph-band ph-engines" aria-labelledby="ph-engines-title">
-    <figure class="ph-plate">
-      <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 44vw, 100vw" loading="eager" />
-      <figcaption>{t.imageNote}</figcaption>
-    </figure>
-    <div class="ph-text">
-      <h2 id="ph-engines-title">{t.enginesTitle}</h2>
-      <p>{t.enginesBody}</p>
-      <div class="ph-table-wrap" tabindex="0" role="region" aria-label={t.ledgerCaption}>
-        <table class="ph-ledger">
-          <caption>{t.ledgerCaption}</caption>
-          <thead>
-            <tr>{t.ledgerHead.map((h) => <th scope="col">{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {
-              t.ledger.map(([engine, cap, state]) => (
-                <tr>
-                  <th scope="row">{engine}</th>
-                  <td>{cap}</td>
-                  <td>{state}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+    <div class="ph-engines-head">
+      <figure class="ph-plate">
+        <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 30vw, 100vw" loading="eager" />
+        <figcaption>{t.imageNote}</figcaption>
+      </figure>
+      <div class="ph-text">
+        <h2 id="ph-engines-title">{pieces(t.enginesTitle).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</h2>
+        <p>{t.enginesBody}</p>
       </div>
+    </div>
+
+    <div class="ph-roster" role="group" aria-label={t.rosterTitle}>
+      <h3 class="ph-roster-title">{t.rosterTitle}</h3>
+      {
+        rows.map((row) => (
+          <div class="ph-row" data-row={row.key}>
+            <h4>
+              {row.title}
+              <span class="ph-row-note">{t.rosterPriority} 1 → {row.engines.length}</span>
+            </h4>
+            <ol class="ph-slots">
+              {
+                row.engines.map((engine, n) => (
+                  <li class="ph-slot" data-eng={engine.id} tabindex="0" style={`--n: ${n}`}>
+                    <span class="ph-slot-no" aria-label={`${t.rosterPriority} ${row.rank(engine)}`}>{row.rank(engine)}</span>
+                    <span class="ph-badge" aria-hidden="true">{engine.badge}</span>
+                    <strong>{engine.name}</strong>
+                    <span class="ph-slot-desc">{engine.desc}</span>
+                    {engine.tag ? <span class="ph-slot-tag">{engine.tag}</span> : null}
+                  </li>
+                ))
+              }
+              <li class="ph-slot ph-slot-new" style={`--n: ${row.engines.length}`}>
+                <span class="ph-plus" aria-hidden="true">+</span>
+                <strong>{t.rosterNew.title}</strong>
+                <span class="ph-slot-desc">{t.rosterNew.text}</span>
+              </li>
+            </ol>
+          </div>
+        ))
+      }
+      <p class="ph-small">{t.rosterSource}</p>
+    </div>
+
+    <div class="ph-table-wrap" tabindex="0" role="region" aria-label={t.ledgerCaption}>
+      <table class="ph-ledger">
+        <caption>{t.ledgerCaption}</caption>
+        <thead>
+          <tr>{t.ledgerHead.map((h) => <th scope="col">{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {
+            t.ledger.map(([subject, scope, state]) => (
+              <tr>
+                <th scope="row">{subject}</th>
+                <td>{scope}</td>
+                <td>{state}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -143,3 +302,224 @@ const t = HOME[locale]
 
   <p class="ph-foot">{t.sourceText}<a href={REPO_URL}>{t.sourceLink}</a> · {t.licence}</p>
 </div>
+
+<script>
+  import { groupVoice, rankPinyin, type PinyinLane, type VoiceLane } from "./preferred"
+
+  interface Copy {
+    tagAnchor: string
+    tagConsensus: string
+    pinyinSingle: string
+    whyWhole: string
+    whyPart: string
+    voiceAgree: string
+    voiceChoose: string
+    voiceCommitted: string
+    empty: string
+  }
+  interface Data {
+    copy: Copy
+    pinyinLanes: PinyinLane[]
+    pinyinTotal: number
+    voiceLanes: VoiceLane[]
+  }
+
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+  const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, key) => String(values[key]))
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+
+  function init(root: HTMLElement) {
+    const data = JSON.parse(root.dataset.demo ?? "{}") as Data
+    const copy = data.copy
+    const lookup = new Map<string, { badge: string; name: string }>()
+    ;[...data.pinyinLanes, ...data.voiceLanes].forEach((lane) => lookup.set(lane.id, { badge: lane.badge, name: lane.name }))
+    const active = { pinyin: new Set(data.pinyinLanes.map((l) => l.id)), voice: new Set(data.voiceLanes.map((l) => l.id)) }
+    let tab: "pinyin" | "voice" = "pinyin"
+    let timer = 0
+    let chosen: number | null = null
+
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")]
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")]
+    const replay = root.querySelector<HTMLButtonElement>("[data-replay]")!
+    replay.hidden = false
+    root.classList.add("is-live")
+    root.querySelectorAll<HTMLButtonElement>(".ph-lane-toggle").forEach((b) => (b.disabled = false))
+
+    const badge = (id: string) => {
+      const info = lookup.get(id)!
+      const span = el("span", "ph-badge ph-badge-sm", info.badge)
+      span.title = info.name
+      span.append(el("span", "ph-sr", info.name))
+      return span
+    }
+
+    function flip(list: HTMLElement, mutate: () => void) {
+      const before = new Map<string, number>()
+      list.querySelectorAll<HTMLElement>("[data-key]").forEach((li) => before.set(li.dataset.key!, li.getBoundingClientRect().top))
+      mutate()
+      if (reduced()) return
+      list.querySelectorAll<HTMLElement>("[data-key]").forEach((li) => {
+        const old = before.get(li.dataset.key!)
+        if (old === undefined) {
+          li.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "cubic-bezier(0.16, 1, 0.3, 1)" })
+          return
+        }
+        const delta = old - li.getBoundingClientRect().top
+        if (delta) li.animate([{ transform: `translateY(${delta}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(0.16, 1, 0.3, 1)" })
+      })
+    }
+
+    function renderPinyin() {
+      const list = root.querySelector<HTMLElement>("[data-pinyin-result]")!
+      const why = root.querySelector<HTMLElement>("[data-pinyin-why]")!
+      const result = rankPinyin(data.pinyinLanes, [...active.pinyin], data.pinyinTotal)
+      flip(list, () => {
+        list.replaceChildren(
+          ...result.ranked.map((item, n) => {
+            const li = el("li", n === 0 ? "is-first" : "")
+            li.dataset.key = `${item.text}|${item.consumed}`
+            li.append(el("span", "ph-res-text", item.text))
+            const prov = el("span", "ph-prov")
+            item.engines.forEach((id) => prov.append(badge(id)))
+            li.append(prov)
+            if (n === 0 && result.label) li.append(el("span", "ph-tag", result.label === "anchor" ? copy.tagAnchor : copy.tagConsensus))
+            return li
+          }),
+        )
+      })
+      if (!result.ranked.length) why.textContent = copy.empty
+      else if (result.participants === 1) why.textContent = copy.pinyinSingle
+      else {
+        const first = result.ranked[0]
+        why.textContent = fill(first.level === "A" ? copy.whyWhole : copy.whyPart, { n: first.engines.length, m: result.participants })
+      }
+    }
+
+    function renderVoice() {
+      window.clearTimeout(timer)
+      chosen = null
+      const host = root.querySelector<HTMLElement>("[data-voice-result]")!
+      const groups = groupVoice(data.voiceLanes, [...active.voice])
+      host.replaceChildren()
+      if (!groups.length) {
+        host.append(el("p", "ph-verdict", copy.empty))
+        return
+      }
+      const agree = groups.length === 1
+      host.append(el("p", "ph-verdict", agree ? copy.voiceAgree : copy.voiceChoose))
+      const ol = el("ol", "ph-choices")
+      const items: HTMLElement[] = []
+      groups.forEach((group, n) => {
+        const li = el("li")
+        const row = agree ? el("span", "ph-choice") : el("button", "ph-choice")
+        if (!agree) (row as HTMLButtonElement).type = "button"
+        if (n === 0) row.classList.add("is-first")
+        row.append(el("span", "ph-choice-no", String(n + 1)), el("span", "ph-res-text", group.text))
+        const prov = el("span", "ph-prov")
+        group.engines.forEach((id) => prov.append(badge(id)))
+        row.append(prov)
+        li.append(row)
+        ol.append(li)
+        items.push(row)
+        if (!agree) row.addEventListener("click", () => commit(n))
+      })
+      host.append(ol)
+      const done = el("p", "ph-committed")
+      done.hidden = true
+      host.append(done)
+      const bar = el("div", "ph-countdown")
+      bar.hidden = agree
+      bar.append(el("span"))
+      host.append(bar)
+
+      function commit(n: number) {
+        window.clearTimeout(timer)
+        chosen = n
+        items.forEach((row, i) => row.classList.toggle("is-chosen", i === n))
+        bar.hidden = true
+        done.hidden = false
+        done.textContent = `${copy.voiceCommitted}:${groups[n].text}`
+      }
+      if (agree) commit(0)
+      else if (!reduced()) {
+        bar.classList.add("is-running")
+        timer = window.setTimeout(() => commit(0), 4000)
+      }
+    }
+
+    function render() {
+      if (tab === "pinyin") renderPinyin()
+      else renderVoice()
+    }
+
+    function arrive() {
+      const panel = root.querySelector<HTMLElement>(`[data-panel="${tab}"]`)!
+      panel.classList.remove("is-playing")
+      void panel.offsetWidth
+      panel.classList.add("is-playing")
+    }
+
+    function selectTab(name: "pinyin" | "voice") {
+      tab = name
+      tabs.forEach((b) => {
+        const on = b.dataset.tab === name
+        b.setAttribute("aria-selected", String(on))
+        b.tabIndex = on ? 0 : -1
+      })
+      panels.forEach((p) => (p.hidden = p.dataset.panel !== name))
+      render()
+      arrive()
+    }
+
+    tabs.forEach((b) => {
+      b.addEventListener("click", () => selectTab(b.dataset.tab as "pinyin" | "voice"))
+      b.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
+        const next = tab === "pinyin" ? "voice" : "pinyin"
+        selectTab(next)
+        root.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)!.focus()
+      })
+    })
+
+    root.querySelectorAll<HTMLElement>(".ph-lane").forEach((lane) => {
+      const toggle = lane.querySelector<HTMLButtonElement>(".ph-lane-toggle")!
+      toggle.addEventListener("click", () => {
+        const id = lane.dataset.engine!
+        const set = active[tab]
+        if (set.has(id)) set.delete(id)
+        else set.add(id)
+        const on = set.has(id)
+        toggle.setAttribute("aria-pressed", String(on))
+        lane.classList.toggle("is-off", !on)
+        render()
+      })
+    })
+
+    replay.addEventListener("click", () => {
+      render()
+      arrive()
+    })
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            arrive()
+            io.disconnect()
+          }
+        },
+        { threshold: 0.35 },
+      )
+      io.observe(root)
+    }
+    void chosen
+  }
+
+  document.querySelectorAll<HTMLElement>(".ph-demo").forEach(init)
+</script>

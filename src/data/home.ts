@@ -1,9 +1,48 @@
-// Copy for the homepage (src/components/home/Home.astro). One entry per locale; keep both in step.
+// Copy and data for the homepage (src/components/home/Home.astro). One entry per locale; keep both in step.
+import type { PinyinLane, VoiceLane } from "../components/home/preferred"
+
 export type HomeLocale = "zh-CN" | "en-US"
+
+export interface RosterEngine {
+  id: string
+  name: string
+  badge: string
+  desc: string
+  tag?: string
+  /** 1-based priority in `pinyin_engines` / `speech_engines` of the product repository's deploy/gateway.toml. */
+  pinyin?: number
+  speech?: number
+}
+
+export interface DemoCopy {
+  title: string
+  body: string
+  steps: { title: string; text: string }[]
+  tabPinyin: string
+  tabVoice: string
+  enginesLabel: string
+  replay: string
+  note: string
+  pinyinInput: string
+  pinyinLanesTitle: string
+  pinyinResultTitle: string
+  tagAnchor: string
+  tagConsensus: string
+  pinyinSingle: string
+  whyWhole: string
+  whyPart: string
+  voiceSaid: string
+  voiceLanesTitle: string
+  voiceResultTitle: string
+  voiceAgree: string
+  voiceChoose: string
+  voiceCommitted: string
+  voiceGivenBy: string
+  empty: string
+}
 
 export interface HomeCopy {
   lang: string
-  base: string
   titleParts: [string, string]
   titleLabel: string
   deck: string
@@ -13,16 +52,20 @@ export interface HomeCopy {
   facts: string[]
   heroAlt: string
   imageNote: string
-  sessionTitle: string
-  sessionBody: string
-  specimenLabel: string
-  specimenPinyin: string
-  specimenCandidates: string[]
-  specimenVoice: string
-  specimenNote: string
+  demo: DemoCopy
+  pinyinLanes: PinyinLane[]
+  pinyinTotal: number
+  voiceLanes: VoiceLane[]
   enginesTitle: string
   enginesBody: string
   enginesAlt: string
+  rosterTitle: string
+  rosterPinyin: string
+  rosterVoice: string
+  rosterPriority: string
+  rosterSource: string
+  rosterNew: { title: string; text: string }
+  roster: RosterEngine[]
   ledgerCaption: string
   ledgerHead: [string, string, string]
   ledger: [string, string, string][]
@@ -40,38 +83,123 @@ export interface HomeCopy {
   licence: string
 }
 
+// Illustrative candidates for the pre-edit "nihaoshijie" (11 letters), the example in decision 0018. Order = rank in each engine.
+const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }): PinyinLane[] => [
+  {
+    id: "doubao",
+    name: names.doubao,
+    badge: "豆",
+    items: [
+      { text: "你好", consumed: 5 },
+      { text: "你好世界", consumed: 11 },
+      { text: "拟好", consumed: 5 },
+      { text: "你", consumed: 2 },
+      { text: "尼好", consumed: 5 },
+    ],
+  },
+  {
+    id: "wanxiang",
+    name: names.wanxiang,
+    badge: "万",
+    items: [
+      { text: "你好", consumed: 5 },
+      { text: "你好世界", consumed: 11 },
+      { text: "你", consumed: 2 },
+      { text: "泥好", consumed: 5 },
+    ],
+  },
+  {
+    id: "sogou",
+    name: names.sogou,
+    badge: "搜",
+    items: [
+      { text: "你好世界", consumed: 11 },
+      { text: "你好视界", consumed: 11 },
+      { text: "你好", consumed: 5 },
+      { text: "你", consumed: 2 },
+    ],
+  },
+]
+
+// Illustrative speech results for one utterance. Priority follows speech_engines.
+const VOICE_LANES = (names: { doubao: string; xunfei: string; qwen: string; azure: string }): VoiceLane[] => [
+  { id: "doubao", name: names.doubao, badge: "豆", text: "下午三点开会" },
+  { id: "xunfei", name: names.xunfei, badge: "讯", text: "下午3点开会。" },
+  { id: "qwen", name: names.qwen, badge: "Q", text: "下午三点开会" },
+  { id: "azure", name: names.azure, badge: "A", text: "下午三点开会议" },
+]
+
 export const HOME: Record<HomeLocale, HomeCopy> = {
   "zh-CN": {
     lang: "zh-CN",
-    base: "",
     titleParts: ["拼", "说"],
     titleLabel: "拼说 Pinshuo",
-    deck: "拼音和语音,共用一个输入会话。",
-    lede: "前端只连 Gateway。新增一个后端,就是一个新容器,再在 Gateway 配置里登记一行。",
+    deck: "多个引擎一起听、一起答,|择优上屏。",
+    lede: "拼音和语音都这样做:同时问好几个引擎,各家独立汇报,Gateway 优选。每个引擎的长处都用得上,哪一家掉线也不耽误输入。",
     primary: { text: "产品概览", href: "/product-overview/" },
     secondary: { text: "架构总览", href: "/architecture/overview/" },
-    facts: ["Linux:fcitx5 与 IBus", "gRPC + 引擎协议", "Apache-2.0"],
+    facts: ["4 个拼音引擎、6 个语音引擎", "Linux:fcitx5、IBus;Windows:拼音", "Apache-2.0"],
     heroAlt: "一个沿拼图缝切成两半的对话气泡,橙色一半是排字方块与拼音笔画,青色一半是声波竖条,正在合拢。",
     imageNote: "插画由 Codex 生成",
-    sessionTitle: "一个会话,两种输入。",
-    sessionBody:
-      "拼音和语音在同一个输入会话里完成,不用在两种输入方式之间来回切换。按键和语音都从同一个前端进来,走同一个 Gateway,结果上屏的方式也一样。",
-    specimenLabel: "示意,非真实截图",
-    specimenPinyin: "pinshuo",
-    specimenCandidates: ["拼说", "品说", "拼硕"],
-    specimenVoice: "语音识别中",
-    specimenNote: "候选卡片由独立的界面辅助进程画出;它不可用时,前端退回系统自带的候选窗。",
-    enginesTitle: "引擎在后面,可以换。",
+    demo: {
+      title: "同时问,一起答,|择优上屏。",
+      body: "拼音和语音共用一个输入会话,也共用一条思路:不押注某一个引擎,让它们同时工作、同时汇报,由 Gateway 比较之后选出最好的那一份。",
+      steps: [
+        { title: "同时问", text: "每一次按键、每一次按住说话,都并发发给所有选中的引擎。" },
+        { title: "同时报", text: "各引擎独立给出自己的候选或识别文字。慢的、断开的那一路退出,其余照常。" },
+        { title: "择优", text: "拼音按覆盖整段、多数一致、名次融合排序;语音归一后一致就直接上屏,有分歧就出选择卡。" },
+      ],
+      tabPinyin: "拼音",
+      tabVoice: "语音",
+      enginesLabel: "参与的引擎(点一下开关)",
+      replay: "重放",
+      note: "示意:数据是固定的例子,排序按 Gateway 的规则(决策 0009、0018)在页面里现算,不是真实引擎的录像。",
+      pinyinInput: "预编辑",
+      pinyinLanesTitle: "各引擎的答案",
+      pinyinResultTitle: "优选后的候选",
+      tagAnchor: "优选 · 主引擎",
+      tagConsensus: "优选 · 多数一致",
+      pinyinSingle: "只剩一路,没有优选可言:顺序就是这个引擎自己的顺序。",
+      whyWhole: "第一项:整句,{n}/{m} 个引擎给出",
+      whyPart: "第一项:{n}/{m} 个引擎给出",
+      voiceSaid: "按住说话",
+      voiceLanesTitle: "各引擎听到的",
+      voiceResultTitle: "Gateway 的决定",
+      voiceAgree: "归一后一致,直接上屏",
+      voiceChoose: "有分歧,出选择卡:倒计时到点自动选优先级最高的一路",
+      voiceCommitted: "已上屏",
+      voiceGivenBy: "{names} 给出",
+      empty: "没有选中的引擎",
+    },
+    pinyinLanes: PINYIN_LANES({ doubao: "豆包", wanxiang: "万象", sogou: "搜狗" }),
+    pinyinTotal: 11,
+    voiceLanes: VOICE_LANES({ doubao: "豆包", xunfei: "讯飞", qwen: "Qwen3-ASR", azure: "Azure" }),
+    enginesTitle: "上游可以换,|也可以加。",
     enginesBody:
-      "每个引擎一个容器,位置可以在本机、局域网或远端。Gateway 登记它们、发现它们的能力、检查健康、处理超时与降级。语音可以配多个引擎同时识别,结果不一致时出一张选择卡,让你来选。",
+      "每个引擎是一个容器,在本机、局域网或远端都行。Gateway 登记它们、发现能力、检查健康。新增一个上游,等于新增一个容器,再在 Gateway 配置里登记一行,顺序就是优先级。",
     enginesAlt: "一个木质排字柜,五个一模一样的方形抽屉,其中一个半抽出,正被拉杆换下。",
-    ledgerCaption: "引擎现状,照实写",
-    ledgerHead: ["引擎", "能力", "验证到哪一步"],
+    rosterTitle: "现在接着的上游",
+    rosterPinyin: "拼音",
+    rosterVoice: "语音",
+    rosterPriority: "优先级",
+    rosterSource: "来自随仓库的部署配置 deploy/gateway.toml;每个引擎要自己准备安装包或模型。",
+    rosterNew: { title: "你的引擎", text: "一个新容器,加配置里的一行" },
+    roster: [
+      { id: "doubao", name: "豆包", badge: "豆", desc: "豆包输入法(经 Wine 运行)", pinyin: 1, speech: 1 },
+      { id: "wanxiang", name: "万象", badge: "万", desc: "Rime 引擎,万象拼音方案", pinyin: 2 },
+      { id: "sogou", name: "搜狗", badge: "搜", desc: "搜狗拼音 Linux 版", pinyin: 3 },
+      { id: "xunfei", name: "讯飞", badge: "讯", desc: "讯飞输入法 Linux 版", tag: "语音需联网", pinyin: 4, speech: 2 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 3 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 4 },
+      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "本地语音识别", tag: "本机 CPU", speech: 5 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 6 },
+    ],
+    ledgerCaption: "验证到哪一步,照实写",
+    ledgerHead: ["对象", "范围", "验证到哪一步"],
     ledger: [
+      ["多个拼音引擎的融合", "Gateway", "用假后端和单元测试验证过;没有用真实的多个拼音引擎测过"],
       ["豆包", "拼音、语音", "只用假桥接测过,没有在真实引擎上运行过"],
-      ["讯飞", "语音", "只测了协议层"],
-      ["Qwen3-ASR", "语音", "只测了协议层"],
-      ["Rime 等其他拼音引擎", "拼音", "还没有做"],
+      ["讯飞、Qwen3-ASR", "语音", "只测了协议层"],
     ],
     principlesTitle: "几条不动的规矩",
     principles: [
@@ -83,12 +211,13 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     doneTitle: "已经有的",
     done: [
       "Linux 上的端到端:fcitx5 与 IBus 经 gRPC 连 Gateway",
-      "后端登记、能力发现、健康检查、超时与降级",
+      "多拼音引擎并发询问、融合排序,界面标出每个候选来自谁",
       "多引擎语音,结果不一致时出选择卡",
-      "界面辅助进程原型(KDE Wayland 与 X11)",
+      "后端登记、能力发现、健康检查、超时与降级",
+      "Windows 拼音前端(第一版:薄 TSF DLL 加代理进程)",
     ],
     todoTitle: "还没有做的",
-    todo: ["Windows(TSF)与 macOS(InputMethodKit)前端", "Rime 等其他拼音引擎", "Gateway 的外发出口", "Reducer 与下游记录中心"],
+    todo: ["macOS(InputMethodKit)前端", "Windows 上的语音", "Gateway 的外发出口", "Reducer 与下游记录中心"],
     indexTitle: "从哪里读起",
     index: [
       { title: "产品概览", text: "拼说是什么,由哪些部分组成,以及目前做到哪一步。", href: "/product-overview/" },
@@ -104,35 +233,74 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
   },
   "en-US": {
     lang: "en-US",
-    base: "/en-US",
     titleParts: ["Pin", "shuo"],
     titleLabel: "Pinshuo",
-    deck: "Pinyin and voice, in one input session.",
-    lede: "The frontend talks only to the Gateway. A new engine is a new container plus one entry in the Gateway configuration.",
+    deck: "Many engines listen and answer at once.| The best answer wins.",
+    lede: "Pinyin and voice work the same way: ask several engines at the same time, let each report on its own, and let the Gateway pick. Every engine's strength is used, and one going down does not stop you typing.",
     primary: { text: "Product Overview", href: "/en-US/product-overview/" },
     secondary: { text: "Architecture", href: "/en-US/architecture/overview/" },
-    facts: ["Linux: fcitx5 and IBus", "gRPC + engine protocol", "Apache-2.0"],
+    facts: ["4 pinyin engines, 6 voice engines", "Linux: fcitx5, IBus. Windows: pinyin", "Apache-2.0"],
     heroAlt: "A speech bubble cut along a jigsaw seam into two halves sliding together: the orange half made of type blocks and a pinyin stroke, the teal half of vertical sound-wave bars.",
     imageNote: "Illustration generated with Codex",
-    sessionTitle: "One session, two ways in.",
-    sessionBody:
-      "Pinyin and voice happen in the same input session, so you do not switch between two input methods. Keystrokes and speech enter through the same frontend, go through the same Gateway, and commit text the same way.",
-    specimenLabel: "Illustration, not a real screenshot",
-    specimenPinyin: "pinshuo",
-    specimenCandidates: ["拼说", "品说", "拼硕"],
-    specimenVoice: "Listening",
-    specimenNote: "The candidate card is drawn by a separate UI helper process. When it is unavailable, the frontend falls back to the system candidate window.",
-    enginesTitle: "The engines sit behind it, and they swap.",
+    demo: {
+      title: "Ask together, answer together,| pick the best.",
+      body: "Pinyin and voice share one input session and one idea: do not bet on a single engine. Let them all work and report at the same time, and let the Gateway compare and choose the best one.",
+      steps: [
+        { title: "Ask together", text: "Every keystroke and every press-to-talk goes to all the selected engines at once." },
+        { title: "Report together", text: "Each engine gives its own candidates or transcript. A slow or disconnected one drops out; the rest carry on." },
+        { title: "Pick", text: "Pinyin is ranked by whole-input coverage, majority agreement and rank fusion. Voice is normalised: if it agrees it commits, if not a selection card appears." },
+      ],
+      tabPinyin: "Pinyin",
+      tabVoice: "Voice",
+      enginesLabel: "Engines taking part (click to toggle)",
+      replay: "Replay",
+      note: "Illustration: the data is a fixed example, and the order is computed on this page by the Gateway's rules (decisions 0009 and 0018). It is not a recording of real engines.",
+      pinyinInput: "Pre-edit",
+      pinyinLanesTitle: "What each engine answers",
+      pinyinResultTitle: "Candidates after picking",
+      tagAnchor: "Best · main engine",
+      tagConsensus: "Best · majority agrees",
+      pinyinSingle: "Only one engine left, so there is nothing to pick from: the order is that engine's own.",
+      whyWhole: "First: the whole sentence, given by {n} of {m} engines",
+      whyPart: "First: given by {n} of {m} engines",
+      voiceSaid: "Press to talk",
+      voiceLanesTitle: "What each engine heard",
+      voiceResultTitle: "The Gateway's decision",
+      voiceAgree: "Same after normalising: commit directly",
+      voiceChoose: "They differ: a selection card appears, and when the countdown ends the highest-priority one is chosen",
+      voiceCommitted: "Committed",
+      voiceGivenBy: "{names}",
+      empty: "No engine selected",
+    },
+    pinyinLanes: PINYIN_LANES({ doubao: "Doubao", wanxiang: "Wanxiang", sogou: "Sogou" }),
+    pinyinTotal: 11,
+    voiceLanes: VOICE_LANES({ doubao: "Doubao", xunfei: "iFlytek", qwen: "Qwen3-ASR", azure: "Azure" }),
+    enginesTitle: "Swap the upstreams,| or add one.",
     enginesBody:
-      "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do, checks their health and handles timeouts and fallback. Several voice engines can recognise at once; when they disagree, a selection card lets you choose.",
+      "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do and checks their health. Adding an upstream means a new container plus one line in the Gateway configuration; the order is the priority.",
     enginesAlt: "A wooden type-case rack with five identical square drawers, one half pulled out and being swapped by a lever.",
-    ledgerCaption: "Where the engines stand, as it is",
-    ledgerHead: ["Engine", "Capability", "How far it is verified"],
+    rosterTitle: "The upstreams plugged in today",
+    rosterPinyin: "Pinyin",
+    rosterVoice: "Voice",
+    rosterPriority: "Priority",
+    rosterSource: "From the deployment config shipped in the repository, deploy/gateway.toml. You supply each engine's installer or model yourself.",
+    rosterNew: { title: "Your engine", text: "One new container plus one line of config" },
+    roster: [
+      { id: "doubao", name: "Doubao", badge: "豆", desc: "Doubao IME, run through Wine", pinyin: 1, speech: 1 },
+      { id: "wanxiang", name: "Wanxiang", badge: "万", desc: "Rime engine, Wanxiang schema", pinyin: 2 },
+      { id: "sogou", name: "Sogou", badge: "搜", desc: "Sogou Pinyin for Linux", pinyin: 3 },
+      { id: "xunfei", name: "iFlytek", badge: "讯", desc: "iFlytek IME for Linux", tag: "voice needs network", pinyin: 4, speech: 2 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 3 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 4 },
+      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "Local speech recognition", tag: "local CPU", speech: 5 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 6 },
+    ],
+    ledgerCaption: "How far it is verified, as it is",
+    ledgerHead: ["Subject", "Scope", "How far it is verified"],
     ledger: [
+      ["Fusing several pinyin engines", "Gateway", "Verified with fake backends and unit tests; never tested with several real pinyin engines"],
       ["Doubao", "Pinyin, voice", "Tested only against a fake bridge, never run on the real engine"],
-      ["iFlytek", "Voice", "Tested at the protocol layer only"],
-      ["Qwen3-ASR", "Voice", "Tested at the protocol layer only"],
-      ["Rime and other pinyin engines", "Pinyin", "Not built yet"],
+      ["iFlytek, Qwen3-ASR", "Voice", "Tested at the protocol layer only"],
     ],
     principlesTitle: "A few rules that stay put",
     principles: [
@@ -144,12 +312,13 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     doneTitle: "Done",
     done: [
       "End to end on Linux: fcitx5 and IBus reach the Gateway over gRPC",
-      "Backend registry, capability discovery, health checks, timeouts and fallback",
+      "Several pinyin engines asked at once and fused, with each candidate marked by who gave it",
       "Multi-engine voice, with a selection card when results differ",
-      "A UI helper prototype (KDE Wayland and X11)",
+      "Backend registry, capability discovery, health checks, timeouts and fallback",
+      "A Windows pinyin frontend (first version: a thin TSF DLL plus a proxy process)",
     ],
     todoTitle: "Not done",
-    todo: ["Windows (TSF) and macOS (InputMethodKit) frontends", "Rime and other pinyin engines", "The Gateway's outbound egress", "Reducer and the downstream record centre"],
+    todo: ["A macOS (InputMethodKit) frontend", "Voice on Windows", "The Gateway's outbound egress", "Reducer and the downstream record centre"],
     indexTitle: "Where to start reading",
     index: [
       { title: "Product Overview", text: "What Pinshuo is, what it is made of, and how far it has got.", href: "/en-US/product-overview/" },
