@@ -8,21 +8,26 @@ sidebar:
 ## Pinyin
 
 1. The frontend sends the keystroke to the Gateway over `protocol/client/` (`PinyinKey`, paging with `PinyinPage`, picking with `PinyinSelect`).
-2. The Gateway finds the pinyin engine by declared capability and forwards it over `protocol/engine/`.
-3. The engine returns candidates. The Gateway tidies them up and hands them back; the frontend gives them to the UI helper to draw the card, or draws them in the system candidate window when the helper is unavailable.
+2. The Gateway finds the pinyin engine by declared capability and forwards it over `protocol/engine/`. With several pinyin engines configured (`pinyin_engines`), it sends the key to every lane at once and waits for a limited time.
+3. The engines return candidates. With several engines the Gateway fuses them by coverage, majority agreement and rank and keeps only the first three pages; see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/).
+4. The Gateway hands them back; the frontend gives them to the UI helper to draw the card (with who offered each candidate and who is taking part), or draws them in the system candidate window when the helper is unavailable.
 
-Every pinyin keystroke makes a round trip through the Gateway. That is fine with the pinyin engine on the same machine and clearly slower with a remote one.
+Every pinyin keystroke makes a round trip through the Gateway. That is fine with the pinyin engine on the same machine and clearly slower with a remote one. With several engines, a slow secondary engine that exceeds `pinyin_lane_wait_ms` drops out of that composition instead of delaying the first page.
 
 ## Voice
 
 1. The user holds the voice key (right Alt by default) and the frontend sends `SpeechPress`; on release it sends `SpeechRelease`.
 2. The Gateway passes press and release on to the voice engines. **Audio does not travel through the frontend or the Gateway:** the Doubao engine and each recognition service read the microphone themselves.
 3. While recording and recognising, the Gateway pushes the phase, the input level and drafts to the frontend on the `SessionEvents` stream; the final text arrives as `SpeechFinal` and the frontend commits it.
-4. With several voice engines configured, the Gateway presses and releases all of them together, merges the results and shows a choice card when they differ; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+4. With several voice engines configured, the Gateway presses and releases all of them together, merges the results and shows a choice card when they differ; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/). Once a result is in, the Gateway first replaces misrecognised spellings with the correct ones locally from the vocabulary (decision 0008), and then merges.
 
 ![Sequence of one multi-engine voice input](../../../../assets/architecture/pinshuo-speech-sequence.svg)
 
 Pinyin and voice share one session, and the exclusion is checked inside it: pressing voice while a pinyin composition is open gets `PINYIN_COMPOSING`, and typing pinyin during voice gets `SPEECH_IN_PROGRESS`.
+
+## Status
+
+The Gateway pushes its full status to the frontend over `WatchStatus`, and subscribing does not need an input session. The frontend passes it to the UI helper, and the system tray and status panel show the state of the frontend, the Gateway, pinyin, voice and each engine (decision 0011).
 
 ## Failure and degradation
 

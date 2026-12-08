@@ -8,21 +8,26 @@ sidebar:
 ## 拼音
 
 1. 前端把按键经 `protocol/client/` 发给 Gateway(`PinyinKey`、翻页 `PinyinPage`、选词 `PinyinSelect`)。
-2. Gateway 按后端声明的能力找到拼音后端,经 `protocol/engine/` 转发。
-3. 后端返回候选。Gateway 整理后交回前端,前端把候选交给界面辅助进程画卡片;辅助进程不可用时,画在系统自带的候选窗里。
+2. Gateway 按后端声明的能力找到拼音后端,经 `protocol/engine/` 转发。配了多个拼音后端(`pinyin_engines`)时,并发发给每一路,限时等待。
+3. 后端返回候选。多个后端时,Gateway 按覆盖度、多数一致和名次融合成一份,只保留前 3 页;见[多引擎拼音](/architecture/multi-engine-pinyin/)。
+4. Gateway 交回前端,前端把候选交给界面辅助进程画卡片(带每个候选由谁给出、谁在参与);辅助进程不可用时,画在系统自带的候选窗里。
 
-拼音每敲一键都要往返 Gateway。拼音后端在本机时延迟可接受,放到远端会明显变慢。
+拼音每敲一键都要往返 Gateway。拼音后端在本机时延迟可接受,放到远端会明显变慢。多后端时,慢的次要后端超过 `pinyin_lane_wait_ms` 就退出这一段组合,不拖慢首页。
 
 ## 语音
 
 1. 用户按住语音键(默认右 Alt),前端发 `SpeechPress`;松开时发 `SpeechRelease`。
 2. Gateway 把按下和松开转给语音后端。**音频不经过前端和 Gateway:** 豆包引擎和各识别服务自己读麦克风。
 3. 录音和识别期间,Gateway 经 `SessionEvents` 流向前端推送阶段、输入电平和草稿;最终文字用 `SpeechFinal` 推送,前端上屏。
-4. 配了多个语音引擎时,Gateway 同时按下、同时松开,合并各路结果,不一致时出选择卡,见[多引擎语音](/architecture/multi-engine-speech/)。
+4. 配了多个语音引擎时,Gateway 同时按下、同时松开,合并各路结果,不一致时出选择卡,见[多引擎语音](/architecture/multi-engine-speech/)。识别结果出来后,Gateway 先按词表在本地把误识别写法替换成正确写法(决策 0008),再合并。
 
 ![一次多引擎语音输入的时序](../../../assets/architecture/pinshuo-speech-sequence.svg)
 
 拼音和语音共用一个会话,互斥在会话内部检查:拼音有组合时按下语音会得到 `PINYIN_COMPOSING`,语音进行中敲拼音会得到 `SPEECH_IN_PROGRESS`。
+
+## 状态
+
+Gateway 经 `WatchStatus` 向前端推送完整状态,订阅不需要创建输入会话。前端把它转给界面辅助进程,由系统托盘和状态面板显示前端、Gateway、拼音、语音和各后端的状态(决策 0011)。
 
 ## 失败与降级
 

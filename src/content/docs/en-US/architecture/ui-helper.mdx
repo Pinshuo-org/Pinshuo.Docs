@@ -2,12 +2,12 @@
 title: "The UI Helper"
 description: "The candidate card, voice panel, choice card, toolbar and settings panel are drawn by a separate process, and how the frontend works with it."
 sidebar:
-  order: 5
+  order: 6
 ---
 
-The candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel are drawn by a separate process, `pinshuo-ui`. It is written in Rust and drives Qt Quick through cxx-qt. The frontend (fcitx5 or IBus) starts it and talks to it on a local address using the UI protocol in `protocol/ui/`. It only displays: it does not handle keys and does not talk to the Gateway (decisions 0005 and 0006).
+The candidate card, the voice panel, the multi-engine choice card, the floating toolbar, the settings panel and the system tray status panel are drawn by a separate process, `pinshuo-ui`. It is written in Rust and drives Qt Quick through cxx-qt. The frontend (fcitx5 or IBus) starts it and talks to it on a local address using the UI protocol in `protocol/ui/`. It only displays: it does not handle keys and does not talk to the Gateway (decisions 0005 and 0006).
 
-It is currently a **prototype**: the protocol, the rendering and the safety rules work, and on Linux it has an overlay (does not take focus, stays on top, clicks pass through) and follows the caret. The window shells for Windows and macOS are not built.
+It is currently a **prototype**: the protocol, the rendering and the safety rules work, and on Linux it has an overlay (does not take focus, stays on top, clicks pass through) and follows the caret. The window shells for Windows and macOS are not built; the Windows frontend draws its candidate window inside the TSF DLL for now, until the helper is ported (decision 0015).
 
 ## Why a separate process
 
@@ -48,6 +48,14 @@ The card needs to know where the caret is:
 - The floating toolbar stays on screen while Pinshuo is the current input method, can be dragged, and has a settings entry and a close button.
 - The settings panel is a separate window for the size and position of the voice panel, the recognition engines, sounds, the floating toolbar and so on; changes are written to the configuration files at once.
 - Both are optional parts of the protocol (`Toolbar`, `OpenSettings`). When the helper does not report these capabilities the frontend does not send the messages, and typing is unaffected.
+
+## System tray and status panel
+
+The Gateway pushes status over `WatchStatus`; fcitx5 and IBus subscribe from a background thread and hand it to the helper over the UI protocol (decision 0011). The helper puts an icon in the system tray, and a right click opens or closes the status panel. The panel is drawn as a chain following the real architecture (frontend → Gateway → pinyin and voice → each engine); the links change colour with state, engines hang under the capability they serve as capsules in their own colour, and every link also carries a status word, so it does not rely on colour alone. It also has an "Open settings…" entry. The panel content does not depend on the platform; the only window host so far is the Linux one (layer-shell on KDE Wayland, X11 and a plain-window fallback).
+
+## Where candidates come from
+
+With several pinyin engines the candidate page carries who offered each candidate, which engines are taking part and which have dropped out, and why the first one is first (decision 0014). The UI uses this to label the engine beside each candidate and to say "Best pick · main engine" or "Best pick · majority agrees". These fields are in the existing candidate page, so the UI protocol does not change.
 
 ## Build and packaging
 

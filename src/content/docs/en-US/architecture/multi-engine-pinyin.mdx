@@ -1,0 +1,83 @@
+---
+title: "Multi-engine Pinyin"
+description: "While you type pinyin, several pinyin engines offer candidates at once, and the Gateway fuses them by coverage, majority agreement and rank and says who offered each candidate."
+sidebar:
+  order: 4
+---
+
+The Gateway can have several pinyin engines handle the same pinyin at once: on every key each engine updates its own candidates, and the Gateway fuses them into one list for the frontend. As with voice, this is a best pick: the engines all report together, the Gateway picks from what comes back, and each engine's strengths get used (decisions 0009, 0014 and 0018). It supplements the "one engine per capability" rule without overturning it.
+
+## How to turn it on
+
+Set `pinyin_engines` under `[gateway]` in `gateway.toml` to the ids of the pinyin engines to use together; the order is the priority:
+
+| Value | Behaviour |
+| --- | --- |
+| Two or more | Multi-pinyin: these engines offer candidates together |
+| One | Only that engine provides pinyin |
+| Absent | Chosen from the declared capabilities, exactly as before (one engine per capability) |
+
+Registering an engine without listing it in `pinyin_engines` makes two engines declare pinyin, and startup reports a conflict. The pinyin engines available today are Doubao, Wanxiang, Sogou and Xunfei; the repository's `deploy/gateway.toml` has `["doubao", "wanxiang", "sogou", "xunfei"]`. Wanxiang and Sogou do not start by default and need their profile in the orchestration.
+
+## How one keystroke runs
+
+1. **Sent at once.** Letters, Backspace, Esc and the other keys forwarded to the engine go to every lane of the composition at once. Space, number keys, paging and the up and down keys are handled inside the Gateway, with the same rules as a single engine.
+2. **Limited wait.** The first engine (the anchor) is waited for until its own request times out; any other engine that has not answered within `pinyin_lane_wait_ms` (150 ms by default) drops out of this composition.
+3. **Fusion.** The lanes' candidates are fused into one list, with the ranking below.
+4. **Back to the frontend.** The frontend sees the fused result, and the snapshot number is assigned by the Gateway itself and goes up on every new fusion; picking on an old snapshot gets `STALE_CANDIDATES`.
+
+When a lane has a problem (disconnect, timeout, a preedit or result code that disagrees with the anchor, restart) it drops out of this composition, and the composition goes on with the rest, with the candidates fused again from the remaining engines. A dropped engine is reset before the next composition starts and joins again if that succeeds. When no lane is left, the composition is discarded as with a single engine and `CAPABILITY_UNAVAILABLE` is returned.
+
+## Ranking
+
+Fusion uses one sort key: `(coverage level, majority agreement, consumed letters, RRF score, engine priority, rank)`.
+
+- **Coverage level.** Coverage is the number of pinyin letters a candidate consumes divided by the letters in the current preedit. A candidate that covers the whole preedit is level A, the rest are level B, and A comes first. To count as level A, a whole-preedit candidate must contain non-ASCII characters and either sit on some engine's first page (rank 5 or better) or be offered by at least two engines.
+- **Majority agreement.** The number of engines offering the candidate is strictly more than half of the engines that have candidates; within one level these come first.
+- **Consumed letters.** Within one tier, the candidate that consumes more comes first.
+- **RRF score.** Score = Σ weight / (60 + rank), with every engine's weight currently 1. Engines' scores are not added up directly because they are not comparable, and swapping an engine or upgrading a model needs no recalibration.
+- **The rest.** Then engine priority and rank. Duplicates are identified by the candidate text plus the consumed length.
+
+The first position has its own rule: the anchor's first candidate (the highest-priority engine still in the composition) stays first when it has the highest coverage level in the list; but if strictly more than half of the engines agree on another candidate as their first, that one replaces it. When the anchor's first candidate has a lower coverage level, the first candidate is simply the first after sorting. With one lane left, its own order is kept and only duplicates are removed. So what Space commits is predictable: either the main engine's first candidate or the one a majority of engines agree on.
+
+The fused result keeps only the first 3 pages of 5, 15 candidates in all; for anything further, keep typing letters.
+
+### An example
+
+With the preedit `nihaoshijie`, both Doubao and Wanxiang put "你好", which consumes only the first two characters, first and the whole sentence "你好世界" second, while Sogou puts the whole sentence first. All three engines offer the whole sentence. By coverage the whole sentence is level A and "你好" is level B, so the first candidate is "你好世界". This is why 0018 revised 0009: ranking by rank alone left the engines' scores nearly tied, so the anchor's first candidate "你好" stayed on top and the whole sentence was pushed to second.
+
+### Where candidates come from
+
+An engine reports how many pinyin letters each candidate consumes (`consumed_lens`). Without it, "你" consuming only `ni` cannot be told from "你" consuming the whole preedit, and the remaining pinyin on each engine does not line up after a partial pick. For an engine that does not report it, every candidate is treated as covering the whole preedit, so its partial candidates are overrated. Doubao infers it only when the preedit has apostrophes, and leaves it empty when it is not sure.
+
+## Picking a candidate
+
+A fused candidate records which engines it came from and its index in each engine's full list. Picking selects first on the highest-priority source engine and also on the other engines that offered the same candidate, so their own engines learn the choice too. An engine that does not have the candidate is reset first, and the remaining pinyin is replayed into it letter by letter; an engine whose replay fails or times out drops out of this composition.
+
+## What the frontend sees
+
+The candidate page carries three optional fields, all empty with a single engine (decision 0014):
+
+- `sources`: which engines offered each candidate, in engine priority order.
+- `lanes`: one entry per configured pinyin engine, either taking part (`ACTIVE`) or dropped out (`DROPPED`). Dropped engines are in the list too, so the UI can show who dropped out.
+- `preferred`: why the first candidate is first, `ANCHOR` for the main engine's own first candidate and `CONSENSUS` for a majority of engines agreeing.
+
+The UI uses them to label who offered each candidate and to say "Best pick · main engine" or "Best pick · majority agrees". The fields carry engine ids and nothing beyond pinyin and candidates.
+
+## Capability state
+
+With several engines there is no single route for pinyin: all configured engines available is `AVAILABLE`, some available is `DEGRADED`, none available is `UNAVAILABLE`.
+
+## Costs and limits
+
+- Priority comes only from configuration order. User preference is not learned.
+- Every key waits for each lane. A slow secondary engine drops out of the composition instead of slowing the first page. Sogou has to wait for its candidate window to redraw; reading two pages by default takes about 130 ms, close to the default 150 ms wait, so if it keeps dropping out, raise `pinyin_lane_wait_ms` or give the Sogou engine `--pages 1`.
+- **Not built:** the part of decision 0018 where engines read deeper after a pause in typing and pages are integrated in the background. The ranking rules and the three-page cut are implemented, but no real engine declares the deep-read capability and nothing is pushed to the frontend as pages arrive.
+- **Verification status:** fusion, anchoring, dropping out and the replay after a pick have only been verified with fake engines and unit tests. The Xunfei engine provides pinyin and voice together, serves only one at a time, and needs network access.
+
+## Tunables
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `pinyin_engines` | Ids of the pinyin engines used together; the order is the priority | Absent |
+| `pinyin_lane_wait_ms` | The most milliseconds a secondary engine is waited for on one key; one that exceeds it drops out of this composition. The first engine is not limited | 150 |

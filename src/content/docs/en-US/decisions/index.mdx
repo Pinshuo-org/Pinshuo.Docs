@@ -1,6 +1,6 @@
 ---
 title: "Decision Records"
-description: "Pinshuo's architecture decisions: native frontends with container engines, gRPC transport, language and engine layout, the frontend split, the UI helper and multi-engine voice."
+description: "Pinshuo's architecture decisions: native frontends with container engines, gRPC transport, language and engine layout, the frontend split, the UI helper, multi-engine voice and pinyin, the vocabulary, tray status, new engines, the Windows frontend, and the plan to move C++ to Rust."
 sidebar:
   order: 1
 ---
@@ -30,7 +30,7 @@ Status: accepted (2026-12-06).
 
 - Rust for the Gateway and the engines, C++ for the frontend.
 - One directory per engine; capabilities are what the engine declares; Doubao is one container with two capabilities.
-- In this phase each capability is routed to one engine.
+- Each capability is routed to one engine by default. 0007 (voice) and 0009 (pinyin) add the exception: with several engines configured they are used together. This does not overturn the rule.
 - Code is selectively copied from two source repositories and then evolved, not moved wholesale.
 
 ## 0004 Frontend split: voice and pinyin installable separately, fcitx5 and IBus both supported
@@ -69,3 +69,105 @@ Status: accepted (2026-12-07). Supplements the "one engine per capability" rule 
 - Results that agree after normalising are merged and committed; differing ones show a choice card whose countdown picks the first when it runs out.
 - Given up: "learned ranking". The price is that every press occupies all engines.
 
+## 0008 Vocabulary: hot words and voice corrections independent of the engine, replaced locally by the Gateway
+
+Status: accepted (2026-12-07). Adds an optional call to 0001's "engines only interact through the engine protocol".
+
+- The vocabulary lives in the Gateway and is independent of the engine, in the existing format of voice-term and hot-word files.
+- Once a lane's final text is in, the Gateway replaces misrecognised spellings with the correct ones locally. On the choice card, a higher vocabulary score comes first; only the order changes, and the rule for automatic picking does not.
+- A change to the vocabulary takes effect on the next utterance, without a restart.
+- The engine protocol gains an optional `SetVocabulary`, sent only to engines that declare the vocabulary capability (currently Azure).
+- Teaching Doubao hot words changes remote state, needs the user's consent and cannot be rolled back, so it is not part of the automatic path.
+
+## 0009 Multi-pinyin engines: ask together, fuse by rank, anchor the first position
+
+Status: accepted (2026-12-07). The ranking in items 3 and 4 is revised by 0018. Supplements 0001's "one engine per capability" and mirrors 0007.
+
+- `pinyin_engines` lists the pinyin engines to use together; the order is the priority.
+- Keys are sent to every lane at once, with a limited wait for secondary engines; slow, disagreeing or disconnected ones drop out of the composition.
+- Fusion uses weighted reciprocal rank fusion (RRF); the first candidate is by default the anchor engine's first, and another candidate that strictly more than half of the engines put first can replace it.
+- The engine protocol gains an optional `consumed_lens`: how many pinyin letters each candidate consumes.
+- A pick is made on the source engine; the others are reset and the remaining pinyin is replayed.
+
+## 0010 The Wanxiang pinyin engine: librime driving the Wanxiang scheme, in a container
+
+Status: accepted (2026-12-08).
+
+- A new engine `backends/wanxiang`: librime plus the Wanxiang scheme, pinyin only, not started by default.
+- The Wanxiang data lives in a dedicated directory on the host, not in the image.
+- It joins the Gateway through `pinyin_engines`. The C shim part has been replaced by 0017.
+
+## 0011 The system tray shows Gateway and engine status
+
+- The Gateway pushes its full status to the frontend over `WatchStatus`, and subscribing needs no input session.
+- fcitx5 and IBus subscribe and hand it to the UI helper, which draws the system tray and the status panel: a chain of frontend → Gateway → pinyin and voice → each engine, with a status word on every link.
+- The panel's window host exists only for Linux so far; Windows and macOS are left for later.
+
+## 0012 The Sogou pinyin engine: fcitx4 plus Sogou for Linux from an old image, in a container
+
+Status: accepted (2026-12-07).
+
+- The runtime image is based on Ubuntu 20.04 and built by the user from their own installer; Pinshuo does not distribute it.
+- Candidates are read from Sogou's drawing calls: an LD_PRELOAD library hooks the text drawing and logs each frame's text inside the container.
+- It joins the Gateway through `pinyin_engines`. The C++ implementation of the library has been replaced by 0019.
+
+## 0013 The Xunfei engine: pinyin and voice in one container
+
+- One container, one engine, one Xunfei input method instance, declaring pinyin and voice and exclusive: it serves only one at a time.
+- Pinyin candidates are read from kimpanel. The engine id and container keep the old voice engine's, so an existing deployment only needs `xunfei` added to `pinyin_engines`.
+- The container needs network access, because voice connects to the Xunfei cloud.
+
+## 0014 Showing multi-pinyin in the frontend: who offered the candidate, who is taking part, why the best pick is that one
+
+Status: accepted (2026-12-08). Supplements 0009 and mirrors 0007's multi-engine voice UI.
+
+- The candidate page gains three optional fields: `sources` (who offered each candidate), `lanes` (whether each pinyin engine is taking part or has dropped out) and `preferred` (why the first one is first: the main engine or majority agreement).
+- Dropped engines are in `lanes` too, so the UI can show who dropped out.
+- The UI protocol reuses the candidate page and does not change. The fields carry engine ids only.
+
+## 0015 The Windows frontend: a thin TSF DLL plus a proxy process
+
+Status: accepted (2026-12-08). The first version is pinyin only.
+
+- Two processes: `pinshuo-tsf.dll` depends only on the Windows SDK and contains no gRPC; the proxy process runs the pinyin state machine and talks gRPC to the Gateway, one per user.
+- They talk over a named pipe with synchronous requests and replies, and repeated redraws within one request keep only the last.
+- Key translation and the candidate window (GDI) are in the DLL, until the UI helper is ported to Windows.
+- Voice, the UI helper and a 32-bit DLL are known follow-ups.
+
+## 0016 The Windows frontend moves to Rust and the C++ implementation is retired
+
+Status: accepted (2026-12-08).
+
+- `frontends/tsf/` becomes a separate Cargo workspace, and the C++ version stays in git history.
+- 0015's architecture is unchanged; what changes is the language and the build: `cargo-xwin` cross-compiles x86_64, i686 and ARM64 on Linux, and Visual Studio and vcpkg are no longer needed.
+
+## 0017 The Wanxiang engine drops the C shim; Rust calls librime's function table directly
+
+Status: accepted (2026-12-08). Replaces 0010's "thin C shim".
+
+- The C shim and the `cc` build dependency are removed; Rust declares librime's structs and calls the function table directly.
+- The hand-written layout is guarded three ways: a runtime check of the function table's size, offset unit tests, and tests against the real librime in a container. bindgen is not used.
+
+## 0018 Ranking for multi-pinyin: coverage first, majority agreement
+
+Status: partly implemented (2026-12-08). Revises 0009's fusion and first-position anchoring.
+
+- The sort key is coverage level, majority agreement, consumed letters, RRF score, engine priority and rank. A whole sentence ranks ahead of a candidate that only consumes the first few characters.
+- The fused result keeps only the first 3 pages.
+- Implemented: the ranking rules and the three-page cut. **Not implemented:** engines reading deeper after a pause in typing and integrating pages in the background; no real engine declares the deep-read capability.
+
+## 0019 The Sogou interception library moves to Rust and the C++ implementation is retired
+
+Status: accepted (2026-12-08).
+
+- The library becomes a Rust cdylib and needs neither Qt headers nor a C++ compiler.
+- The price is hard-coding two Qt 5 memory layouts (`QRect` and `QString`). Qt 6 does not apply, and Sogou uses Qt 5.
+
+## 0020 The remaining C++: fcitx5 keeps a thin shell, the rest becomes Rust
+
+Status: accepted (2026-12-08).
+
+- End state: fcitx5 keeps a C++ shell of about 240 lines, the overlay C++ in the UI helper stays for now, and all other C++ is ported to Rust.
+- Order: the Rust frontend core `frontends/core` first, then the IBus engine and a Rust library plus the shell for fcitx5.
+- No coexistence: once the Rust version passes the ported tests, the matching C++ version is deleted.
+- The port is still under way; the progress is in the original in the project repository.

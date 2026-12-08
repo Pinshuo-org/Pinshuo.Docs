@@ -2,7 +2,7 @@
 title: "Deployment and Configuration"
 description: "How the containers are deployed and orchestrated, and what each entry of the Gateway configuration means."
 sidebar:
-  order: 7
+  order: 8
 ---
 
 Except for the frontend and the UI helper, the Gateway and every engine are deployed as containers, on the same machine, on the LAN or remotely. The frontend and the UI helper are not containerised; each platform packages them with its own native toolchain.
@@ -14,14 +14,17 @@ Except for the frontend and the UI helper, the Gateway and every engine are depl
 - `pinshuo.sh`: a plain rootless podman script that does not need `podman.socket`, and handles building, starting, stopping, status and logs (`build`, `up`, `down`, `status`, `logs`). `up --gateway-only` starts only the Gateway, to check the connection path.
 - `compose.yaml`: a standard Compose file for environments with the user-level `podman.socket` enabled or with Docker Compose.
 
-There are seven services: `gateway`, `doubao`, and five voice adapter containers, `asr-local`, `asr-funasr`, `asr-azure`, `asr-xunfei` and `asr-qwen`.
+There are nine services: `gateway`, `doubao`, `wanxiang`, `sogou`, and five voice containers, `asr-sensevoice`, `asr-funasr`, `asr-azure`, `asr-xunfei` and `asr-qwen`. `wanxiang` and `sogou` are not started by default; add them with `--profile wanxiang` or `--profile sogou`. `asr-xunfei` provides pinyin and voice in one container.
+
+Enabling a pinyin engine takes two steps: register it in the Gateway configuration and add it to `pinyin_engines`. Registering without listing it makes two engines declare pinyin, and startup reports a conflict.
 
 ## How things connect
 
 - **Frontend → Gateway:** the host and the Gateway container share a directory (by default `$XDG_RUNTIME_DIR/pinshuo`), mounted at `/run/pinshuo` in the container. The Gateway creates `gateway.sock` there with permissions 0600, and the frontend points at it with the environment variable `PINSHUO_GATEWAY_ADDR`. Container port mapping is not used, because a rootless container's port mapping cannot deliver host traffic to the container's loopback address.
 - **Gateway → engines:** all containers mount the same directory and the Gateway reaches the engines over Unix sockets, with no exposed ports. For an engine on another machine use `tcp:host:port`.
-- **Voice adapter → recognition service:** a recognition service is a systemd user service on the host, with its socket at `$XDG_RUNTIME_DIR/<service>/api.sock`. Each adapter container mounts the matching directory. When the service is not running, that engine is unavailable and its lane shows as failed in the Gateway while the others carry on.
-- After restarting a recognition service, restart its adapter container too (`podman restart pinshuo-asr-<engine>` or `up`), or it keeps the directory that existed before the service deleted and recreated it.
+- **Voice adapter → recognition service:** the recognition service and the adapter are in the same container; the entry script starts the service and then the adapter, and if either exits the whole container exits. The service's socket is in a private directory inside the container and is not mounted on the host, so no matching service is needed on the host. The container reads the host's audio socket to record, and audio does not travel through the frontend or the Gateway. The model files it needs (a credentials file for Azure, a built base image for Xunfei) must be prepared first. When an engine cannot start, its lane shows as failed in the Gateway while the others carry on.
+- **Wanxiang and Sogou:** Wanxiang needs its own data directory on the host (by default `~/.local/share/pinshuo/wanxiang`); the Sogou runtime image must be built from your own installer, and Pinshuo does not distribute it. The Xunfei base image likewise must be built from your own installer.
+- **Vocabulary and choice history:** the host's vocabulary directory is mounted read-only at `/vocabulary` in the Gateway container; the multi-engine choice history (counts only, no recognised text) is written to a directory mounted from the host and survives a container rebuild.
 - The Doubao engine needs its own Wine prefix directory and a `bridge.exe` (given by the environment variables `PINSHUO_PREFIX` and `PINSHUO_BRIDGE`), dedicated to Pinshuo and not shared with other projects.
 
 ## Gateway configuration
@@ -34,7 +37,9 @@ pinshuo-gateway --config deploy/gateway.example.toml
 
 - `[gateway] listen`: where the frontend connects, written as `unix:/absolute/path` or `tcp:127.0.0.1:port`. TCP accepts loopback addresses only.
 - `[[backend]]`: one entry per engine. `id` is unique within the file, and `address` is written as `unix:/absolute/path` or `tcp:host:port` (use the service name between containers).
+- Multi-engine pinyin: `pinyin_engines` and `pinyin_lane_wait_ms`; see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/).
 - Multi-engine voice: `speech_engines`, `speech_choice_wait_ms` and `speech_straggler_wait_ms`; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+- Vocabulary: `vocabulary_dir` (decision 0008). Without it `$XDG_DATA_HOME/pinshuo/vocabulary` is used, and `"off"` turns it off.
 - The other tunables are in milliseconds, in the range 1 to 3600000: `speech_final_timeout_ms` (default 10000), `request_timeout_ms` (500), `connect_timeout_ms` (1000), `health_interval_ms` (1000), `retry_initial_ms` (200), `retry_max_ms` (5000).
 
 A missing required entry, a malformed address, an out-of-range value, a duplicate engine id, no engines at all, or an unknown field is reported with a clear error. The Gateway never silently falls back to a default.
@@ -43,9 +48,9 @@ Exit codes: `0` normal exit; `1` startup failure (for example two engines declar
 
 ## Container engines
 
-One engine per directory and one container per directory, each with its own `Containerfile`. The Doubao engine declares pinyin and voice in one container, so it is registered once in the Gateway configuration; its two capabilities share one Wine Doubao engine, so pinyin and voice cannot run at the same time. Voice adapter engines are one container per recognition service and declare voice only.
+One engine per directory and one container per directory, each with its own `Containerfile`. The Doubao and Xunfei engines declare pinyin and voice in one container, so each is registered once in the Gateway configuration; Doubao's two capabilities share one Wine Doubao engine and Xunfei serves only one at a time, so pinyin and voice cannot run together on either. Wanxiang and Sogou declare pinyin only, and voice adapter engines are one container per recognition service and declare voice only.
 
-Without `speech_engines`, each capability can be provided by only one engine. The fake engine and the Doubao engine both declare pinyin and voice, so registering both fails at startup with a conflict; keep only one when testing.
+Without `pinyin_engines` and `speech_engines`, each capability can be provided by only one engine. The fake engine and the Doubao engine both declare pinyin and voice, so registering both fails at startup with a conflict; keep only one when testing.
 
 ## Not covered yet
 

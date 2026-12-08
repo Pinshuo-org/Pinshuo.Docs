@@ -1,22 +1,22 @@
 ---
 title: "Architecture Overview"
-description: "How the native frontends, the UI helper, the Gateway and the swappable engines connect, and where the four contracts live."
+description: "How the native frontends, the UI helper, the Gateway and the swappable engines connect, how pinyin and voice are picked, and where the four contracts live."
 sidebar:
   order: 1
 ---
 
 ![Pinshuo architecture: native frontends, the UI helper, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
 
-On the user's machine there is a native frontend (fcitx5 or IBus) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests, merges voice results and runs the choice step, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
+On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests and picks the best result for pinyin and voice: it asks several engines at once, fuses or merges their results, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
 
 ## Which processes run
 
 | Process | What it does | Where it runs |
 | --- | --- | --- |
-| Frontend | Takes keystrokes and the voice key, commits the result. fcitx5 and IBus each have an adapter on top of one framework-independent core | User's machine, native |
-| UI helper `pinshuo-ui` | Draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel. It only displays: it does not handle keys and does not talk to the Gateway | User's machine, started by the frontend |
-| Gateway | Engine registration, capability discovery, health checks, routing, degradation; merges pinyin and voice commits; merges and chooses between several voice engines | Container |
-| Engines | One container per engine: the Doubao engine (pinyin and voice), voice adapter engines (one per recognition service), and a fake engine for tests | Container |
+| Frontend | Takes keystrokes and the voice key, commits the result. fcitx5 and IBus each have an adapter on top of one framework-independent core; on Windows it is a thin TSF DLL plus a proxy process | User's machine, native |
+| UI helper `pinshuo-ui` | Draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar, the settings panel and the system tray status panel. It only displays: it does not handle keys and does not talk to the Gateway | User's machine, started by the frontend |
+| Gateway | Engine registration, capability discovery, health checks, routing, degradation; merges pinyin and voice commits; fuses several pinyin engines and merges and chooses between several voice engines; vocabulary replacement; pushes status to the frontend | Container |
+| Engines | One container per engine: pinyin has Doubao, Wanxiang, Sogou and Xunfei; voice has Doubao, Xunfei and adapter engines (Qwen3-ASR, Fun-ASR, SenseVoice, Azure); plus a fake engine for tests | Container |
 
 ## The four contracts
 
@@ -29,10 +29,15 @@ On the user's machine there is a native frontend (fcitx5 or IBus) and the UI hel
 
 The `protocol/engine/` contract decides whether an engine can be replaced. Details are in [Protocols and contracts](/en-US/architecture/protocols/).
 
+## Best pick
+
+Pinyin and voice follow the same idea: the configuration lists several engines (`pinyin_engines`, `speech_engines`; the order is the priority), the Gateway asks them all at once, and each reports back. For pinyin it fuses them into one candidate list by coverage, majority agreement and rank; for voice, identical results after normalising are committed directly, and differing ones show a choice card. Each engine's strengths get used, and an engine that is slow, wrong or offline does not hold typing up. Details are in [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/) and [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+
 ## How far it has got
 
-- Linux only: the fcitx5 and IBus frontends are both implemented and tested. Windows (TSF) and macOS frontends are planned.
-- The Doubao engine has only been tested against a fake bridge, never against a real Wine Doubao engine. The Xunfei and Qwen adapters have only had their protocol layer tested.
+- Linux: the fcitx5 and IBus frontends are both implemented and tested. The Windows TSF frontend is a thin DLL plus a proxy process written in Rust, with pinyin only in its first version. The macOS frontend is planned.
+- Multi-pinyin fusion has only been verified with fake engines and unit tests; reading deeper and integrating page by page (decision 0018) is not built.
+- The Doubao engine has only been tested against a fake bridge, never against a real Wine Doubao engine. The Xunfei and Qwen adapters have only had their protocol layer tested, and Xunfei needs network access.
 - The Gateway's outbound exit, the Reducer and the downstream record centres are not built; they are only reserved.
 
 ## Use cases
@@ -43,6 +48,7 @@ The `protocol/engine/` contract decides whether an engine can be replaced. Detai
 
 - [Components and dependencies](/en-US/architecture/components/): what each component is and what it depends on.
 - [Data flow](/en-US/architecture/data-flow/): how a keystroke or an utterance travels.
+- [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/): candidates from several engines, fused ranking and source labels.
 - [Multi-engine voice](/en-US/architecture/multi-engine-speech/): recognising with several engines at once, merging and the choice card.
 - [The UI helper](/en-US/architecture/ui-helper/): how the candidate card and the voice panel are drawn.
 - [Protocols and contracts](/en-US/architecture/protocols/): the four contracts and the evolution rules.

@@ -12,15 +12,20 @@ sidebar:
 | fcitx5 frontend | `frontends/fcitx5/` | C++, CMake, links gRPC C++. Pinyin and voice are two plugins plus one shared library. Outside the Cargo workspace | Native, not containerised. Packaged as RPM and DEB, split by component |
 | IBus frontend | `frontends/ibus/` | C++, CMake. One engine program, two engines: "Pinshuo" (pinyin and voice) and "Pinshuo Voice" (voice only) | Native, RPM and DEB |
 | Shared frontend core | `frontends/common/` | C++, uses no framework types: Gateway connection, session, pinyin and voice control, UI client | Built and packaged with the frontends |
-| UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container | Native, RPM and DEB. Started by the frontend |
+| Rust frontend core | `frontends/core/` | Rust. The port planned in decision 0020: this core first, then the IBus engine and a Rust library plus a thin C++ shell for fcitx5 | Built and packaged with the frontends. The port is not finished |
+| Windows frontend | `frontends/tsf/` | Rust, a separate Cargo workspace. `pinshuo-tsf.dll` (a thin TSF DLL) plus `pinshuo-proxy.exe` (a proxy process), cross-compiled on Linux with `cargo-xwin` | Native. Pinyin only in its first version |
+| UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container. Also owns the system tray and the status panel | Native, RPM and DEB. Started by the frontend |
 | Gateway | `gateway/` | Rust, tonic and prost | Container |
 | Doubao engine | `backends/doubao/` | Rust. One container declares both pinyin and voice | Container, with the Wine Doubao engine inside |
-| Voice adapter engine | `backends/asr/` | Rust. One process fronts one recognition service and declares voice only | Container, one per recognition service |
+| Wanxiang engine | `backends/wanxiang/` | Rust, calling librime's function table directly (no C shim). Declares pinyin only | Container, not started by default, data directory on the host |
+| Sogou engine | `backends/sogou/` | Rust, plus an LD_PRELOAD interception library also written in Rust; runs Sogou for Linux in the container and reads the candidates. Declares pinyin only | Container, not started by default; the runtime image must be built from the user's own installer |
+| Xunfei engine | `backends/xunfei/` | Rust. One container declares pinyin and voice, reading pinyin candidates from kimpanel | Container, needs network access; the base image must be built from the user's own installer |
+| Voice adapter engine | `backends/asr/` | Rust. One process fronts one recognition service and declares voice only | Container, one per recognition service, with the recognition service and the adapter in the same container |
 | Fake engine | `backends/fake/` | Rust, can inject delay and failure, used by all automated tests | Container |
 | Generated protocol code | `crates/pinshuo-proto/` | Rust, generated from `protocol/` | Library, built with the Gateway and the engines |
 | Deployment files | `deploy/` | Orchestration script, `compose.yaml`, Gateway configuration | |
 
-The Windows (TSF) and macOS frontends are planned; their directories do not exist yet.
+The macOS frontend is planned; its directory does not exist yet.
 
 ## Frontends
 
@@ -28,11 +33,15 @@ The Windows (TSF) and macOS frontends are planned; their directories do not exis
 - **IBus:** there is one current engine at a time, and pinyin and voice live in the same engine process. Voice works only while "Pinshuo" or "Pinshuo Voice" is the current engine; with another engine selected there is no entry point.
 - Pinyin and voice in one input context share one Gateway session. The pinyin/voice exclusion is checked inside that session.
 - Voice and pinyin are packaged by capability: install pinyin only, voice only, or both.
+- **Windows (TSF):** the DLL depends only on the Windows SDK and contains no gRPC or threads; the proxy process talks gRPC to the Gateway, and the two talk over a named pipe, one proxy per user. Key translation and the candidate window are in the DLL. The first version is pinyin only; voice and the UI helper are follow-ups (decisions 0015 and 0016).
 
 ## Engines
 
 - **Doubao engine:** pinyin and voice share one Wine Doubao engine. The engine is exclusive: only one session holds it at a time, so pinyin and voice cannot run together.
-- **Voice adapter engines:** expose the recognition services on the machine through the engine protocol. Five are adapted: `local` (local SenseVoice), `funasr` (Fun-ASR-Nano), `azure` (Azure Speech), `xunfei` (Xunfei) and `qwen` (Qwen3-ASR). They do not declare exclusivity, so they can recognise at the same time.
+- **Wanxiang engine:** librime plus the Wanxiang scheme, pinyin only (decisions 0010 and 0017).
+- **Sogou engine:** runs Sogou for Linux in a container and reads the candidates from its drawing calls, pinyin only (decisions 0012 and 0019).
+- **Xunfei engine:** pinyin and voice in one container, serving only one at a time, and it needs network access (decision 0013).
+- **Voice adapter engines:** expose recognition services through the engine protocol, with the recognition service and the adapter in the same container. Four are adapted: `sensevoice` (local SenseVoice), `funasr` (Fun-ASR-Nano), `azure` (Azure Speech) and `qwen` (Qwen3-ASR). They do not declare exclusivity, so they can recognise at the same time. Only `azure` receives the vocabulary the Gateway sends.
 
 ## Dependencies
 
@@ -44,14 +53,14 @@ The Windows (TSF) and macOS frontends are planned; their directories do not exis
 | Gateway | A future Reducer | `protocol/ingest/` (reserved, one-way, asynchronous) |
 | Gateway, engines, UI helper | `pinshuo-proto` | The same code generated from the `.proto` files |
 | Doubao engine | Wine Doubao engine | A bridge subprocess inside one container |
-| Voice adapter engine | Recognition service on the host | The service's socket (JSON-lines protocol) |
+| Voice adapter engine | The recognition service in the same container | A socket in a private directory inside the container (JSON-lines protocol) |
 
 ## Dependency rules
 
 - The frontend talks only to the Gateway, never directly to an engine. The UI helper does not talk to the Gateway.
 - Engines talk to the Gateway only through `protocol/engine/`. Adding an engine = a new container + one entry in the Gateway configuration.
 - **Capabilities are what the engine declares.** The Gateway routes by the declared capability, never by guessing from a directory or container name.
-- By default each capability is routed to one engine, and the Gateway refuses to start if two engines declare the same one. Multi-engine voice is the exception; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+- By default each capability is routed to one engine, and the Gateway refuses to start if two engines declare the same one. Multi-engine pinyin and multi-engine voice are the exceptions: with `pinyin_engines` or `speech_engines` configured, the listed engines are used together; see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/) and [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
 - Contracts come before implementations: a change under `protocol/` updates the components and notes that use it in the same commit.
 
 ## Toolchain
