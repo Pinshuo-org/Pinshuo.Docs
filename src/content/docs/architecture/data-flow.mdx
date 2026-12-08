@@ -15,7 +15,7 @@ sidebar:
 
 ## 语音
 
-1. 用户按住语音键(默认右 Shift),前端发 `SpeechPress`;松开时发 `SpeechRelease`。
+1. 用户按住语音键(默认右 Alt),前端发 `SpeechPress`;松开时发 `SpeechRelease`。
 2. Gateway 把按下和松开转给语音后端。**音频不经过前端和 Gateway:** 豆包引擎和各识别服务自己读麦克风。
 3. 录音和识别期间,Gateway 经 `SessionEvents` 流向前端推送阶段、输入电平和草稿;最终文字用 `SpeechFinal` 推送,前端上屏。
 4. 配了多个语音引擎时,Gateway 同时按下、同时松开,合并各路结果,不一致时出选择卡,见[多引擎语音](/architecture/multi-engine-speech/)。

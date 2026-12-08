@@ -15,7 +15,7 @@ Every pinyin keystroke makes a round trip through the Gateway. That is fine with
 
 ## Voice
 
-1. The user holds the voice key (right Shift by default) and the frontend sends `SpeechPress`; on release it sends `SpeechRelease`.
+1. The user holds the voice key (right Alt by default) and the frontend sends `SpeechPress`; on release it sends `SpeechRelease`.
 2. The Gateway passes press and release on to the voice engines. **Audio does not travel through the frontend or the Gateway:** the Doubao engine and each recognition service read the microphone themselves.
 3. While recording and recognising, the Gateway pushes the phase, the input level and drafts to the frontend on the `SessionEvents` stream; the final text arrives as `SpeechFinal` and the frontend commits it.
 4. With several voice engines configured, the Gateway presses and releases all of them together, merges the results and shows a choice card when they differ; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).

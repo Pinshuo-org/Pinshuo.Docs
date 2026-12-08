@@ -24,7 +24,7 @@
 <line x1="150" y1="176" x2="150" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="450" y1="176" x2="450" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="750" y1="176" x2="750" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="1050" y1="176" x2="1050" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="1330" y1="176" x2="1330" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/>
 <text x="24" y="219" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">① 按下</text>
 <path d="M150 215 H750" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#h-blue)"/>
-<text x="450.0" y="207" font-size="14" font-weight="600" fill="#1d4ed8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">按住语音键(默认右 Shift)</text>
+<text x="450.0" y="207" font-size="14" font-weight="600" fill="#1d4ed8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">按住语音键(默认右 Alt)</text>
 <path d="M750 257 H1050" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
 <text x="900.0" y="249" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechPress</text>
 <text x="900.0" y="274" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">带本次引擎偏好</text>
