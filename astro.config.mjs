@@ -53,7 +53,7 @@ export default defineConfig({
         Object.entries(DOCS_LOCALES).map(([routeLocale, locale]) => [routeLocale, { label: locale.label, lang: locale.lang }]),
       ),
       sidebar: DOCS_SIDEBAR,
-      customCss: ["./src/styles/starlight-override.css"],
+      customCss: ["./src/styles/starlight-override.css", "./src/styles/home.css"],
       plugins: [
         starlightBlog({
           // Every locale is listed explicitly, because the blog falls back to zh-CN for a missing key.
