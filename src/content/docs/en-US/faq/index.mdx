@@ -9,15 +9,23 @@ import { ISSUES_URL } from "../../../../../site.config.mjs"
 
 ## How is Pinshuo different from an ordinary input method?
 
-Pinshuo shares one input session between pinyin and voice, and the engines behind it can be replaced. The frontend talks only to the Gateway, so changing an engine does not change the frontend.
+Pinshuo shares one input session between pinyin and voice, and the engines behind it can be replaced. The frontend talks only to the Gateway, so changing an engine does not change the frontend. Both pinyin and voice can use several engines at once: they all report together, the Gateway picks, and each engine's strengths get used.
 
 ## Which platforms are supported?
 
-The current work is a minimal slice on Linux, with an fcitx5 plugin as the frontend. Windows (TSF) and macOS (InputMethodKit) are planned and not part of this phase.
+On Linux there are fcitx5 and IBus frontends. On Windows there is a TSF frontend, pinyin only in its first version, with no voice yet. macOS (InputMethodKit) is planned and not started.
 
 ## Can pinyin and voice be used at the same time?
 
-Not with the Doubao engine: both capabilities share one Wine-hosted Doubao engine, and only one session uses it at a time.
+Not with the Doubao engine: both capabilities share one Wine-hosted Doubao engine, and only one session uses it at a time. The same goes for the Xunfei engine, which provides pinyin and voice in one container and serves only one at a time. To use both together, give pinyin and voice different engines.
+
+## How is the result decided when several engines work at once?
+
+Pinyin: several engines offer candidates at once, and the Gateway fuses them by coverage, majority agreement and rank; the first candidate says whether it is the "main engine" or "majority agrees". Voice: if the results agree after normalising they are committed directly, otherwise a choice card appears and its countdown picks the highest-priority one. Priority is the order in the configuration. See [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/) and [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+
+## Which engines can I use?
+
+Pinyin: Doubao, Wanxiang, Sogou and Xunfei. Voice: Doubao, Xunfei, Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech. Wanxiang and Sogou do not start by default and have to be added in the orchestration; the engines are verified to different degrees, see the verification status in the [product overview](/en-US/product-overview/).
 
 ## Does an unavailable engine affect typing?
 
