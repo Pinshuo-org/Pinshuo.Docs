@@ -1,21 +1,40 @@
 ---
 title: "协议与契约"
-description: "client、engine、ingest 三份契约的范围,以及传输方式和演进规则。"
+description: "client、engine、ui、ingest 四份契约的范围,以及传输方式和演进规则。"
 sidebar:
-  order: 4
+  order: 6
 ---
 
 契约独立于任何一种语言,实现放在各组件目录里。
 
 | 目录 | 双方 | 说明 |
 | --- | --- | --- |
-| `protocol/client/` | 原生前端 ↔ Gateway | 含 `client.proto`。服务状态(可用、降级、不可用)按能力分开报告 |
+| `protocol/client/` | 前端 ↔ Gateway | 含 `client.proto`。服务状态(可用、降级、不可用)按能力分开报告 |
 | `protocol/engine/` | Gateway ↔ 拼音、语音后端 | 含 `engine.proto`。后端用 `GetCapabilities` 声明能力,用 `GetHealth` 报告健康。这份契约决定后端能不能替换 |
+| `protocol/ui/` | 前端 ↔ 界面辅助进程 | 含 `ui.proto`。前端发整份界面状态,辅助进程回结果。见[界面辅助进程](/architecture/ui-helper/) |
 | `protocol/ingest/` | Gateway → 以后的 Reducer | 预留,只有说明 |
+
+## 主要的调用
+
+**`client.proto`**(`ClientService`):
+
+| 调用 | 作用 |
+| --- | --- |
+| `OpenSession`、`CloseSession`、`GetCapabilities` | 会话和能力查询 |
+| `PinyinKey`、`PinyinPage`、`PinyinSelect`、`PinyinReset` | 拼音按键、翻页、选词、重置 |
+| `SpeechPress`、`SpeechRelease`、`SpeechCancel` | 语音按下、松开、取消 |
+| `SpeechChoose` | 多引擎选择卡上移动高亮或确认 |
+| `SessionEvents` | 服务端流:能力状态、语音阶段、电平、草稿、最终文字、各路状态、选择卡 |
+
+**`engine.proto`**(`EngineService`):`GetCapabilities`、`GetHealth`;拼音 `PinyinKey`、`PinyinSelect`、`PinyinReset`;语音 `SpeechPress`、`SpeechRelease`、`SpeechPoll`、`SpeechAck`、`SpeechCancel`;可选的 `SpeechLevel`(输入电平)。
+
+**`ui.proto`**(`UiService`):一条双向流 `Session`。
 
 ## 传输方式
 
-`client` 和 `engine` 提议使用 gRPC,契约用 Protocol Buffers 描述。理由是双向流式适合按键和音频,`.proto` 与语言无关,并且是持久的 HTTP/2 连接。这个决定目前仍是**提议**,需要用最小原型验证前端到 Gateway 的延迟和 Windows 前端的集成方式后才改为已接受。详见[决策记录](/decisions/)。
+`client`、`engine` 和 `ui` 使用 gRPC,契约用 Protocol Buffers 描述。理由是流式事件(按键、语音状态、草稿)适合双向流,`.proto` 与语言无关,并且是持久的 HTTP/2 连接。前端到 Gateway 默认走本机 Unix socket(权限 0600),也支持回环 TCP;界面协议走本机 socket。
+
+实现已经按 gRPC 落地(决策 0003)。决策 0002 的状态仍是**提议**,等用最小原型验证前端到 Gateway 的延迟和 Windows 前端的集成方式后,才改为已接受。详见[决策记录](/decisions/)。
 
 `ingest` 暂不定传输方式,等 Reducer 要做时再选。
 
@@ -23,4 +42,4 @@ sidebar:
 
 写 `.proto` 时遵守 protobuf 的演进规则:不复用字段号,新增字段保持可选。改动契约时,同一个提交里同步更新用到它的组件和说明。
 
-Gateway 与后端有协议版本。版本不兼容的后端会被标为不可用,原因是协议版本不匹配,Gateway 照常启动并按退避时间重试发现。
+Gateway 与后端有协议版本。版本不兼容的后端会被标为不可用,原因是协议版本不匹配,Gateway 照常启动并按退避时间重试发现。前端与界面辅助进程的主版本不同时,前端关流并退回系统自带候选窗。

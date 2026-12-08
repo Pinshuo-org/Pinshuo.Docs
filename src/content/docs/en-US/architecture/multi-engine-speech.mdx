@@ -1,0 +1,80 @@
+---
+title: "Multi-engine Voice"
+description: "Several recognition engines listen at once while the key is held; identical results are merged, differing ones are put to the user."
+sidebar:
+  order: 4
+---
+
+The Gateway can have several voice engines recognise the same utterance at once: while the key is held, each engine produces its own result. If the results agree, the text is committed directly; if not, a choice card appears and the user picks with the number keys or the arrow keys, and a countdown picks the first one when it runs out. This supplements the "one engine per capability" rule without overturning it (decision 0007).
+
+![Sequence of one multi-engine voice input](../../../../assets/architecture/pinshuo-speech-sequence.svg)
+
+## How to turn it on
+
+Set `speech_engines` under `[gateway]` in `gateway.toml` to the ids of the voice engines that should recognise together; the order is the priority:
+
+| Setting | Behaviour |
+| --- | --- |
+| Two or more | Multi-engine: these engines recognise together |
+| One | Only that engine provides voice |
+| Absent | Chosen from the declared capabilities, exactly as before (one engine per capability) |
+
+Listed engines are not required to declare pinyin, so the Doubao engine (pinyin plus voice) and voice-only adapter engines can coexist.
+
+## How one utterance runs
+
+1. **Press together.** The Gateway sends `SpeechPress` to every engine. An engine that fails to start becomes a failed lane and the others carry on; only when none starts is it an error.
+2. **Recording.** Each lane has its own polling task, and drafts are pushed to the frontend as `speech_lanes`, a full snapshot of every lane's state and text.
+3. **Release together.** Every recording engine gets `SpeechRelease` and moves to recognising.
+4. **Each lane reaches an end state on its own.** Final text, no speech, or failed. A lane with final text is acknowledged at once (`SpeechAck`). After the first lane produces a result, the others get `speech_straggler_wait_ms` more (4 seconds by default); a lane still without a result then counts as failed.
+5. **Summary.** No text at all is no-speech or an error. If only one text remains after normalising, `SpeechFinal` is pushed and committed directly. With two or more, `speech_choice` is pushed and the Gateway waits for the user.
+
+## Merge rule
+
+Results are normalised before they are compared:
+
+- Punctuation and whitespace are dropped and English is lower-cased.
+- The Chinese third-person pronouns (他, 她, 它) are treated as one.
+- Chinese numerals zero to nine and Arabic digits are treated as one, for example 三点 equals 3点.
+- Homophones are merged.
+
+Results that are equal after normalising count as one and are committed as one final result, with the text taken verbatim from the highest-priority lane that produced it.
+
+## The choice card
+
+The UI helper draws the card (see [The UI helper](/en-US/architecture/ui-helper/)) from `speech_choice`: the text of each item, the engine that said it, the highlight, the countdown and the number of differences. The frontend answers with `SpeechChoose`:
+
+- `MOVE` moves the highlight and stops the countdown.
+- `CONFIRM` confirms one item.
+- Esc is still `SpeechCancel`, meaning none of them.
+
+The countdown is 3 seconds plus 1.4 times log2 of the number of differing characters, at most 10 seconds, and it stops once the user moves the highlight. When it runs out the Gateway picks the highest-priority lane itself and pushes `SpeechFinal`. A frontend that records learning data must remember that an automatic choice and a human one look the same in the events, so a countdown pick must not be taken as the user's judgement.
+
+## Choosing engines per press
+
+The engines listed in the configuration are the only source; a preference can only select from them, never add. The preference comes from the environment variable `PINSHUO_SPEECH_ENGINES` or, failing that, the file `$XDG_CONFIG_HOME/pinshuo/speech-engines` (`~/.config/pinshuo/speech-engines` without `XDG_CONFIG_HOME`). It holds engine ids separated by commas, plus signs or whitespace, for example `doubao,local`. The frontend rereads it on every press of the voice key and sends it with `SpeechPress`, so a change takes effect on the next press.
+
+- The preference is intersected with the configuration, keeping configuration order.
+- An empty preference is not a fallback: all configured engines are used. A non-empty preference whose intersection is empty is ignored, and all configured engines are used.
+- A configuration with a single engine ignores the preference.
+- With exactly one engine selected the multi-engine path still runs, but with one lane: its result is committed directly and no choice card appears.
+
+## Capability state
+
+With several engines there is no single route for voice: all listed engines available is `AVAILABLE`, some available is `DEGRADED`, none available is `UNAVAILABLE`.
+
+## Costs and limits
+
+- Priority comes only from configuration order. There is no "remember which engine the user prefers and adjust priority".
+- Every press occupies all selected engines. The recognition services have no mutual exclusion, so adapter engines do not declare exclusivity. Several engines read the microphone at once, and CPU and cost (Azure, Xunfei and other cloud services) multiply by the number of engines.
+- The Xunfei and Qwen recognition services were not running on the test machine; their adapters were only tested against a fake JSON service for the protocol part.
+- After restarting a recognition service, restart its adapter container as well, or that lane stays unavailable.
+
+## Tunables
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `speech_engines` | Ids of the voice engines that recognise together; the order is the priority | Absent |
+| `speech_choice_wait_ms` | Choice-card countdown in milliseconds. 0 means no countdown, wait for the user | Computed from the number of differing characters, at most 10 seconds |
+| `speech_straggler_wait_ms` | How long to wait for the other engines after the first result. 0 means wait for the overall timeout | 4000 |
+| `speech_final_timeout_ms` | Overall limit for waiting for the final result after release, in milliseconds | 10000 |

@@ -1,23 +1,39 @@
 ---
 title: "Architecture Overview"
-description: "How the native frontends, the Gateway and the swappable engines connect, and where the three contracts live."
+description: "How the native frontends, the UI helper, the Gateway and the swappable engines connect, and where the four contracts live."
 sidebar:
   order: 1
 ---
 
-![Pinshuo architecture: native frontends, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
+![Pinshuo architecture: native frontends, the UI helper, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
 
-Native frontend → Gateway container → several engine containers (pinyin, voice). The Gateway aggregates, picks and ranks, and hands the result back to the frontend. It also sends data outward, asynchronously, for a future Reducer and the downstream record centres (message history, AI learning, statistics). Everything except the frontend is deployed as containers.
+On the user's machine there is a native frontend (fcitx5 or IBus) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests, merges voice results and runs the choice step, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
 
-## The three contracts
+## Which processes run
 
-| Contract | Between | Status |
+| Process | What it does | Where it runs |
 | --- | --- | --- |
-| `protocol/client/` | Native frontend ↔ Gateway | Draft notes |
-| `protocol/engine/` | Gateway ↔ pinyin and voice engines | Draft notes |
-| `protocol/ingest/` | Gateway → a future Reducer | Reserved |
+| Frontend | Takes keystrokes and the voice key, commits the result. fcitx5 and IBus each have an adapter on top of one framework-independent core | User's machine, native |
+| UI helper `pinshuo-ui` | Draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel. It only displays: it does not handle keys and does not talk to the Gateway | User's machine, started by the frontend |
+| Gateway | Engine registration, capability discovery, health checks, routing, degradation; merges pinyin and voice commits; merges and chooses between several voice engines | Container |
+| Engines | One container per engine: the Doubao engine (pinyin and voice), voice adapter engines (one per recognition service), and a fake engine for tests | Container |
+
+## The four contracts
+
+| Contract | Between | Transport | Status |
+| --- | --- | --- | --- |
+| `protocol/client/` | Frontend ↔ Gateway | gRPC | `client.proto` is written |
+| `protocol/engine/` | Gateway ↔ pinyin and voice engines | gRPC | `engine.proto` is written |
+| `protocol/ui/` | Frontend ↔ UI helper | Local gRPC bidirectional stream | `ui.proto` is written |
+| `protocol/ingest/` | Gateway → a future Reducer | Not chosen | Reserved, notes only |
 
 The `protocol/engine/` contract decides whether an engine can be replaced. Details are in [Protocols and contracts](/en-US/architecture/protocols/).
+
+## How far it has got
+
+- Linux only: the fcitx5 and IBus frontends are both implemented and tested. Windows (TSF) and macOS frontends are planned.
+- The Doubao engine has only been tested against a fake bridge, never against a real Wine Doubao engine. The Xunfei and Qwen adapters have only had their protocol layer tested.
+- The Gateway's outbound exit, the Reducer and the downstream record centres are not built; they are only reserved.
 
 ## Use cases
 
@@ -26,5 +42,8 @@ The `protocol/engine/` contract decides whether an engine can be replaced. Detai
 ## Read on
 
 - [Components and dependencies](/en-US/architecture/components/): what each component is and what it depends on.
-- [Data flow](/en-US/architecture/data-flow/): how a keystroke or an utterance travels, and the outbound exit.
+- [Data flow](/en-US/architecture/data-flow/): how a keystroke or an utterance travels.
+- [Multi-engine voice](/en-US/architecture/multi-engine-speech/): recognising with several engines at once, merging and the choice card.
+- [The UI helper](/en-US/architecture/ui-helper/): how the candidate card and the voice panel are drawn.
+- [Protocols and contracts](/en-US/architecture/protocols/): the four contracts and the evolution rules.
 - [Deployment and configuration](/en-US/architecture/deployment/): the containers and the Gateway configuration.

@@ -9,34 +9,51 @@ sidebar:
 
 | 组件 | 目录 | 语言与构建 | 部署 |
 | --- | --- | --- | --- |
-| fcitx5 前端 | `frontends/fcitx5/` | C++,CMake,链接 gRPC C++。独立目录,不进 Cargo 工作区 | 原生,不容器化;构建和测试在 podman 容器里进行 |
+| fcitx5 前端 | `frontends/fcitx5/` | C++,CMake,链接 gRPC C++。拼音和语音是两个插件,外加一个共享库。不进 Cargo 工作区 | 原生,不容器化。发行包是按组件拆分的 RPM 和 DEB |
+| IBus 前端 | `frontends/ibus/` | C++,CMake。一个引擎程序、两个引擎:"拼说"(拼音加语音)和"拼说语音"(只处理语音) | 原生,RPM 和 DEB |
+| 前端共用核心 | `frontends/common/` | C++,不引用任何框架类型:Gateway 连接、会话、拼音与语音控制、界面客户端 | 随前端一起构建和打包 |
+| 界面辅助进程 | `frontends/ui/` | Rust、cxx-qt、Qt Quick。独立的 Cargo 工作区,在容器里构建和测试 | 原生,RPM 和 DEB。由前端拉起 |
 | Gateway | `gateway/` | Rust,tonic 与 prost | 容器 |
-| 假后端 | `backends/fake/` | Rust,可注入延迟与失败,供全部自动测试使用 | 容器 |
-| 豆包后端 | `backends/doubao/` | Rust,一个容器同时声明拼音和语音 | 容器,内含 Wine 豆包引擎 |
+| 豆包后端 | `backends/doubao/` | Rust。一个容器同时声明拼音和语音 | 容器,内含 Wine 豆包引擎 |
+| 语音适配后端 | `backends/asr/` | Rust。一个进程接一个识别服务,只声明语音 | 容器,每个识别服务一个 |
+| 假后端 | `backends/fake/` | Rust,可注入延迟与失败,供自动测试使用 | 容器 |
 | 协议生成代码 | `crates/pinshuo-proto/` | Rust,由 `protocol/` 生成 | 库,随 Gateway 和后端构建 |
-| 延迟探测工具 | `tools/probe/` | Rust | 开发工具 |
-| 部署文件 | `deploy/` | 容器镜像、编排示例、Gateway 配置示例 | |
+| 部署文件 | `deploy/` | 编排脚本、`compose.yaml`、Gateway 配置 | |
 
-Windows(TSF)和 macOS 前端在计划中,本期不做。
+Windows(TSF)和 macOS 前端在计划中,目录还不存在。
+
+## 前端
+
+- **fcitx5:** 语音插件在输入法看到按键之前处理语音键,与当前激活的输入法无关,所以语音全局可用。
+- **IBus:** 同一时间只有一个当前引擎,拼音与语音在同一个引擎进程里。语音只在"拼说"或"拼说语音"是当前引擎时可用,换成别的引擎就没有入口。
+- 同一输入上下文里的拼音和语音共用一个 Gateway 会话。拼音与语音的互斥在会话里检查。
+- 语音和拼音按能力分开打包:可以只装拼音、只装语音或两者都装。
+
+## 后端
+
+- **豆包后端:** 拼音和语音共用同一个 Wine 豆包引擎。引擎互斥,同一时间只有一个会话占用,拼音和语音不能同时进行。
+- **语音适配后端:** 把本机上的识别服务按引擎协议暴露出来。已适配五个:`local`(本地 SenseVoice)、`funasr`(Fun-ASR-Nano)、`azure`(Azure Speech)、`xunfei`(讯飞)、`qwen`(Qwen3-ASR)。它们不声明独占,可以同时识别。
 
 ## 依赖关系
 
 | 谁 | 依赖谁 | 通过什么 |
 | --- | --- | --- |
 | 前端 | Gateway | `protocol/client/`(gRPC) |
+| 前端 | 界面辅助进程 | `protocol/ui/`(本机 gRPC 双向流)。前端拉起它;不可用时前端退回系统自带候选窗 |
 | Gateway | 后端 | `protocol/engine/`(gRPC);后端在能力声明里说明自己提供拼音还是语音 |
 | Gateway | 以后的 Reducer | `protocol/ingest/`(预留,单向、异步) |
-| Gateway 和后端 | `pinshuo-proto` | 同一份由 `.proto` 生成的代码 |
-| 豆包后端 | Wine 豆包引擎 | 一个容器内的桥接子进程;引擎互斥,同一时间只有一个会话占用引擎 |
+| Gateway、后端、界面辅助进程 | `pinshuo-proto` | 同一份由 `.proto` 生成的代码 |
+| 豆包后端 | Wine 豆包引擎 | 一个容器内的桥接子进程 |
+| 语音适配后端 | 宿主机上的识别服务 | 识别服务的 socket(JSON 行协议) |
 
 ## 依赖规则
 
-- 前端只连 Gateway,不直接连后端。
+- 前端只连 Gateway,不直接连后端。界面辅助进程不连 Gateway。
 - 后端只通过 `protocol/engine/` 与 Gateway 交互。新增后端 = 一个新容器 + 在 Gateway 配置里登记。
 - **能力以声明为准。** Gateway 只按后端声明的能力路由,不按目录名或容器名推断。
-- 每种能力本期只路由到一个后端。两个后端声明同一能力时,Gateway 启动报冲突,不静默选一个。
+- 每种能力默认只路由到一个后端,两个后端声明同一能力时 Gateway 启动报冲突。多引擎语音是例外,见[多引擎语音](/architecture/multi-engine-speech/)。
 - 契约先于实现:改动 `protocol/` 下的契约时,同一个提交里同步更新用到它的组件和说明。
 
 ## 构建工具链
 
-Rust 部分共用一个 Cargo 工作区和一个 `Cargo.lock`。工作区用 `protoc-bin-vendored` 提供 protoc,本机和容器里都不需要单独安装 protoc。
+Rust 部分(Gateway、后端、协议生成代码)共用一个 Cargo 工作区和一个 `Cargo.lock`,用 `protoc-bin-vendored` 提供 protoc,本机和容器里都不需要单独安装 protoc。界面辅助进程需要 Qt,所以是独立的工作区。前端和界面辅助进程的构建与测试都在 podman 容器里进行,宿主只需要 podman。

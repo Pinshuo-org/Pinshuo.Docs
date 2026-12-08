@@ -1,30 +1,53 @@
 ---
 title: "Deployment and Configuration"
-description: "How the containers are deployed, and what each entry of the Gateway configuration means."
+description: "How the containers are deployed and orchestrated, and what each entry of the Gateway configuration means."
 sidebar:
-  order: 5
+  order: 7
 ---
 
-Except for the frontend, the Gateway and every engine are deployed as containers, on the same machine, on the LAN or remotely. The frontend is not containerised; each platform packages it with its own native toolchain.
+Except for the frontend and the UI helper, the Gateway and every engine are deployed as containers, on the same machine, on the LAN or remotely. The frontend and the UI helper are not containerised; each platform packages them with its own native toolchain.
+
+## Container orchestration
+
+`deploy/` in the project repository offers two ways to orchestrate, both with rootless podman:
+
+- `pinshuo.sh`: a plain rootless podman script that does not need `podman.socket`, and handles building, starting, stopping, status and logs (`build`, `up`, `down`, `status`, `logs`). `up --gateway-only` starts only the Gateway, to check the connection path.
+- `compose.yaml`: a standard Compose file for environments with the user-level `podman.socket` enabled or with Docker Compose.
+
+There are seven services: `gateway`, `doubao`, and five voice adapter containers, `asr-local`, `asr-funasr`, `asr-azure`, `asr-xunfei` and `asr-qwen`.
+
+## How things connect
+
+- **Frontend → Gateway:** the host and the Gateway container share a directory (by default `$XDG_RUNTIME_DIR/pinshuo`), mounted at `/run/pinshuo` in the container. The Gateway creates `gateway.sock` there with permissions 0600, and the frontend points at it with the environment variable `PINSHUO_GATEWAY_ADDR`. Container port mapping is not used, because a rootless container's port mapping cannot deliver host traffic to the container's loopback address.
+- **Gateway → engines:** all containers mount the same directory and the Gateway reaches the engines over Unix sockets, with no exposed ports. For an engine on another machine use `tcp:host:port`.
+- **Voice adapter → recognition service:** a recognition service is a systemd user service on the host, with its socket at `$XDG_RUNTIME_DIR/<service>/api.sock`. Each adapter container mounts the matching directory. When the service is not running, that engine is unavailable and its lane shows as failed in the Gateway while the others carry on.
+- After restarting a recognition service, restart its adapter container too (`podman restart pinshuo-asr-<engine>` or `up`), or it keeps the directory that existed before the service deleted and recreated it.
+- The Doubao engine needs its own Wine prefix directory and a `bridge.exe` (given by the environment variables `PINSHUO_PREFIX` and `PINSHUO_BRIDGE`), dedicated to Pinshuo and not shared with other projects.
 
 ## Gateway configuration
 
-The Gateway reads a TOML file. An example is `deploy/gateway.example.toml` in the project repository:
+The Gateway reads one TOML file. An example is `deploy/gateway.example.toml` in the project repository, which lists every tunable with the default used in the code:
 
 ```bash
 pinshuo-gateway --config deploy/gateway.example.toml
 ```
 
-- `[gateway] listen`: the address the frontend connects to, written as `unix:/absolute/path` or `tcp:127.0.0.1:port`. TCP accepts loopback addresses only.
+- `[gateway] listen`: where the frontend connects, written as `unix:/absolute/path` or `tcp:127.0.0.1:port`. TCP accepts loopback addresses only.
 - `[[backend]]`: one entry per engine. `id` is unique within the file, and `address` is written as `unix:/absolute/path` or `tcp:host:port` (use the service name between containers).
-- The tuning entries are in milliseconds, range 1 to 3600000: `request_timeout_ms` (default 500), `connect_timeout_ms` (1000), `health_interval_ms` (1000), `retry_initial_ms` (200), `retry_max_ms` (5000).
+- Multi-engine voice: `speech_engines`, `speech_choice_wait_ms` and `speech_straggler_wait_ms`; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+- The other tunables are in milliseconds, in the range 1 to 3600000: `speech_final_timeout_ms` (default 10000), `request_timeout_ms` (500), `connect_timeout_ms` (1000), `health_interval_ms` (1000), `retry_initial_ms` (200), `retry_max_ms` (5000).
 
-A missing required entry, a malformed address, an out-of-range value, a duplicate engine id, no engine at all, or an unknown field is reported as a clear error. Nothing silently falls back to a default.
+A missing required entry, a malformed address, an out-of-range value, a duplicate engine id, no engines at all, or an unknown field is reported with a clear error. The Gateway never silently falls back to a default.
 
-Exit codes: `0` normal exit; `1` start failure (for example two engines declare the same capability); `2` invalid command line or configuration, nothing started.
+Exit codes: `0` normal exit; `1` startup failure (for example two engines declaring the same capability); `2` invalid command line or configuration, not started.
 
-## Engine containers
+## Container engines
 
-One directory per engine and one container per directory, each with its own `Containerfile`. The Doubao engine is one container that declares both pinyin and voice, so it is registered once in the Gateway configuration. Both of its capabilities share one Wine-hosted Doubao engine, so pinyin and voice cannot run at the same time.
+One engine per directory and one container per directory, each with its own `Containerfile`. The Doubao engine declares pinyin and voice in one container, so it is registered once in the Gateway configuration; its two capabilities share one Wine Doubao engine, so pinyin and voice cannot run at the same time. Voice adapter engines are one container per recognition service and declare voice only.
 
-For testing: the fake engine and the Doubao engine both declare pinyin and voice, and registering both makes the start fail with a conflict. Keep only one.
+Without `speech_engines`, each capability can be provided by only one engine. The fake engine and the Doubao engine both declare pinyin and voice, so registering both fails at startup with a conflict; keep only one when testing.
+
+## Not covered yet
+
+- First-time installation of the Pinshuo-specific Wine prefix in a container, and the Doubao account sign-in flow.
+- A smoke test of the Doubao engine on a real engine (`smoke-real-engine.sh` must be run by a person on a machine with the real engine).

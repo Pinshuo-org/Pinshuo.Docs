@@ -1,6 +1,6 @@
 ---
 title: "Components and Dependencies"
-description: "What each component is, its language, what it depends on, and how it is deployed."
+description: "What each component is, its language, what it depends on and how it is deployed."
 sidebar:
   order: 2
 ---
@@ -9,34 +9,51 @@ sidebar:
 
 | Component | Directory | Language and build | Deployment |
 | --- | --- | --- | --- |
-| fcitx5 frontend | `frontends/fcitx5/` | C++, CMake, links gRPC C++. A separate directory, outside the Cargo workspace | Native, not containerised; built and tested inside a podman container |
+| fcitx5 frontend | `frontends/fcitx5/` | C++, CMake, links gRPC C++. Pinyin and voice are two plugins plus one shared library. Outside the Cargo workspace | Native, not containerised. Packaged as RPM and DEB, split by component |
+| IBus frontend | `frontends/ibus/` | C++, CMake. One engine program, two engines: "Pinshuo" (pinyin and voice) and "Pinshuo Voice" (voice only) | Native, RPM and DEB |
+| Shared frontend core | `frontends/common/` | C++, uses no framework types: Gateway connection, session, pinyin and voice control, UI client | Built and packaged with the frontends |
+| UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container | Native, RPM and DEB. Started by the frontend |
 | Gateway | `gateway/` | Rust, tonic and prost | Container |
-| Fake engine | `backends/fake/` | Rust, can inject delays and failures, used by all automated tests | Container |
-| Doubao engine | `backends/doubao/` | Rust, one container that declares both pinyin and voice | Container, with the Wine-hosted Doubao engine inside |
+| Doubao engine | `backends/doubao/` | Rust. One container declares both pinyin and voice | Container, with the Wine Doubao engine inside |
+| Voice adapter engine | `backends/asr/` | Rust. One process fronts one recognition service and declares voice only | Container, one per recognition service |
+| Fake engine | `backends/fake/` | Rust, can inject delay and failure, used by all automated tests | Container |
 | Generated protocol code | `crates/pinshuo-proto/` | Rust, generated from `protocol/` | Library, built with the Gateway and the engines |
-| Latency probe | `tools/probe/` | Rust | Development tool |
-| Deployment files | `deploy/` | Container images, compose examples, Gateway configuration example | |
+| Deployment files | `deploy/` | Orchestration script, `compose.yaml`, Gateway configuration | |
 
-The Windows (TSF) and macOS frontends are planned and not part of this phase.
+The Windows (TSF) and macOS frontends are planned; their directories do not exist yet.
+
+## Frontends
+
+- **fcitx5:** the voice plugin handles the voice key before the input method sees the key, so voice works whichever input method is active.
+- **IBus:** there is one current engine at a time, and pinyin and voice live in the same engine process. Voice works only while "Pinshuo" or "Pinshuo Voice" is the current engine; with another engine selected there is no entry point.
+- Pinyin and voice in one input context share one Gateway session. The pinyin/voice exclusion is checked inside that session.
+- Voice and pinyin are packaged by capability: install pinyin only, voice only, or both.
+
+## Engines
+
+- **Doubao engine:** pinyin and voice share one Wine Doubao engine. The engine is exclusive: only one session holds it at a time, so pinyin and voice cannot run together.
+- **Voice adapter engines:** expose the recognition services on the machine through the engine protocol. Five are adapted: `local` (local SenseVoice), `funasr` (Fun-ASR-Nano), `azure` (Azure Speech), `xunfei` (Xunfei) and `qwen` (Qwen3-ASR). They do not declare exclusivity, so they can recognise at the same time.
 
 ## Dependencies
 
 | Who | Depends on | Through |
 | --- | --- | --- |
 | Frontend | Gateway | `protocol/client/` (gRPC) |
-| Gateway | Engines | `protocol/engine/` (gRPC); an engine declares in its capabilities whether it offers pinyin or voice |
+| Frontend | UI helper | `protocol/ui/` (local gRPC bidirectional stream). The frontend starts it; when it is unavailable the frontend falls back to the system candidate window |
+| Gateway | Engines | `protocol/engine/` (gRPC); an engine declares in its capabilities whether it provides pinyin or voice |
 | Gateway | A future Reducer | `protocol/ingest/` (reserved, one-way, asynchronous) |
-| Gateway and engines | `pinshuo-proto` | The same code generated from the `.proto` files |
-| Doubao engine | The Wine-hosted Doubao engine | A bridge subprocess in one container; the engine is exclusive, so only one session uses it at a time |
+| Gateway, engines, UI helper | `pinshuo-proto` | The same code generated from the `.proto` files |
+| Doubao engine | Wine Doubao engine | A bridge subprocess inside one container |
+| Voice adapter engine | Recognition service on the host | The service's socket (JSON-lines protocol) |
 
 ## Dependency rules
 
-- The frontend talks only to the Gateway, never directly to an engine.
-- An engine talks to the Gateway only through `protocol/engine/`. A new engine is a new container plus an entry in the Gateway configuration.
-- **Capabilities are what the engine declares.** The Gateway routes by declared capability only, never by directory or container name.
-- In this phase each capability is routed to exactly one engine. If two engines declare the same capability, the Gateway fails at start with a conflict instead of silently picking one.
-- Contracts come before code: a change to a contract under `protocol/` updates the components and notes that use it in the same commit.
+- The frontend talks only to the Gateway, never directly to an engine. The UI helper does not talk to the Gateway.
+- Engines talk to the Gateway only through `protocol/engine/`. Adding an engine = a new container + one entry in the Gateway configuration.
+- **Capabilities are what the engine declares.** The Gateway routes by the declared capability, never by guessing from a directory or container name.
+- By default each capability is routed to one engine, and the Gateway refuses to start if two engines declare the same one. Multi-engine voice is the exception; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).
+- Contracts come before implementations: a change under `protocol/` updates the components and notes that use it in the same commit.
 
-## Build toolchain
+## Toolchain
 
-The Rust parts share one Cargo workspace and one `Cargo.lock`. The workspace uses `protoc-bin-vendored` to provide protoc, so neither a developer machine nor a container needs a separate protoc.
+The Rust parts (the Gateway, the engines and the generated protocol code) share one Cargo workspace and one `Cargo.lock`, with `protoc-bin-vendored` providing protoc so neither the host nor the containers need a separate protoc. The UI helper needs Qt, so it is a separate workspace. The frontends and the UI helper are built and tested inside podman containers; the host only needs podman.

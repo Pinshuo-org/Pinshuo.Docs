@@ -1,15 +1,32 @@
 ---
 title: "部署与配置"
-description: "容器部署方式,以及 Gateway 配置文件里每一项的含义。"
+description: "容器部署方式、编排文件,以及 Gateway 配置文件里每一项的含义。"
 sidebar:
-  order: 5
+  order: 7
 ---
 
-除前端外,Gateway 和每个后端引擎都以容器部署,位置可以是本机、局域网或远端。前端不容器化,各平台用自己的原生工具链打包。
+除前端和界面辅助进程外,Gateway 和每个后端引擎都以容器部署,位置可以是本机、局域网或远端。前端和界面辅助进程不容器化,各平台用自己的原生工具链打包。
+
+## 容器编排
+
+项目仓库的 `deploy/` 提供两种编排方式,都使用 rootless podman:
+
+- `pinshuo.sh`:纯 rootless podman 脚本,不需要开启 `podman.socket`,负责构建、启动、停止、查看状态和日志(`build`、`up`、`down`、`status`、`logs`)。`up --gateway-only` 只起 Gateway,用来验证连接通路。
+- `compose.yaml`:标准 Compose 文件,适用于已启用用户态 `podman.socket` 或有 Docker Compose 的环境。
+
+编排里有七个服务:`gateway`、`doubao`,以及五个语音适配容器 `asr-local`、`asr-funasr`、`asr-azure`、`asr-xunfei`、`asr-qwen`。
+
+## 连接方式
+
+- **前端 → Gateway:** 宿主机和 Gateway 容器共享一个目录(默认 `$XDG_RUNTIME_DIR/pinshuo`),挂载到容器内 `/run/pinshuo`。Gateway 在里面创建权限为 0600 的 `gateway.sock`,前端用环境变量 `PINSHUO_GATEWAY_ADDR` 指向它。不用容器端口映射,因为 rootless 容器的端口映射无法把宿主机流量送进容器回环地址。
+- **Gateway → 后端:** 所有容器共同挂载同一个目录,Gateway 经 Unix socket 连接后端,不暴露端口。后端在别的机器上时,用 `tcp:主机:端口`。
+- **语音适配后端 → 识别服务:** 识别服务是宿主机上的 systemd 用户服务,socket 在 `$XDG_RUNTIME_DIR/<服务名>/api.sock`。每个适配容器把对应目录挂进去。对应服务没有运行时,那个后端不可用,Gateway 里那一路显示失败,其余照常。
+- 重启某个识别服务后,要接着重启对应的适配容器(`podman restart pinshuo-asr-<引擎>` 或 `up`),否则它挂载的还是被删除重建之前的旧目录。
+- 豆包后端需要自己的 Wine 前缀目录和 `bridge.exe`(用环境变量 `PINSHUO_PREFIX`、`PINSHUO_BRIDGE` 指定),拼说专用,不与别的项目共用。
 
 ## Gateway 配置
 
-Gateway 读取一份 TOML 配置,示例在项目仓库的 `deploy/gateway.example.toml`:
+Gateway 读取一份 TOML 配置,示例在项目仓库的 `deploy/gateway.example.toml`(每个调节项都写出,与代码里的默认值一致):
 
 ```bash
 pinshuo-gateway --config deploy/gateway.example.toml
@@ -17,7 +34,8 @@ pinshuo-gateway --config deploy/gateway.example.toml
 
 - `[gateway] listen`:前端监听地址,写成 `unix:/绝对路径` 或 `tcp:127.0.0.1:端口`。TCP 只允许回环地址。
 - `[[backend]]`:每个后端登记一项。`id` 在配置内唯一,`address` 写成 `unix:/绝对路径` 或 `tcp:主机:端口`(容器之间用服务名)。
-- 调节项都以毫秒计,范围 1 到 3600000:`request_timeout_ms`(默认 500)、`connect_timeout_ms`(1000)、`health_interval_ms`(1000)、`retry_initial_ms`(200)、`retry_max_ms`(5000)。
+- 多引擎语音:`speech_engines`、`speech_choice_wait_ms`、`speech_straggler_wait_ms`,见[多引擎语音](/architecture/multi-engine-speech/)。
+- 其余调节项都以毫秒计,范围 1 到 3600000:`speech_final_timeout_ms`(默认 10000)、`request_timeout_ms`(500)、`connect_timeout_ms`(1000)、`health_interval_ms`(1000)、`retry_initial_ms`(200)、`retry_max_ms`(5000)。
 
 必填项缺失、地址格式错、取值越界、后端 id 重复、没有后端、未知字段,都会报明确错误,不会静默改用默认值。
 
@@ -25,6 +43,11 @@ pinshuo-gateway --config deploy/gateway.example.toml
 
 ## 容器后端
 
-一个引擎一个目录,一个目录一个容器,各带自己的 `Containerfile`。豆包后端一个容器同时声明拼音和语音,所以在 Gateway 配置里只登记一次;它的两种能力共用同一个 Wine 豆包引擎,拼音和语音不能同时进行。
+一个引擎一个目录,一个目录一个容器,各带自己的 `Containerfile`。豆包后端一个容器同时声明拼音和语音,所以在 Gateway 配置里只登记一次;它的两种能力共用同一个 Wine 豆包引擎,拼音和语音不能同时进行。语音适配后端每个识别服务一个容器,只声明语音。
 
-测试时注意:假后端和豆包后端都声明拼音和语音,同时登记会在启动时报冲突,请只保留一个。
+没有写 `speech_engines` 时,每种能力只能由一个后端提供。假后端和豆包后端都声明拼音和语音,同时登记会在启动时报冲突,测试时请只保留一个。
+
+## 还没包含的部分
+
+- 拼说专用 Wine 前缀的容器化首次安装与豆包账号登录流程。
+- 豆包后端在真实引擎下的冒烟验证(`smoke-real-engine.sh` 需要人工在有真实引擎的机器上运行)。

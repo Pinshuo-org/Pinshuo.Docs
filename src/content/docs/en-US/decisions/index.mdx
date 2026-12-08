@@ -1,6 +1,6 @@
 ---
 title: "Decision Records"
-description: "Pinshuo's architecture decisions: native frontends with container engines, gRPC transport, language and engine layout."
+description: "Pinshuo's architecture decisions: native frontends with container engines, gRPC transport, language and engine layout, the frontend split, the UI helper and multi-engine voice."
 sidebar:
   order: 1
 ---
@@ -32,3 +32,40 @@ Status: accepted (2026-12-06).
 - One directory per engine; capabilities are what the engine declares; Doubao is one container with two capabilities.
 - In this phase each capability is routed to one engine.
 - Code is selectively copied from two source repositories and then evolved, not moved wholesale.
+
+## 0004 Frontend split: voice and pinyin installable separately, fcitx5 and IBus both supported
+
+Status: accepted (2026-12-07).
+
+- The frontend has three layers: a framework-independent core, a voice adapter and a pinyin adapter. The core uses no framework types.
+- Voice and pinyin are packaged by capability: install pinyin only, voice only, or both.
+- fcitx5 is two plugins plus a shared library; IBus is one engine program with two engines.
+- Voice being global is a property of the framework, not a product promise: it is global on fcitx5, and on IBus it works only while a Pinshuo engine is the current one.
+- Pinyin and voice in one input context share one Gateway session.
+
+## 0005 The UI for the candidate window and voice panel: a Qt Quick helper process
+
+Status: accepted (2026-12-07).
+
+- The UI content is drawn in Qt Quick (QML); the candidate card and the voice panel share one QML source.
+- Drawing happens in a separate helper process, and input method plugins do not link Qt; the helper only displays and does not handle keys.
+- When the helper fails to start, crashes or cannot show, the frontend falls back to the system candidate window.
+- Qt is used under the LGPL v3 option, linked dynamically. Windows and macOS still have items to verify.
+
+## 0006 The UI helper: written in Rust, with protocol/ui as its contract
+
+Status: accepted (2026-12-07). Refines 0005.
+
+- The helper is written in Rust and drives Qt Quick through cxx-qt, in the separate Cargo workspace `frontends/ui/`.
+- The helper does not talk to the Gateway. The frontend turns the UI state into a Scene and sends it over a local gRPC bidirectional stream.
+- The safety rules are part of the contract: every Scene must get a result within 200 milliseconds, and the system candidate window may be hidden only after SHOWN.
+
+## 0007 Multi-engine voice: recognise together, merge when identical, let the user choose when not
+
+Status: accepted (2026-12-07). Supplements the "one engine per capability" rule of 0001 without overturning it.
+
+- The configuration `speech_engines` lists the engines to recognise together; the order is the priority.
+- The voice adapter engine `backends/asr` exposes a local recognition service as a voice-only engine.
+- Results that agree after normalising are merged and committed; differing ones show a choice card whose countdown picks the first when it runs out.
+- Given up: "learned ranking". The price is that every press occupies all engines.
+

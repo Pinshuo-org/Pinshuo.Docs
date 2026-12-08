@@ -1,0 +1,54 @@
+---
+title: "The UI Helper"
+description: "The candidate card, voice panel, choice card, toolbar and settings panel are drawn by a separate process, and how the frontend works with it."
+sidebar:
+  order: 5
+---
+
+The candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel are drawn by a separate process, `pinshuo-ui`. It is written in Rust and drives Qt Quick through cxx-qt. The frontend (fcitx5 or IBus) starts it and talks to it on a local address using the UI protocol in `protocol/ui/`. It only displays: it does not handle keys and does not talk to the Gateway (decisions 0005 and 0006).
+
+It is currently a **prototype**: the protocol, the rendering and the safety rules work, and on Linux it has an overlay (does not take focus, stays on top, clicks pass through) and follows the caret. The window shells for Windows and macOS are not built.
+
+## Why a separate process
+
+- The input method plugin does not link Qt. On Windows a TSF DLL is loaded into every host application, which makes this a hard requirement.
+- The content (layout, colours, animation) is one QML source shared by all platforms; each platform needs only a thin window shell.
+- With no connection to the Gateway, the helper does not repeat a session, reconnect and degradation logic of its own, and sees only the UI state the frontend gives it. Keys, candidates and voice events stay with the frontend and the Gateway.
+
+## How the frontend and the helper talk
+
+The contract is `protocol/ui/ui.proto`, one local gRPC bidirectional stream, `UiService.Session`. The helper is the server and the frontend is the client.
+
+| Direction | Messages | Purpose |
+| --- | --- | --- |
+| Frontend → helper | `FrontendHello`, `Scene`, `Placement`, `Appearance`, `Toolbar`, `OpenSettings` | Handshake; the complete state the UI should show now; caret position; appearance overrides; toolbar state; open the settings panel |
+| Helper → frontend | `HelperHello`, `SceneResult`, `CandidatePicked`, `PageRequested`, `CancelRequested` | Handshake and capabilities; the outcome of each `Scene`; mouse interaction |
+
+Rules:
+
+1. **State, not commands.** On every change the frontend sends the whole `Scene` with a monotonically increasing `seq`; a stale `Scene` is not applied but is still answered. An absent panel means hidden.
+2. **The helper must answer.** Every `Scene` gets a `SceneResult` (`SHOWN`, `HIDDEN` or `FAILED`) within 200 milliseconds. The frontend may hide the system candidate window only after `SHOWN`; with no answer, with `FAILED`, or when the stream breaks, it shows the system candidate window at once.
+3. **Version.** If the major versions in the two `Hello` messages differ, the frontend closes the stream and falls back to the system candidate window.
+4. **Privacy.** Preedit, candidate text and recognised text must not be written to logs.
+
+## Capabilities are reported honestly
+
+In `HelperHello` the helper reports what it can do: overlay, caret following, mouse picking, animation, the floating toolbar, the settings panel and `locates_system_popup`. The frontend decides from that whether to rely on it. A helper without an overlay is refused by the frontend.
+
+## Where the candidate card goes
+
+The card needs to know where the caret is:
+
+- **X11:** the frontend has the global caret coordinates.
+- **KDE Wayland:** the frontend cannot get global coordinates. The helper installs a KWin script that reports where the system candidate window is, and the card is placed there; the system window stays drawn but the script makes it transparent. In this case `SHOWN` is not a reason to hide the system candidate window.
+- **Other Wayland compositors:** no card is drawn yet and the frontend keeps the system candidate window. On compositors without layer-shell (for example GNOME and weston) the helper reports that it has no overlay.
+
+## Floating toolbar and settings panel
+
+- The floating toolbar stays on screen while Pinshuo is the current input method, can be dragged, and has a settings entry and a close button.
+- The settings panel is a separate window for the size and position of the voice panel, the recognition engines, sounds, the floating toolbar and so on; changes are written to the configuration files at once.
+- Both are optional parts of the protocol (`Toolbar`, `OpenSettings`). When the helper does not report these capabilities the frontend does not send the messages, and typing is unaffected.
+
+## Build and packaging
+
+The helper needs Qt and is a separate Cargo workspace, built and tested in a container; the host only needs podman. It ships as RPM and DEB packages. Qt is linked dynamically (the LGPL v3 option), and the compliance checklist is in `docs/compliance/` of the project repository.

@@ -1,23 +1,39 @@
 ---
 title: "架构总览"
-description: "原生前端、Gateway 和可替换后端怎样连在一起,以及三份契约放在哪里。"
+description: "原生前端、界面辅助进程、Gateway 和可替换后端怎样连在一起,以及四份契约放在哪里。"
 sidebar:
   order: 1
 ---
 
-![拼说架构:原生前端、Gateway、可换后端](../../../assets/architecture/pinshuo-architecture.svg)
+![拼说架构:原生前端、界面辅助进程、Gateway、可换后端](../../../assets/architecture/pinshuo-architecture.svg)
 
-原生前端 → Gateway 容器 → 多个后端容器(拼音、语音)。Gateway 负责聚合、优选、排序,把结果交回前端;同时把数据异步向外发出,留给以后的 Reducer 和下游记录中心(历史消息汇总、AI 学习、数据统计)。除前端外,全部以容器部署。
+用户机器上是原生前端(fcitx5、IBus)和它拉起的界面辅助进程;前端只连 Gateway 容器,Gateway 再连多个后端容器(拼音、语音)。Gateway 负责后端登记、路由、语音的合并与选择,把结果交回前端。除前端和界面辅助进程外,全部以容器部署。
 
-## 三份契约
+## 运行时有哪几个进程
 
-| 契约 | 双方 | 状态 |
+| 进程 | 做什么 | 在哪里运行 |
 | --- | --- | --- |
-| `protocol/client/` | 原生前端 ↔ Gateway | 草稿说明 |
-| `protocol/engine/` | Gateway ↔ 拼音、语音后端 | 草稿说明 |
-| `protocol/ingest/` | Gateway → 以后的 Reducer | 预留 |
+| 前端 | 接收按键和语音键,把结果上屏。fcitx5 和 IBus 各一套适配,共用一个框架无关的核心 | 用户机器,原生 |
+| 界面辅助进程 `pinshuo-ui` | 画候选卡片、语音面板、多引擎选择卡、悬浮工具栏和设置面板。只显示,不处理按键,不连 Gateway | 用户机器,由前端拉起 |
+| Gateway | 后端登记、能力发现、健康检查、路由、降级;拼音与语音合并上屏;多引擎语音的合并与选择 | 容器 |
+| 后端 | 每个引擎一个容器:豆包后端(拼音和语音)、语音适配后端(每个识别服务一个)、测试用的假后端 | 容器 |
+
+## 四份契约
+
+| 契约 | 双方 | 传输 | 状态 |
+| --- | --- | --- | --- |
+| `protocol/client/` | 前端 ↔ Gateway | gRPC | `client.proto` 已写 |
+| `protocol/engine/` | Gateway ↔ 拼音、语音后端 | gRPC | `engine.proto` 已写 |
+| `protocol/ui/` | 前端 ↔ 界面辅助进程 | 本机 gRPC 双向流 | `ui.proto` 已写 |
+| `protocol/ingest/` | Gateway → 以后的 Reducer | 未定 | 预留,只有说明 |
 
 `protocol/engine/` 这份契约决定后端能不能替换。细节见[协议与契约](/architecture/protocols/)。
+
+## 现在做到哪里
+
+- 只有 Linux:fcitx5 和 IBus 两个前端都已实现并有测试。Windows(TSF)和 macOS 前端是计划。
+- 豆包后端只用假桥接测过,没有在真实的 Wine 豆包引擎上运行过。讯飞和 Qwen 的适配只测了协议层。
+- Gateway 的外发出口、Reducer 和下游记录中心还没做,只是预留。
 
 ## 用例
 
@@ -26,5 +42,8 @@ sidebar:
 ## 接着读
 
 - [组件与依赖](/architecture/components/):每个组件是什么、依赖什么。
-- [数据流](/architecture/data-flow/):一次按键或一段语音怎样走完,以及外发出口。
+- [数据流](/architecture/data-flow/):一次按键或一段语音怎样走完。
+- [多引擎语音](/architecture/multi-engine-speech/):同时识别、合并和选择卡。
+- [界面辅助进程](/architecture/ui-helper/):候选卡片和语音面板怎样画出来。
+- [协议与契约](/architecture/protocols/):四份契约和演进规则。
 - [部署与配置](/architecture/deployment/):容器和 Gateway 配置。
