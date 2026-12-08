@@ -17,7 +17,7 @@
 | `src/data/` | 数据文件。`release-notes/index.json` 目前是空列表 |
 | `src/i18n/locales/` | UI 文案的 YAML 源(`en-US` 为基准,`zh-CN` 为目标);`src/i18n/generated/` 是生成物,不要手改 |
 | `src/integrations/starlight-blog-no-tags/` | 本地博客集成,不生成标签路由 |
-| `src/assets/architecture/` | 架构图和用例图,取自产品仓库 `docs/architecture/` |
+| `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,取自产品仓库 `docs/architecture/`(svg 和 png 一起复制) |
 | `src/pages/` | 只有 `robots.txt.ts`,首页是 `src/content/docs/index.mdx` |
 | `scripts/` | i18n 生成器、博客校验、残留检查、registry 中立检查、部署后预热 |
 | `tests/` | 上述脚本的 node 测试 |
