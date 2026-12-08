@@ -46,7 +46,7 @@ export default defineConfig({
       title: DEFAULT_DOCS_UI.site.title,
       description: DEFAULT_DOCS_UI.site.description,
       favicon: "/favicon.svg",
-      // Placeholder artwork, replaced when the real logo is supplied.
+      // Pinshuo logo: a jigsaw speech bubble, pinyin (p) on one half and voice (waveform) on the other.
       logo: { src: "./src/assets/logo.svg", alt: "Pinshuo" },
       defaultLocale: "root",
       locales: Object.fromEntries(
