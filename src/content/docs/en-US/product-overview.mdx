@@ -11,17 +11,20 @@ Pinshuo is an input method in which pinyin and voice share one input session, an
 
 ## What it is made of
 
-- **Native frontends.** They run on the user's machine, take the keystrokes and speech, and show the candidates. Linux uses fcitx5, Windows uses TSF, macOS uses InputMethodKit.
-- **The Gateway.** The frontend talks only to it. It registers several pinyin and voice engines, aggregates, picks and ranks their results, and hands them back to the frontend.
+- **Native frontends.** They run on the user's machine, take the keystrokes and speech, and commit the result. Linux has fcitx5 and IBus today; Windows (TSF) and macOS (InputMethodKit) are planned.
+- **The UI helper.** A small separate process that draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel. When it is unavailable the frontend falls back to the system candidate window.
+- **The Gateway.** The frontend talks only to it. It registers several pinyin and voice engines and handles routing, degradation, and the merging and choosing of voice results.
 - **Engines.** One container per engine, running on the same machine, on the LAN or remotely.
 
 How the parts fit together is in the [architecture overview](/en-US/architecture/overview/), and what each component depends on is in [Components and dependencies](/en-US/architecture/components/).
 
 ## How far it has got
 
-The current work is a minimal end-to-end slice on Linux: the fcitx5 frontend talks gRPC to the Gateway, and the Gateway talks the engine protocol to the engine containers. The Gateway already provides engine registration, capability discovery, health checks, timeouts and degradation.
+The current work is end-to-end on Linux: the fcitx5 and IBus frontends talk gRPC to the Gateway, and the Gateway talks the engine protocol to the engine containers. Pinyin and voice share one session. The Gateway provides engine registration, capability discovery, health checks, timeouts and degradation, and voice can run several engines at once with a choice card when their results differ. The UI helper is a prototype and places the card next to the caret on KDE Wayland and X11.
 
-These are **not in this phase**: Windows and macOS frontends, aggregation and ranking across several engines, Rime and other voice engines, the Reducer and the downstream record centres.
+The verification status is worth stating plainly: the Doubao engine has only been tested against a fake bridge and has never run against a real engine, and the Xunfei and Qwen adapters have only had their protocol layer tested.
+
+These are **not done yet**: Windows and macOS frontends, other pinyin engines such as Rime, the Gateway's outbound exit, and the Reducer and downstream record centres.
 
 ## License and source
 

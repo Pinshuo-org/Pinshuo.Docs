@@ -11,17 +11,20 @@ import { REPO_URL } from "../../../site.config.mjs"
 
 ## 它由什么组成
 
-- **原生前端。** 在用户机器上运行,负责接收按键和语音、显示候选。Linux 用 fcitx5,Windows 用 TSF,macOS 用 InputMethodKit。
-- **Gateway。** 前端只连它。它登记多个拼音和语音后端,聚合、优选、排序后把结果交回前端。
+- **原生前端。** 在用户机器上运行,负责接收按键和语音、把结果上屏。目前有 Linux 的 fcitx5 和 IBus;Windows 用 TSF、macOS 用 InputMethodKit 在计划中。
+- **界面辅助进程。** 一个独立的小进程,画候选卡片、语音面板、多引擎选择卡、悬浮工具栏和设置面板。它不可用时,前端退回系统自带的候选窗。
+- **Gateway。** 前端只连它。它登记多个拼音和语音后端,负责路由、降级,以及语音的合并与选择。
 - **后端。** 每个引擎一个容器,位置可以是本机、局域网或远端。
 
 各部分之间的关系见[架构总览](/architecture/overview/),每个组件依赖什么见[组件与依赖](/architecture/components/)。
 
 ## 目前做到哪一步
 
-目前做的是 Linux 端到端的最小切片:fcitx5 前端经 gRPC 连 Gateway,Gateway 经引擎协议连后端容器。Gateway 已经提供后端登记、能力发现、健康检查、超时与降级。
+目前做的是 Linux 上的端到端:fcitx5 和 IBus 前端经 gRPC 连 Gateway,Gateway 经引擎协议连后端容器。拼音和语音共用一个会话。Gateway 提供后端登记、能力发现、健康检查、超时与降级,语音可以配多个引擎同时识别,结果不一致时出选择卡。界面辅助进程是原型,在 KDE Wayland 和 X11 上能把卡片摆在光标旁。
 
-下面这些**不在本期**:Windows 和 macOS 前端、多后端的聚合与优选排序、Rime 和其他语音引擎、Reducer 与下游记录中心。
+验证状态要如实说:豆包后端只用假桥接测过,没有在真实引擎上运行过;讯飞和 Qwen 的适配只测了协议层。
+
+下面这些**还没有做**:Windows 和 macOS 前端、Rime 等其他拼音引擎、Gateway 的外发出口、Reducer 与下游记录中心。
 
 ## 许可证与源码
 
