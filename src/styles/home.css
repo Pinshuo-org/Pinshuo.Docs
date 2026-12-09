@@ -368,6 +368,49 @@
   line-height: 1.6;
 }
 
+/* Get Pinshuo (call to action) */
+.ph-cta {
+  display: grid;
+  gap: 2rem;
+}
+.ph-cta-head p {
+  max-width: 38rem;
+  color: var(--ph-ink-2);
+}
+.ph-cta-head .ph-small {
+  margin-top: 1rem;
+}
+.ph-cta-cards {
+  display: grid;
+  gap: 1rem;
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+}
+.ph-cta-cards li {
+  padding: 1.25rem 1.375rem;
+  border: 1px solid var(--ph-rule);
+  border-top: 3px solid var(--ph-orange);
+  border-radius: 0.5rem;
+  background: var(--ph-paper-2);
+}
+.ph-cta-cards h3 {
+  margin: 0 0 0.375rem;
+  font-family: var(--ph-serif);
+  font-size: 1.1875rem;
+}
+.ph-cta-cards p {
+  margin: 0;
+  color: var(--ph-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+@media (min-width: 50rem) {
+  .ph-cta-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Index */
 .ph-index-list {
   margin-top: 1.5rem !important;

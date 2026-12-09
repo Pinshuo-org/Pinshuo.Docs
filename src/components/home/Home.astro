@@ -2,7 +2,7 @@
 import { Image } from "astro:assets"
 import { HOME, type HomeLocale } from "../../data/home"
 import { groupVoice, rankPinyin } from "./preferred"
-import { REPO_URL } from "../../../site.config.mjs"
+import { REPO_URL, RELEASES_URL } from "../../../site.config.mjs"
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
 import ribbonImage from "../../assets/home/ribbon.webp"
@@ -276,6 +276,28 @@ const rows = [
         </dl>
       </div>
     </div>
+  </section>
+
+  <section class="ph-band ph-cta" aria-labelledby="ph-cta-title">
+    <div class="ph-cta-head">
+      <h2 id="ph-cta-title">{t.cta.title}</h2>
+      <p>{t.cta.text}</p>
+      <p class="ph-actions">
+        <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.cta.download}</a>
+        <a class="ph-btn" href={RELEASES_URL}>{t.cta.releases}</a>
+      </p>
+      <p class="ph-small">{t.cta.note}</p>
+    </div>
+    <ul class="ph-cta-cards">
+      {
+        t.cta.packages.map((item) => (
+          <li>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <section class="ph-band ph-index" aria-labelledby="ph-index-title">

@@ -76,6 +76,14 @@ export interface HomeCopy {
   done: string[]
   todoTitle: string
   todo: string[]
+  cta: {
+    title: string
+    text: string
+    packages: { title: string; text: string }[]
+    download: string
+    releases: string
+    note: string
+  }
   indexTitle: string
   index: { title: string; text: string; href: string }[]
   sourceText: string
@@ -136,8 +144,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     titleLabel: "拼说 Pinshuo",
     deck: "多个引擎一起听、一起答,|择优上屏。",
     lede: "拼音和语音都这样做:同时问好几个引擎,各家独立汇报,Gateway 优选。每个引擎的长处都用得上,哪一家掉线也不耽误输入。",
-    primary: { text: "产品概览", href: "/product-overview/" },
-    secondary: { text: "架构总览", href: "/architecture/overview/" },
+    primary: { text: "下载与安装", href: "/download/" },
+    secondary: { text: "产品概览", href: "/product-overview/" },
     facts: ["4 个拼音引擎、6 个语音引擎", "Linux:fcitx5、IBus;Windows:拼音", "Apache-2.0"],
     heroAlt: "一个沿拼图缝切成两半的对话气泡,橙色一半是排字方块与拼音笔画,青色一半是声波竖条,正在合拢。",
     imageNote: "插画由 Codex 生成",
@@ -218,8 +226,21 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     ],
     todoTitle: "还没有做的",
     todo: ["macOS(InputMethodKit)前端", "Windows 上的语音", "Gateway 的外发出口", "Reducer 与下游记录中心"],
+    cta: {
+      title: "拿到拼说",
+      text: "v0.1.0 已经发布。Linux 前端是 RPM 和 DEB,Windows 是 x86_64 的拼音前端压缩包,服务端是容器镜像。",
+      packages: [
+        { title: "Linux 前端", text: "fcitx5 和 IBus 各一组包,加一个界面辅助进程。RPM 在 Fedora 容器里构建,DEB 在 Debian 13 容器里构建。" },
+        { title: "Windows 前端", text: "x86_64 的 TSF 拼音前端:DLL、代理进程和注册脚本。第一版没有语音。" },
+        { title: "Gateway 与后端", text: "Gateway、万象和四个语音引擎的容器镜像。豆包、搜狗、讯飞是商业授权,不分发,要在本机自己构建。" },
+      ],
+      download: "下载与安装指南",
+      releases: "去发布页",
+      note: "安装包没有签名,发布页附有 SHA256SUMS 用来核对。",
+    },
     indexTitle: "从哪里读起",
     index: [
+      { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及哪些后端不随包分发。", href: "/download/" },
       { title: "产品概览", text: "拼说是什么,由哪些部分组成,以及目前做到哪一步。", href: "/product-overview/" },
       { title: "架构总览", text: "前端、界面辅助进程、Gateway 和后端怎样连在一起。", href: "/architecture/overview/" },
       { title: "多引擎语音", text: "按住说话时几个引擎同时识别,一致就合并,不一致就让你选。", href: "/architecture/multi-engine-speech/" },
@@ -237,8 +258,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     titleLabel: "Pinshuo",
     deck: "Many engines listen and answer at once.| The best answer wins.",
     lede: "Pinyin and voice work the same way: ask several engines at the same time, let each report on its own, and let the Gateway pick. Every engine's strength is used, and one going down does not stop you typing.",
-    primary: { text: "Product Overview", href: "/en-US/product-overview/" },
-    secondary: { text: "Architecture", href: "/en-US/architecture/overview/" },
+    primary: { text: "Download and Install", href: "/en-US/download/" },
+    secondary: { text: "Product Overview", href: "/en-US/product-overview/" },
     facts: ["4 pinyin engines, 6 voice engines", "Linux: fcitx5, IBus. Windows: pinyin", "Apache-2.0"],
     heroAlt: "A speech bubble cut along a jigsaw seam into two halves sliding together: the orange half made of type blocks and a pinyin stroke, the teal half of vertical sound-wave bars.",
     imageNote: "Illustration generated with Codex",
@@ -319,8 +340,21 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     ],
     todoTitle: "Not done",
     todo: ["A macOS (InputMethodKit) frontend", "Voice on Windows", "The Gateway's outbound egress", "Reducer and the downstream record centre"],
+    cta: {
+      title: "Get Pinshuo",
+      text: "v0.1.0 is out. The Linux frontends are RPM and DEB packages, Windows is an x86_64 pinyin frontend archive, and the server side is container images.",
+      packages: [
+        { title: "Linux frontends", text: "One set of packages each for fcitx5 and IBus, plus a UI helper. RPMs are built in a Fedora container, DEBs in a Debian 13 container." },
+        { title: "Windows frontend", text: "The x86_64 TSF pinyin frontend: the DLL, the proxy process and a registration script. The first version has no voice." },
+        { title: "Gateway and backends", text: "Container images for the Gateway, Wanxiang and four voice engines. Doubao, Sogou and iFlytek are commercially licensed, not distributed, and must be built locally." },
+      ],
+      download: "Download and install guide",
+      releases: "Go to the releases page",
+      note: "The packages are not signed. The release carries a SHA256SUMS file to check them against.",
+    },
     indexTitle: "Where to start reading",
     index: [
+      { title: "Download and Install", text: "Packages for each platform, how to verify them, how to install, and which backends are not shipped.", href: "/en-US/download/" },
       { title: "Product Overview", text: "What Pinshuo is, what it is made of, and how far it has got.", href: "/en-US/product-overview/" },
       { title: "Architecture", text: "How the frontend, UI helper, Gateway and engines connect.", href: "/en-US/architecture/overview/" },
       { title: "Multi-engine voice", text: "Several engines recognise at once; merge when they agree, ask when they do not.", href: "/en-US/architecture/multi-engine-speech/" },
