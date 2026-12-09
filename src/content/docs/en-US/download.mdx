@@ -1,0 +1,116 @@
+---
+title: "Download and Install"
+description: "Where to download Pinshuo packages, how to verify them, how to install them, and which backends are not shipped."
+sidebar:
+  order: 2
+---
+
+import { RELEASES_URL } from "../../../../site.config.mjs"
+
+Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current version is **v0.1.0**. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
+
+## Read this first
+
+- The version is `0.1.0`: interfaces and configuration will still change, so treat it as an early release.
+- The packages are **not signed**. Each release carries a `SHA256SUMS` file; check your download against it.
+- The frontend carries no engine of its own; it needs a running Gateway to get results from the backends.
+- The Doubao, Sogou and iFlytek backends are commercially licensed input methods. Pinshuo **neither builds nor distributes** their images; see [Commercially licensed backends](#commercially-licensed-backends) below.
+
+## What is in the release
+
+| Item | Format | Platform | Notes |
+| --- | --- | --- | --- |
+| fcitx5 frontend | RPM, DEB | Linux | Three packages: `common`, `pinyin`, `voice`. `pinyin` and `voice` each depend on the same version of `common`, so you can install just one |
+| IBus frontend | RPM, DEB | Linux | Also split into `common`, `pinyin`, `voice`. The voice engine handles voice only and passes every other key through |
+| UI helper `pinshuo-ui` | RPM, DEB | Linux | Candidate card, voice panel, tray and settings panel. Without it the frontend falls back to the system candidate window |
+| Windows frontend | `pinshuo-windows-x86_64.zip` | Windows | TSF DLL, proxy process and registration script. The first version is pinyin only |
+| Gateway and backends | Container images | Any machine that runs containers | `pinshuo-gateway`, `pinshuo-backend-wanxiang`, and `pinshuo-backend-asr-` plus `sensevoice`, `funasr`, `qwen` or `azure` |
+
+RPMs are built in a Fedora container and DEBs in a Debian 13 container. Windows ships x86_64 only, with no 32-bit or ARM64 package. The macOS frontend is not implemented yet.
+
+## Verify the download
+
+Every release has a `SHA256SUMS` file. Put it in the same directory as the packages:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Each file you downloaded should report `OK`.
+
+## Install the Linux frontend
+
+Pick one input method framework (fcitx5 or IBus), install its packages, then install the UI helper.
+
+On RPM systems such as Fedora:
+
+```bash
+sudo dnf install ./pinshuo-fcitx5-*.rpm ./pinshuo-ui-*.rpm
+```
+
+On DEB systems such as Debian and Ubuntu:
+
+```bash
+sudo apt install ./pinshuo-fcitx5-*.deb ./pinshuo-ui-*.deb
+```
+
+For IBus, replace `fcitx5` with `ibus`. The package manager resolves dependencies: the UI helper needs Qt 6, Wayland layer-shell support and a few QML modules, and the DEB pulls them in. After installing, restart the input method framework and add "Pinshuo" in its settings.
+
+The frontend finds the Gateway through the `PINSHUO_GATEWAY_ADDR` environment variable. Point it at the Gateway socket, for example:
+
+```bash
+export PINSHUO_GATEWAY_ADDR="unix:$XDG_RUNTIME_DIR/pinshuo/gateway.sock"
+```
+
+Under fcitx5, fcitx5 starts the UI helper on demand; you do not run it by hand.
+
+## Install the Windows frontend
+
+The Windows frontend is a TSF text service DLL plus a proxy process. The proxy talks to the Gateway for the DLL and only accepts addresses of the form `127.0.0.1:port`.
+
+1. Unzip `pinshuo-windows-x86_64.zip` somewhere you will not move it from. Registration happens in place; the system remembers the DLL's current path.
+2. Open PowerShell as Administrator and run, in the unzipped folder:
+
+   ```powershell
+   .\register.ps1 -Dir .
+   ```
+
+3. Registering only makes the system aware of "Pinshuo"; it does not make it the current input method. Add it under Settings > Time & Language > Language & region > Chinese > Keyboards.
+4. To uninstall, run `.\register.ps1 -Dir . -Unregister` as Administrator, then delete the folder.
+
+On Windows the Gateway also runs as a container. The repository's `deploy/windows/` has a matching Compose file, which publishes the Gateway on `127.0.0.1:50151`. The first version has no voice and no UI helper, and it has not been checked in a range of real applications one by one.
+
+## Run the Gateway and backends
+
+The images are published on the GitHub container registry under `ghcr.io/pinshuo-org/`. Each release gets two tags, the full version (for example `0.1.0`) and `major.minor`; the newest main-branch build is `latest`. For example, to pull the Gateway:
+
+```bash
+podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.1.0
+```
+
+For which backends to use, how to connect them and how to write the configuration, see [Deployment and Configuration](/en-US/architecture/deployment/). The repository's `deploy/` directory has the orchestration script `pinshuo.sh`, a Compose file and an example configuration.
+
+A few things you prepare yourself:
+
+- Voice backends need model files; Azure needs a credentials file.
+- Wanxiang needs its own data directory on the host.
+- To use several engines, register them all in the Gateway configuration and list them in `pinyin_engines` or `speech_engines`.
+
+## Commercially licensed backends
+
+Doubao, Sogou and iFlytek are commercially licensed input methods. Their backend images have to be built from your own installer or engine, and the licences do not allow Pinshuo to build or distribute them, so neither the releases page nor the container registry has them. To use them, build locally:
+
+```bash
+# from the project repository root
+bash deploy/pinshuo.sh build
+```
+
+You can work without them: Wanxiang for pinyin, and SenseVoice, Fun-ASR, Qwen3-ASR and Azure Speech for voice.
+
+## How a version is released
+
+Each commit to the main branch makes the release workflow draft the next version's release from Conventional Commits. Every day at 00:00 Pacific time, a scheduled workflow publishes the newest draft, which creates the `vX.Y.Z` tag and triggers two builds: the frontend packages are attached to that release, and the container images are pushed to the registry with the version tags. What changed in each version is on the [Release Notes](/en-US/release-notes/) page.
+
+## When something goes wrong
+
+Start with the [FAQ](/en-US/faq/). If that does not help, open an issue in the project repository. Logs never contain recognised text or what you typed, so you can paste status and error messages freely.

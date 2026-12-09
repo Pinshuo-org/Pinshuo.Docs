@@ -15,6 +15,10 @@ Pinshuo shares one input session between pinyin and voice, and the engines behin
 
 On Linux there are fcitx5 and IBus frontends. On Windows there is a TSF frontend, pinyin only in its first version, with no voice yet. macOS (InputMethodKit) is planned and not started.
 
+## How do I install it?
+
+On Linux install the RPM or DEB packages, on Windows unzip and register with the script, and run the Gateway and backends as containers. For the steps, how to verify the download, and the commercially licensed backends that are not shipped, see [Download and Install](/en-US/download/).
+
 ## Can pinyin and voice be used at the same time?
 
 Not with the Doubao engine: both capabilities share one Wine-hosted Doubao engine, and only one session uses it at a time. The same goes for the Xunfei engine, which provides pinyin and voice in one container and serves only one at a time. To use both together, give pinyin and voice different engines.

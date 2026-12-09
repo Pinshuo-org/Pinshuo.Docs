@@ -20,6 +20,7 @@ type Section =
 // Order of the sidebar. Chinese is the baseline label; en-US is the translation.
 export const DOCS_SECTIONS: Section[] = [
   { kind: "link", slug: "product-overview", label: "产品概览", en: "Product Overview" },
+  { kind: "link", slug: "download", label: "下载与安装", en: "Download and Install" },
   { kind: "group", directory: "architecture", label: "架构", en: "Architecture" },
   { kind: "group", directory: "decisions", label: "决策记录", en: "Decision Records" },
   { kind: "group", directory: "faq", label: "常见问题", en: "FAQ" },

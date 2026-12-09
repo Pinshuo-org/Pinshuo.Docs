@@ -1,0 +1,116 @@
+---
+title: "下载与安装"
+description: "拼说的安装包在哪里下载、怎么核对、怎么安装,以及哪些后端不随包分发。"
+sidebar:
+  order: 2
+---
+
+import { RELEASES_URL } from "../../../site.config.mjs"
+
+拼说的发行包都挂在项目仓库的<a href={RELEASES_URL}>发布页</a>上。当前版本是 **v0.1.0**。前端装在你的机器上,Gateway 和后端以容器运行,两部分都要有,输入法才能出字。
+
+## 先看这几点
+
+- 版本号是 `0.1.0`:接口和配置还会变,请当作早期版本用。
+- 安装包**没有签名**。发布页附有 `SHA256SUMS`,下载后先核对。
+- 前端不自带引擎,需要 Gateway 在运行,后端才有结果。
+- 豆包、搜狗、讯飞的后端是商业授权的输入法,**拼说不构建也不分发**它们的镜像,见下面的[商业授权的后端](#商业授权的后端)。
+
+## 包里有什么
+
+| 内容 | 格式 | 平台 | 说明 |
+| --- | --- | --- | --- |
+| fcitx5 前端 | RPM、DEB | Linux | 三个包:`common`、`pinyin`、`voice`。`pinyin` 和 `voice` 各依赖同版本的 `common`,可以只装其一 |
+| IBus 前端 | RPM、DEB | Linux | 同样分 `common`、`pinyin`、`voice`。语音引擎只处理语音,其余按键全部放行 |
+| 界面辅助进程 `pinshuo-ui` | RPM、DEB | Linux | 候选卡片、语音面板、托盘和设置面板。没装时,前端退回系统自带的候选窗 |
+| Windows 前端 | `pinshuo-windows-x86_64.zip` | Windows | TSF DLL、代理进程、注册脚本。第一版只含拼音 |
+| Gateway 和后端 | 容器镜像 | 任意能跑容器的机器 | `pinshuo-gateway`、`pinshuo-backend-wanxiang`,以及 `pinshuo-backend-asr-` 开头的 `sensevoice`、`funasr`、`qwen`、`azure` |
+
+RPM 在 Fedora 容器里构建,DEB 在 Debian 13 容器里构建。Windows 只发布 x86_64,没有 32 位和 ARM64 的包;macOS 前端还没有实现。
+
+## 核对下载
+
+发布页每个版本都有 `SHA256SUMS`。把它和安装包放在同一个目录:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+每个下载的文件都应显示 `OK`。
+
+## 安装 Linux 前端
+
+选一个输入法框架(fcitx5 或 IBus),装它的包,再装界面辅助进程。
+
+Fedora 一类的 RPM 系统:
+
+```bash
+sudo dnf install ./pinshuo-fcitx5-*.rpm ./pinshuo-ui-*.rpm
+```
+
+Debian 和 Ubuntu 一类的 DEB 系统:
+
+```bash
+sudo apt install ./pinshuo-fcitx5-*.deb ./pinshuo-ui-*.deb
+```
+
+用 IBus 就把 `fcitx5` 换成 `ibus`。依赖由包管理器解析:界面辅助进程需要 Qt 6、Wayland 的 layer-shell 支持和几个 QML 模块,DEB 版会自动带上。装好后重启输入法框架,在输入法设置里加上"拼说"。
+
+前端用环境变量 `PINSHUO_GATEWAY_ADDR` 找 Gateway,指向 Gateway 的套接字,例如:
+
+```bash
+export PINSHUO_GATEWAY_ADDR="unix:$XDG_RUNTIME_DIR/pinshuo/gateway.sock"
+```
+
+在 fcitx5 下,界面辅助进程由 fcitx5 按需拉起,不用手动运行。
+
+## 安装 Windows 前端
+
+Windows 前端是一个 TSF 文本服务 DLL 加一个代理进程,代理进程替它连 Gateway,只接受 `127.0.0.1:端口` 形式的地址。
+
+1. 解压 `pinshuo-windows-x86_64.zip`,放到一个以后不再移动的位置。注册是就地进行的,系统记住的是 DLL 当前的路径。
+2. 以管理员身份打开 PowerShell,在解压目录里运行:
+
+   ```powershell
+   .\register.ps1 -Dir .
+   ```
+
+3. 注册只是让系统认得"拼说",不会把它设成当前输入法。到"设置 > 时间和语言 > 语言和区域 > 中文 > 键盘"里添加它。
+4. 要卸载,同样以管理员身份运行 `.\register.ps1 -Dir . -Unregister`,再删除目录。
+
+Gateway 在 Windows 上也以容器运行,仓库的 `deploy/windows/` 有对应的 Compose 文件,Gateway 发布在本机的 `127.0.0.1:50151`。第一版没有语音和界面辅助进程,也没有在各种真实应用里逐个验证。
+
+## 运行 Gateway 和后端
+
+镜像发布在 GitHub 容器仓库的 `ghcr.io/pinshuo-org/` 下,每个版本打两个标签:完整版本号(例如 `0.1.0`)和 `主版本.次版本`;主分支的最新构建是 `latest`。例如拉取 Gateway:
+
+```bash
+podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.1.0
+```
+
+用什么后端、怎么连、怎么写配置,见[部署与配置](/architecture/deployment/)。项目仓库的 `deploy/` 目录有编排脚本 `pinshuo.sh`、Compose 文件和配置示例。
+
+有几项要你自己准备:
+
+- 语音后端要模型文件;Azure 要凭据文件。
+- 万象要宿主机上有自己的数据目录。
+- 想用多个引擎,要在 Gateway 配置里同时登记并写进 `pinyin_engines` 或 `speech_engines`。
+
+## 商业授权的后端
+
+豆包、搜狗、讯飞是商业授权的输入法。它们的后端镜像要用你自己的安装包或引擎构建,授权不允许拼说构建和分发,所以发布页和容器仓库里都没有。要用的话,在本机构建:
+
+```bash
+# 在项目仓库根目录
+bash deploy/pinshuo.sh build
+```
+
+没有这几个后端也能用:万象做拼音,SenseVoice、Fun-ASR、Qwen3-ASR 和 Azure Speech 做语音。
+
+## 版本怎么发出来
+
+主分支每有提交,发布工作流会按 Conventional Commits 起草下一个版本的发布草稿。每天太平洋时间 0 点,定时工作流把最新的草稿发布,创建 `vX.Y.Z` 标签,再触发两个构建:前端安装包挂到这个发布上,容器镜像推到容器仓库并打版本号标签。每个版本的变化见[版本更新说明](/release-notes/)。
+
+## 遇到问题
+
+先看[常见问题](/faq/)。仍然解决不了,到项目仓库提问题,日志里不会有识别文字或输入内容,可以放心贴状态和错误信息。

@@ -15,6 +15,10 @@ import { ISSUES_URL } from "../../../../site.config.mjs"
 
 Linux 上有 fcitx5 和 IBus 两个前端;Windows 有 TSF 前端,第一版只含拼音,还没有语音。macOS(InputMethodKit)在计划中,还没有开始。
 
+## 怎么安装?
+
+Linux 装 RPM 或 DEB,Windows 解压后用脚本注册,Gateway 和后端用容器。步骤、校验方法和不随包分发的商业授权后端见[下载与安装](/download/)。
+
 ## 拼音和语音能同时使用吗?
 
 用豆包后端时不能:两种能力共用同一个 Wine 豆包引擎,同一时间只有一个会话占用引擎。讯飞后端也一样,它在一个容器里同时提供拼音和语音,同一时间只服务一种。要两样都用,拼音和语音请分别用不同的引擎。
