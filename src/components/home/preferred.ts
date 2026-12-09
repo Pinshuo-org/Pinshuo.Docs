@@ -11,6 +11,8 @@ export interface PinyinLane {
   id: string
   name: string
   badge: string
+  /** The engine's colour in the product's candidate card and voice panel (frontends/ui/src/engines.rs). */
+  color: string
   items: Candidate[]
 }
 
@@ -96,6 +98,7 @@ export interface VoiceLane {
   id: string
   name: string
   badge: string
+  color: string
   text: string
 }
 

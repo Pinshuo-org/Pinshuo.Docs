@@ -20,24 +20,53 @@ export interface DemoCopy {
   steps: { title: string; text: string }[]
   partPinyin: string
   partVoice: string
-  enginesLabel: string
   replay: string
   note: string
-  pinyinInput: string
-  pinyinLanesTitle: string
-  pinyinResultTitle: string
+  /** Toggle row under each card: which engines take part. */
+  enginesLabel: string
+  // Theme picker. Names and the three scheme choices follow the product's settings panel (settings_panel.rs).
+  themeTitle: string
+  themeBody: string
+  themeSystem: string
+  themeNames: Record<string, string>
+  themeDarkLight: string
+  schemeTitle: string
+  schemeAuto: string
+  schemeLight: string
+  schemeDark: string
+  cycleOn: string
+  cycleOff: string
+  themeNote: string
+  // The pinyin card as the product draws it.
   tagAnchor: string
   tagConsensus: string
+  spaceKey: string
+  exited: string
   pinyinSingle: string
   whyWhole: string
   whyPart: string
-  voiceSaid: string
-  voiceLanesTitle: string
-  voiceResultTitle: string
+  // The voice panel as the product draws it.
   voiceAgree: string
   voiceChoose: string
   voiceCommitted: string
-  voiceGivenBy: string
+  listening: string
+  recognizing: string
+  readyOf: string
+  stListen: string
+  stRecognizing: string
+  stReady: string
+  choiceTitle: string
+  diffCount: string
+  sameTwo: string
+  sameAll: string
+  farTwo: string
+  farAll: string
+  autoPick: string
+  keySelect: string
+  keySwitch: string
+  keyConfirm: string
+  cancel: string
+  capsuleDone: string
   empty: string
 }
 
@@ -92,11 +121,15 @@ export interface HomeCopy {
 }
 
 // Illustrative candidates for the pre-edit "nihaoshijie" (11 letters), the example in decision 0018. Order = rank in each engine.
+// Engine colours as the product draws them (frontends/ui/src/engines.rs).
+const COLORS = { doubao: "#6b9aff", xunfei: "#ff78b0", qwen: "#c482ff", azure: "#3ecbff", wanxiang: "#4fd1a5", sogou: "#ff8a5c" }
+
 const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }): PinyinLane[] => [
   {
     id: "doubao",
     name: names.doubao,
     badge: "豆",
+    color: COLORS.doubao,
     items: [
       { text: "你好", consumed: 5 },
       { text: "你好世界", consumed: 11 },
@@ -109,6 +142,7 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
     id: "wanxiang",
     name: names.wanxiang,
     badge: "万",
+    color: COLORS.wanxiang,
     items: [
       { text: "你好", consumed: 5 },
       { text: "你好世界", consumed: 11 },
@@ -120,6 +154,7 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
     id: "sogou",
     name: names.sogou,
     badge: "搜",
+    color: COLORS.sogou,
     items: [
       { text: "你好世界", consumed: 11 },
       { text: "你好视界", consumed: 11 },
@@ -131,10 +166,10 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
 
 // Illustrative speech results for one utterance. Priority follows speech_engines.
 const VOICE_LANES = (names: { doubao: string; xunfei: string; qwen: string; azure: string }): VoiceLane[] => [
-  { id: "doubao", name: names.doubao, badge: "豆", text: "下午三点开会" },
-  { id: "xunfei", name: names.xunfei, badge: "讯", text: "下午3点开会。" },
-  { id: "qwen", name: names.qwen, badge: "Q", text: "下午三点开会" },
-  { id: "azure", name: names.azure, badge: "A", text: "下午三点开会议" },
+  { id: "doubao", name: names.doubao, badge: "豆", color: COLORS.doubao, text: "下午三点开会" },
+  { id: "xunfei", name: names.xunfei, badge: "讯", color: COLORS.xunfei, text: "下午3点开会。" },
+  { id: "qwen", name: names.qwen, badge: "Q", color: COLORS.qwen, text: "下午三点开会" },
+  { id: "azure", name: names.azure, badge: "A", color: COLORS.azure, text: "下午三点开会议" },
 ]
 
 export const HOME: Record<HomeLocale, HomeCopy> = {
@@ -157,31 +192,56 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "同时报", text: "各引擎独立给出自己的候选或识别文字。慢的、断开的那一路退出,其余照常。" },
         { title: "择优", text: "拼音按覆盖整段、多数一致、名次融合排序;语音归一后一致就直接上屏,有分歧就出选择卡。" },
       ],
-      partPinyin: "拼音",
-      partVoice: "语音",
-      enginesLabel: "参与的引擎(点一下开关)",
+      partPinyin: "拼音:候选卡片",
+      partVoice: "语音:多引擎面板",
       replay: "重放",
-      note: "示意:数据是固定的例子,排序按 Gateway 的规则(决策 0009、0018)在页面里现算,不是真实引擎的录像。",
-      pinyinInput: "预编辑",
-      pinyinLanesTitle: "各引擎的答案",
-      pinyinResultTitle: "优选后的候选",
+      note: "示意:候选和识别文字是固定的例子,排序按 Gateway 的规则(决策 0009、0018)在页面里现算,不是真实引擎的录像。卡片的尺寸、配色和主题照界面辅助进程(Qt Quick)画;主题的颜色和对比度规则取自它的 theme.rs。",
+      enginesLabel: "参与的引擎(点一下开关)",
+      themeTitle: "候选卡片主题",
+      themeBody: "和设置面板里一样:五套主题,每套深浅成对,换明暗不换主题。选了具体主题,配色就由主题定。",
+      themeSystem: "跟随系统",
+      themeNames: { dai: "黛青", indigo: "靛蓝", amber: "琥珀", rouge: "胭脂", moss: "苔绿" },
+      themeDarkLight: "深色和浅色成对",
+      schemeTitle: "明暗",
+      schemeAuto: "跟随系统",
+      schemeLight: "浅色",
+      schemeDark: "深色",
+      cycleOn: "自动轮换主题",
+      cycleOff: "停止轮换",
+      themeNote: "主题只作用于候选卡片(和悬浮工具栏)。语音面板的配色是固定的深色,真实程序里也一样。",
       tagAnchor: "优选 · 主引擎",
       tagConsensus: "优选 · 多数一致",
+      spaceKey: "空格",
+      exited: "退出",
       pinyinSingle: "只剩一路,没有优选可言:顺序就是这个引擎自己的顺序。",
       whyWhole: "第一项:整句,{n}/{m} 个引擎给出",
       whyPart: "第一项:{n}/{m} 个引擎给出",
-      voiceSaid: "按住说话",
-      voiceLanesTitle: "各引擎听到的",
-      voiceResultTitle: "Gateway 的决定",
       voiceAgree: "归一后一致,直接上屏",
-      voiceChoose: "有分歧,出选择卡:倒计时到点自动选优先级最高的一路",
+      voiceChoose: "有分歧,出选择卡:倒计时到点自动选用高亮的一路",
       voiceCommitted: "已上屏",
-      voiceGivenBy: "{names} 给出",
+      listening: "聆听中",
+      recognizing: "识别中",
+      readyOf: "{n}/{m} 已就绪",
+      stListen: "聆听",
+      stRecognizing: "识别",
+      stReady: "就绪",
+      choiceTitle: "选择更合适的结果",
+      diffCount: "{n} 处不同",
+      sameTwo: "两路一致",
+      sameAll: "各路一致",
+      farTwo: "两路差异较大",
+      farAll: "各路差异较大",
+      autoPick: "{s} 秒后自动选用{names}",
+      keySelect: "选择",
+      keySwitch: "切换",
+      keyConfirm: "确认",
+      cancel: "都不使用",
+      capsuleDone: "已输入",
       empty: "没有选中的引擎",
     },
     pinyinLanes: PINYIN_LANES({ doubao: "豆包", wanxiang: "万象", sogou: "搜狗" }),
     pinyinTotal: 11,
-    voiceLanes: VOICE_LANES({ doubao: "豆包", xunfei: "讯飞", qwen: "Qwen3-ASR", azure: "Azure" }),
+    voiceLanes: VOICE_LANES({ doubao: "豆包", xunfei: "讯飞", qwen: "Qwen3", azure: "Azure" }),
     enginesTitle: "上游可以换,|也可以加。",
     enginesBody:
       "每个引擎是一个容器,在本机、局域网或远端都行。Gateway 登记它们、发现能力、检查健康。新增一个上游,等于新增一个容器,再在 Gateway 配置里登记一行,顺序就是优先级。",
@@ -271,31 +331,56 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "Report together", text: "Each engine gives its own candidates or transcript. A slow or disconnected one drops out; the rest carry on." },
         { title: "Pick", text: "Pinyin is ranked by whole-input coverage, majority agreement and rank fusion. Voice is normalised: if it agrees it commits, if not a selection card appears." },
       ],
-      partPinyin: "Pinyin",
-      partVoice: "Voice",
-      enginesLabel: "Engines taking part (click to toggle)",
+      partPinyin: "Pinyin: the candidate card",
+      partVoice: "Voice: the multi-engine panel",
       replay: "Replay",
-      note: "Illustration: the data is a fixed example, and the order is computed on this page by the Gateway's rules (decisions 0009 and 0018). It is not a recording of real engines.",
-      pinyinInput: "Pre-edit",
-      pinyinLanesTitle: "What each engine answers",
-      pinyinResultTitle: "Candidates after picking",
+      note: "Illustration: the candidates and transcripts are fixed examples, and the order is computed on this page by the Gateway's rules (decisions 0009 and 0018). It is not a recording of real engines. Sizes, colours and themes follow the UI helper process (Qt Quick); the theme colours and contrast rules come from its theme.rs.",
+      enginesLabel: "Engines taking part (click to toggle)",
+      themeTitle: "Candidate card theme",
+      themeBody: "As in the settings panel: five themes, each a dark and light pair, so changing the scheme keeps the theme. A chosen theme sets the colours.",
+      themeSystem: "Follow system",
+      themeNames: { dai: "Slate teal", indigo: "Indigo", amber: "Amber", rouge: "Rouge", moss: "Moss" },
+      themeDarkLight: "dark and light pair",
+      schemeTitle: "Light or dark",
+      schemeAuto: "Follow system",
+      schemeLight: "Light",
+      schemeDark: "Dark",
+      cycleOn: "Rotate themes automatically",
+      cycleOff: "Stop rotating",
+      themeNote: "A theme applies to the candidate card (and the floating toolbar). The voice panel keeps a fixed dark palette, as it does in the real program.",
       tagAnchor: "Best · main engine",
       tagConsensus: "Best · majority agrees",
+      spaceKey: "Space",
+      exited: "out",
       pinyinSingle: "Only one engine left, so there is nothing to pick from: the order is that engine's own.",
       whyWhole: "First: the whole sentence, given by {n} of {m} engines",
       whyPart: "First: given by {n} of {m} engines",
-      voiceSaid: "Press to talk",
-      voiceLanesTitle: "What each engine heard",
-      voiceResultTitle: "The Gateway's decision",
       voiceAgree: "Same after normalising: commit directly",
-      voiceChoose: "They differ: a selection card appears, and when the countdown ends the highest-priority one is chosen",
+      voiceChoose: "They differ: a selection card appears, and when the countdown ends the highlighted one is chosen",
       voiceCommitted: "Committed",
-      voiceGivenBy: "{names}",
+      listening: "Listening",
+      recognizing: "Recognising",
+      readyOf: "{n}/{m} ready",
+      stListen: "Listening",
+      stRecognizing: "Working",
+      stReady: "Ready",
+      choiceTitle: "Pick the better result",
+      diffCount: "{n} difference(s)",
+      sameTwo: "Both agree",
+      sameAll: "All agree",
+      farTwo: "Very different",
+      farAll: "Very different",
+      autoPick: "Using {names} in {s}s",
+      keySelect: "Choose",
+      keySwitch: "Move",
+      keyConfirm: "Confirm",
+      cancel: "Use none",
+      capsuleDone: "Typed",
       empty: "No engine selected",
     },
     pinyinLanes: PINYIN_LANES({ doubao: "Doubao", wanxiang: "Wanxiang", sogou: "Sogou" }),
     pinyinTotal: 11,
-    voiceLanes: VOICE_LANES({ doubao: "Doubao", xunfei: "iFlytek", qwen: "Qwen3-ASR", azure: "Azure" }),
+    voiceLanes: VOICE_LANES({ doubao: "Doubao", xunfei: "iFlytek", qwen: "Qwen3", azure: "Azure" }),
     enginesTitle: "Swap the upstreams,| or add one.",
     enginesBody:
       "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do and checks their health. Adding an upstream means a new container plus one line in the Gateway configuration; the order is the priority.",
