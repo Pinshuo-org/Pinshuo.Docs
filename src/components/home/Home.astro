@@ -15,7 +15,6 @@ const { locale } = Astro.props
 const t = HOME[locale]
 const d = t.demo
 const sep = locale === "en-US" ? " " : ""
-const plain = (text: string) => text.replace("|", sep)
 const pieces = (text: string) => text.split("|").map((piece) => piece.trim())
 
 const pinyinIds = t.pinyinLanes.map((lane) => lane.id)
@@ -88,10 +87,6 @@ const rows = [
 
     <div class="ph-demo" data-demo={JSON.stringify(demoData)}>
       <div class="ph-demo-top">
-        <div class="ph-tabs" role="tablist" aria-label={plain(d.title)}>
-          <button class="ph-tab" role="tab" id="ph-tab-pinyin" aria-controls="ph-panel-pinyin" aria-selected="true" data-tab="pinyin">{d.tabPinyin}</button>
-          <button class="ph-tab" role="tab" id="ph-tab-voice" aria-controls="ph-panel-voice" aria-selected="false" tabindex="-1" data-tab="voice">{d.tabVoice}</button>
-        </div>
         <p class="ph-hint">{d.enginesLabel}</p>
         <button class="ph-replay" type="button" hidden data-replay>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v4h4" /></svg>
@@ -99,7 +94,8 @@ const rows = [
         </button>
       </div>
 
-      <div class="ph-panel" role="tabpanel" id="ph-panel-pinyin" aria-labelledby="ph-tab-pinyin" data-panel="pinyin">
+      <section class="ph-panel" aria-labelledby="ph-part-pinyin" data-panel="pinyin">
+        <h3 class="ph-panel-title" id="ph-part-pinyin">{d.partPinyin}</h3>
         <p class="ph-pre">{d.pinyinInput}<code>nihaoshijie</code></p>
         <div class="ph-flow">
           <div class="ph-lanes" aria-label={d.pinyinLanesTitle}>
@@ -137,9 +133,10 @@ const rows = [
             <p class="ph-why" data-pinyin-why>{whyFirst}</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="ph-panel" role="tabpanel" id="ph-panel-voice" aria-labelledby="ph-tab-voice" data-panel="voice" hidden>
+      <section class="ph-panel" aria-labelledby="ph-part-voice" data-panel="voice">
+        <h3 class="ph-panel-title" id="ph-part-voice">{d.partVoice}</h3>
         <p class="ph-pre">{d.voiceSaid}<span class="ph-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
         <div class="ph-flow">
           <div class="ph-lanes" aria-label={d.voiceLanesTitle}>
@@ -179,7 +176,7 @@ const rows = [
             </div>
           </div>
         </div>
-      </div>
+      </section>
       <p class="ph-small ph-demo-note">{d.note}</p>
     </div>
   </section>
@@ -340,11 +337,9 @@ const rows = [
     const lookup = new Map<string, { badge: string; name: string }>()
     ;[...data.pinyinLanes, ...data.voiceLanes].forEach((lane) => lookup.set(lane.id, { badge: lane.badge, name: lane.name }))
     const active = { pinyin: new Set(data.pinyinLanes.map((l) => l.id)), voice: new Set(data.voiceLanes.map((l) => l.id)) }
-    let tab: "pinyin" | "voice" = "pinyin"
     let timer = 0
     let chosen: number | null = null
 
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-tab]")]
     const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")]
     const replay = root.querySelector<HTMLButtonElement>("[data-replay]")!
     replay.hidden = false
@@ -453,70 +448,66 @@ const rows = [
       }
     }
 
-    function render() {
-      if (tab === "pinyin") renderPinyin()
+    type Part = "pinyin" | "voice"
+    const panelOf = (part: Part) => root.querySelector<HTMLElement>(`[data-panel="${part}"]`)!
+
+    function render(part: Part) {
+      if (part === "pinyin") renderPinyin()
       else renderVoice()
     }
 
-    function arrive() {
-      const panel = root.querySelector<HTMLElement>(`[data-panel="${tab}"]`)!
+    function arrive(part: Part) {
+      const panel = panelOf(part)
       panel.classList.remove("is-playing")
       void panel.offsetWidth
       panel.classList.add("is-playing")
     }
 
-    function selectTab(name: "pinyin" | "voice") {
-      tab = name
-      tabs.forEach((b) => {
-        const on = b.dataset.tab === name
-        b.setAttribute("aria-selected", String(on))
-        b.tabIndex = on ? 0 : -1
-      })
-      panels.forEach((p) => (p.hidden = p.dataset.panel !== name))
-      render()
-      arrive()
-    }
-
-    tabs.forEach((b) => {
-      b.addEventListener("click", () => selectTab(b.dataset.tab as "pinyin" | "voice"))
-      b.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
-        const next = tab === "pinyin" ? "voice" : "pinyin"
-        selectTab(next)
-        root.querySelector<HTMLButtonElement>(`[data-tab="${next}"]`)!.focus()
-      })
-    })
-
     root.querySelectorAll<HTMLElement>(".ph-lane").forEach((lane) => {
       const toggle = lane.querySelector<HTMLButtonElement>(".ph-lane-toggle")!
+      const part = lane.closest<HTMLElement>("[data-panel]")!.dataset.panel as Part
       toggle.addEventListener("click", () => {
         const id = lane.dataset.engine!
-        const set = active[tab]
+        const set = active[part]
         if (set.has(id)) set.delete(id)
         else set.add(id)
         const on = set.has(id)
         toggle.setAttribute("aria-pressed", String(on))
         lane.classList.toggle("is-off", !on)
-        render()
+        render(part)
       })
     })
 
     replay.addEventListener("click", () => {
-      render()
-      arrive()
+      renderPinyin()
+      renderVoice()
+      arrive("pinyin")
+      arrive("voice")
     })
 
+    // Both parts sit on the page at once; each one plays when it scrolls into view, so the voice countdown starts when it is seen.
+    const seen = new Set<Part>()
+    const reveal = (part: Part) => {
+      if (seen.has(part)) return
+      seen.add(part)
+      if (part === "voice") renderVoice()
+      arrive(part)
+    }
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver(
         (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            arrive()
-            io.disconnect()
-          }
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return
+            reveal((entry.target as HTMLElement).dataset.panel as Part)
+            io.unobserve(entry.target)
+          })
         },
-        { threshold: 0.35 },
+        { threshold: 0.3 },
       )
-      io.observe(root)
+      panels.forEach((panel) => io.observe(panel))
+    } else {
+      reveal("pinyin")
+      reveal("voice")
     }
     void chosen
   }

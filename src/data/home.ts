@@ -18,8 +18,8 @@ export interface DemoCopy {
   title: string
   body: string
   steps: { title: string; text: string }[]
-  tabPinyin: string
-  tabVoice: string
+  partPinyin: string
+  partVoice: string
   enginesLabel: string
   replay: string
   note: string
@@ -149,8 +149,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "同时报", text: "各引擎独立给出自己的候选或识别文字。慢的、断开的那一路退出,其余照常。" },
         { title: "择优", text: "拼音按覆盖整段、多数一致、名次融合排序;语音归一后一致就直接上屏,有分歧就出选择卡。" },
       ],
-      tabPinyin: "拼音",
-      tabVoice: "语音",
+      partPinyin: "拼音",
+      partVoice: "语音",
       enginesLabel: "参与的引擎(点一下开关)",
       replay: "重放",
       note: "示意:数据是固定的例子,排序按 Gateway 的规则(决策 0009、0018)在页面里现算,不是真实引擎的录像。",
@@ -250,8 +250,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "Report together", text: "Each engine gives its own candidates or transcript. A slow or disconnected one drops out; the rest carry on." },
         { title: "Pick", text: "Pinyin is ranked by whole-input coverage, majority agreement and rank fusion. Voice is normalised: if it agrees it commits, if not a selection card appears." },
       ],
-      tabPinyin: "Pinyin",
-      tabVoice: "Voice",
+      partPinyin: "Pinyin",
+      partVoice: "Voice",
       enginesLabel: "Engines taking part (click to toggle)",
       replay: "Replay",
       note: "Illustration: the data is a fixed example, and the order is computed on this page by the Gateway's rules (decisions 0009 and 0018). It is not a recording of real engines.",

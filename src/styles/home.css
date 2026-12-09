@@ -568,29 +568,6 @@
   align-items: center;
   gap: 0.75rem 1.25rem;
 }
-.ph-tabs {
-  display: inline-flex;
-  border: 1.5px solid var(--ph-ink);
-  border-radius: 999px;
-  padding: 2px;
-}
-.ph-tab {
-  min-height: 2.25rem;
-  padding: 0.25rem 1.25rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ph-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
-}
-.ph-tab[aria-selected="true"] {
-  background: var(--ph-ink);
-  color: var(--ph-paper);
-}
-.ph-tab:focus-visible,
 .ph-replay:focus-visible,
 .ph-lane-toggle:focus-visible,
 .ph-choice:focus-visible,
@@ -625,9 +602,24 @@
 .ph-replay:hover {
   border-color: var(--ph-ink);
 }
-.ph-panel[hidden],
 .ph-replay[hidden] {
   display: none;
+}
+/* Pinyin and voice are shown together, one above the other. */
+.ph-panel + .ph-panel {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ph-rule);
+}
+.pin-home .ph-panel-title {
+  margin: 1.25rem 0 0;
+  font-size: 1.125rem;
+}
+.pin-home .ph-panel + .ph-panel .ph-panel-title {
+  margin-top: 0;
+}
+.ph-panel-title + .ph-pre {
+  margin-top: 0.5rem !important;
 }
 .ph-pre {
   display: flex;
@@ -1044,7 +1036,6 @@ button.ph-choice:hover {
 .pin-home .ph-flow > *,
 .pin-home .ph-slots > *,
 .pin-home .ph-steps > *,
-.pin-home .ph-tabs > *,
 .pin-home .ph-demo-top > *,
 .pin-home .ph-prov > *,
 .pin-home .ph-index-list > *,
@@ -1054,7 +1045,4 @@ button.ph-choice:hover {
 }
 .pin-home .ph-nb {
   display: inline-block;
-}
-.ph-tabs {
-  align-items: center;
 }
