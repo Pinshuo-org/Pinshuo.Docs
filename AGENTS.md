@@ -24,6 +24,8 @@
 | `.github/workflows/` | `docs-ci.yml`(PR 与 main 的校验)和 `docs-deploy-gh-pages.yml`(发布) |
 | `.github/gh-pages/wrangler.jsonc` | 发布到 `gh-pages` 的 Worker 配置 |
 | `.gitea/workflows/sync-main.yml` | NAS 到 GitHub 的 `main` 中转(见下) |
+| `Dockerfile` | 本地 Coolify 部署用的静态站镜像:pnpm 构建,nginx 提供。构建参数 `NPM_REGISTRY` 默认公网,镜像地址不写进文件 |
+| `hagi18n.yaml` | i18n 配置(`@hagicode/hagi18n`):`localesRoot` 为 `src/i18n/locales`,基准 `en-US`,内容基线 `zh-CN` |
 
 ## 组件依赖
 
