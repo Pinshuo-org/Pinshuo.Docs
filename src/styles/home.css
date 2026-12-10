@@ -815,6 +815,7 @@
 .ph-mini-row u {
   width: 14px;
   margin: 0 5px 0 3px;
+  text-align: center;
   text-decoration: none;
   color: var(--m-mute);
   font-size: 10px;
@@ -2079,6 +2080,7 @@
 /* Starlight spaces every sibling in markdown content; this page lays its own rhythm out. */
 .pin-home .ph-tiles > *,
 .pin-home .ph-theme-opts > *,
+.pin-home .ph-seg > *,
 .pin-home .ph-engine-list > *,
 .pin-home .ph-engine-row > *,
 .pin-home .ph-slots > *,
