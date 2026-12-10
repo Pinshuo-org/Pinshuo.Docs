@@ -1,0 +1,24 @@
+---
+// Starlight's <head>, with two home-page changes. Starlight writes og:type "article" on every page; the homepage is a website, and
+// its share card needs an image (without one the large card is empty). Other pages get Starlight's head unchanged.
+import ogImage from "../../assets/home/og.jpg"
+
+const { head } = Astro.locals.starlightRoute
+const base = import.meta.env.BASE_URL
+const isHome = Astro.url.pathname === base || Astro.url.pathname === `${base}en-US/`
+
+type Tag = { tag: string; attrs?: Record<string, string>; content?: string }
+const imageUrl = new URL(ogImage.src, Astro.site).href
+const homeHead: Tag[] = [
+  ...head.map((entry: Tag) =>
+    entry.attrs?.property === "og:type" ? { ...entry, attrs: { ...entry.attrs, content: "website" } } : entry,
+  ),
+  { tag: "meta", attrs: { property: "og:image", content: imageUrl } },
+  { tag: "meta", attrs: { property: "og:image:width", content: String(ogImage.width) } },
+  { tag: "meta", attrs: { property: "og:image:height", content: String(ogImage.height) } },
+  { tag: "meta", attrs: { name: "twitter:image", content: imageUrl } },
+]
+const tags: Tag[] = isHome ? homeHead : head
+---
+
+{tags.map(({ tag: Tag, attrs, content }) => <Tag {...attrs} set:html={content} />)}
