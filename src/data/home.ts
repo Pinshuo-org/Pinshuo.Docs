@@ -36,6 +36,9 @@ export interface DemoCopy {
   schemeDark: string
   cycleOn: string
   cycleOff: string
+  /** Pauses the endless loops (the cursor, listening rings and bars). WCAG 2.2.2. */
+  motionPause: string
+  motionPlay: string
   themeNote: string
   // The pinyin card as the product draws it.
   tagAnchor: string
@@ -62,6 +65,7 @@ export interface DemoCopy {
   farTwo: string
   farAll: string
   autoPick: string
+  autoPaused: string
   keySelect: string
   keySwitch: string
   keyConfirm: string
@@ -118,6 +122,10 @@ export interface HomeCopy {
   sourceText: string
   sourceLink: string
   licence: string
+  /** Phone-width site controls (below 50rem Starlight hides its own Blog, theme and language controls). */
+  mobileBar: { label: string; blog: string; blogHref: string; language: string; languageHref: string; languageLang: string }
+  /** The status chip next to the hero facts; it links down to the status section. */
+  statusChip: string
 }
 
 // Illustrative candidates for the pre-edit "nihaoshijie" (11 letters), the example in decision 0018. Order = rank in each engine.
@@ -208,6 +216,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       schemeDark: "深色",
       cycleOn: "自动轮换主题",
       cycleOff: "停止轮换",
+      motionPause: "暂停动画",
+      motionPlay: "播放动画",
       themeNote: "主题只作用于候选卡片(和悬浮工具栏)。语音面板的配色是固定的深色,真实程序里也一样。",
       tagAnchor: "优选 · 主引擎",
       tagConsensus: "优选 · 多数一致",
@@ -217,7 +227,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       whyWhole: "第一项:整句,{n}/{m} 个引擎给出",
       whyPart: "第一项:{n}/{m} 个引擎给出",
       voiceAgree: "归一后一致,直接上屏",
-      voiceChoose: "有分歧,出选择卡:倒计时到点自动选用高亮的一路",
+      voiceChoose: "有分歧,出选择卡:倒计时到点自动选用高亮的一路;指针停在卡片上或焦点在卡片里时暂停",
       voiceCommitted: "已上屏",
       listening: "聆听中",
       recognizing: "识别中",
@@ -232,6 +242,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       farTwo: "两路差异较大",
       farAll: "各路差异较大",
       autoPick: "{s} 秒后自动选用{names}",
+      autoPaused: "已暂停:移开或失焦后,{s} 秒内自动选用{names}",
       keySelect: "选择",
       keySwitch: "切换",
       keyConfirm: "确认",
@@ -311,6 +322,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     sourceText: "源码、问题反馈和最新状态在",
     sourceLink: "项目仓库",
     licence: "Apache-2.0",
+    mobileBar: { label: "站点选项", blog: "博客", blogHref: "/blog/", language: "English", languageHref: "/en-US/", languageLang: "en-US" },
+    statusChip: "v0.1.0 · 早期版本 · 多引擎融合只用假后端验证过",
   },
   "en-US": {
     lang: "en-US",
@@ -347,6 +360,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       schemeDark: "Dark",
       cycleOn: "Rotate themes automatically",
       cycleOff: "Stop rotating",
+      motionPause: "Pause animation",
+      motionPlay: "Play animation",
       themeNote: "A theme applies to the candidate card (and the floating toolbar). The voice panel keeps a fixed dark palette, as it does in the real program.",
       tagAnchor: "Best · main engine",
       tagConsensus: "Best · majority agrees",
@@ -356,7 +371,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       whyWhole: "First: the whole sentence, given by {n} of {m} engines",
       whyPart: "First: given by {n} of {m} engines",
       voiceAgree: "Same after normalising: commit directly",
-      voiceChoose: "They differ: a selection card appears, and when the countdown ends the highlighted one is chosen",
+      voiceChoose: "They differ: a selection card appears, and when the countdown ends the highlighted one is chosen; it pauses while the pointer or focus is on the card",
       voiceCommitted: "Committed",
       listening: "Listening",
       recognizing: "Recognising",
@@ -371,6 +386,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       farTwo: "Very different",
       farAll: "Very different",
       autoPick: "Using {names} in {s}s",
+      autoPaused: "Paused: using {names} in {s}s once the pointer or focus leaves",
       keySelect: "Choose",
       keySwitch: "Move",
       keyConfirm: "Confirm",
@@ -450,5 +466,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     sourceText: "Source, issues and the latest status are in the ",
     sourceLink: "project repository",
     licence: "Apache-2.0",
+    mobileBar: { label: "Site options", blog: "Blog", blogHref: "/en-US/blog/", language: "简体中文", languageHref: "/", languageLang: "zh-CN" },
+    statusChip: "v0.1.0 · Early version · Multi-engine fusion verified only with fake backends",
   },
 }

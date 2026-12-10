@@ -30,6 +30,14 @@ export function initDemo(root: HTMLElement) {
   all<HTMLButtonElement>(".ph-tile, .ph-seg button, .ph-engine, .ph-cycle").forEach((b) => (b.disabled = false))
   $<HTMLElement>("[data-replay]").hidden = false
 
+  // The endless loops (cursor, listening rings and bars, edge light) stop on request; the CSS reads .is-paused (WCAG 2.2.2).
+  const motion = $<HTMLButtonElement>("[data-motion]")
+  motion.hidden = false
+  motion.addEventListener("click", () => {
+    const paused = root.classList.toggle("is-paused")
+    motion.textContent = paused ? c.motionPlay : c.motionPause
+  })
+
   // ------------------------------------------------------------ theme
   const cards = all<HTMLElement>(".pq-card")
   function applyTheme() {
@@ -192,11 +200,15 @@ export function initDemo(root: HTMLElement) {
     paintAuto()
   }
   const autoNames = () => rows[sel].names.join(" + ")
-  let countdownEnd = 0
+  // The selection card's countdown is timed content (WCAG 2.2.1): it holds while the pointer is over the card, while focus is inside
+  // it, and while the animation pause button is on. It runs on the time left, so a hold does not eat into it.
+  let remaining = COUNTDOWN_MS
+  let lastFrame = 0
+  const holding = () => root.classList.contains("is-paused") || vq.matches(":hover, :focus-within")
   function paintAuto() {
     const label = vq.querySelector<HTMLElement>("[data-auto]")
     if (!label || label.hidden) return
-    label.textContent = fill(c.autoPick, { s: Math.max(0, Math.ceil((countdownEnd - performance.now()) / 1000)), names: autoNames() })
+    label.textContent = fill(holding() ? c.autoPaused : c.autoPick, { s: Math.max(0, Math.ceil(remaining / 1000)), names: autoNames() })
   }
 
   function showChoice(auto: boolean) {
@@ -209,11 +221,14 @@ export function initDemo(root: HTMLElement) {
     const bar = vq.querySelector<HTMLElement>("[data-bar]")!
     label.hidden = false
     bar.hidden = false
-    countdownEnd = performance.now() + COUNTDOWN_MS
+    remaining = COUNTDOWN_MS
+    lastFrame = performance.now()
     const tick = () => {
-      const left = countdownEnd - performance.now()
-      if (left <= 0) return commit(sel)
-      bar.style.transform = `scaleX(${left / COUNTDOWN_MS})`
+      const now = performance.now()
+      if (!holding()) remaining -= now - lastFrame
+      lastFrame = now
+      if (remaining <= 0) return commit(sel)
+      bar.style.transform = `scaleX(${remaining / COUNTDOWN_MS})`
       paintAuto()
       raf = requestAnimationFrame(tick)
     }

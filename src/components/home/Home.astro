@@ -6,6 +6,7 @@ import { REPO_URL, RELEASES_URL } from "../../../site.config.mjs"
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
 import ribbonImage from "../../assets/home/ribbon.webp"
+import "../../styles/home.css"
 
 interface Props {
   locale: HomeLocale
@@ -38,6 +39,16 @@ const rows = [
 ---
 
 <div class="pin-home" lang={t.lang}>
+  <nav class="ph-mobile-bar" aria-label={t.mobileBar.label}>
+    <a href={t.mobileBar.blogHref}>{t.mobileBar.blog}</a>
+    <a href={t.mobileBar.languageHref} hreflang={t.mobileBar.languageLang}>{t.mobileBar.language}</a>
+    <div class="ph-mobile-theme" role="group" aria-label={d.schemeTitle}>
+      <button type="button" data-site-scheme="auto" aria-pressed="false">{d.schemeAuto}</button>
+      <button type="button" data-site-scheme="light" aria-pressed="false">{d.schemeLight}</button>
+      <button type="button" data-site-scheme="dark" aria-pressed="false">{d.schemeDark}</button>
+    </div>
+  </nav>
+
   <section class="ph-hero" aria-labelledby="ph-title">
     <div class="ph-hero-copy">
       <h1 id="ph-title" aria-label={t.titleLabel}>
@@ -49,12 +60,18 @@ const rows = [
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.primary.text}</a>
         <a class="ph-btn" href={t.secondary.href}>{t.secondary.text}</a>
       </p>
+      <a class="ph-status-chip" href="#ph-status-title">
+        {t.statusChip}
+        <svg class="ph-chip-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      </a>
       <ul class="ph-facts">
         {t.facts.map((fact) => <li>{fact}</li>)}
       </ul>
     </div>
     <figure class="ph-plate ph-plate-hero">
-      <Image src={heroImage} alt={t.heroAlt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) 56vw, 100vw" loading="eager" fetchpriority="high" />
+      <Image src={heroImage} alt={t.heroAlt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) min(36rem, 47vw), 100vw" loading="eager" fetchpriority="high" />
       <figcaption>{t.imageNote}</figcaption>
     </figure>
   </section>
@@ -81,29 +98,9 @@ const rows = [
 
     <div class="ph-demo" data-demo={JSON.stringify(demoData)}>
       <Fragment set:html={`<style>${themeCss}</style>`} />
-      <div class="ph-demo-top">
-        <div class="ph-theme">
-          <h3 class="ph-theme-title" id="ph-theme-title">{d.themeTitle}</h3>
-          <p class="ph-small">{d.themeBody}</p>
-          <div class="ph-tiles" role="radiogroup" aria-labelledby="ph-theme-title">
-            <Fragment set:html={themeTiles(demoData)} />
-          </div>
-          <div class="ph-theme-opts">
-            <span class="ph-opt-label" id="ph-scheme-title">{d.schemeTitle}</span>
-            <div class="ph-seg" role="radiogroup" aria-labelledby="ph-scheme-title">
-              <button type="button" role="radio" aria-checked="true" data-scheme="0" disabled>{d.schemeAuto}</button>
-              <button type="button" role="radio" aria-checked="false" data-scheme="1" disabled>{d.schemeLight}</button>
-              <button type="button" role="radio" aria-checked="false" data-scheme="2" disabled>{d.schemeDark}</button>
-            </div>
-            <button class="ph-cycle" type="button" aria-pressed="false" disabled>{d.cycleOn}</button>
-            <button class="ph-replay" type="button" hidden data-replay>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v4h4" /></svg>
-              {d.replay}
-            </button>
-          </div>
-        </div>
+      <div class="ph-demo-bar">
+        <button class="ph-motion" type="button" data-motion hidden>{d.motionPause}</button>
       </div>
-
       <section class="ph-panel" aria-labelledby="ph-part-pinyin" data-panel="pinyin">
         <h3 class="ph-panel-title" id="ph-part-pinyin">{d.partPinyin}</h3>
         <div class="ph-stage">
@@ -156,6 +153,29 @@ const rows = [
           </ul>
         </div>
       </section>
+
+      <div class="ph-demo-top">
+        <div class="ph-theme">
+          <h3 class="ph-theme-title" id="ph-theme-title">{d.themeTitle}</h3>
+          <p class="ph-small">{d.themeBody}</p>
+          <div class="ph-tiles" role="radiogroup" aria-labelledby="ph-theme-title">
+            <Fragment set:html={themeTiles(demoData)} />
+          </div>
+          <div class="ph-theme-opts">
+            <span class="ph-opt-label" id="ph-scheme-title">{d.schemeTitle}</span>
+            <div class="ph-seg" role="radiogroup" aria-labelledby="ph-scheme-title">
+              <button type="button" role="radio" aria-checked="true" data-scheme="0" disabled>{d.schemeAuto}</button>
+              <button type="button" role="radio" aria-checked="false" data-scheme="1" disabled>{d.schemeLight}</button>
+              <button type="button" role="radio" aria-checked="false" data-scheme="2" disabled>{d.schemeDark}</button>
+            </div>
+            <button class="ph-cycle" type="button" aria-pressed="false" disabled>{d.cycleOn}</button>
+            <button class="ph-replay" type="button" hidden data-replay>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v4h4" /></svg>
+              {d.replay}
+            </button>
+          </div>
+        </div>
+      </div>
       <p class="ph-small ph-demo-note">{d.note}</p>
     </div>
   </section>
@@ -163,7 +183,7 @@ const rows = [
   <section class="ph-band ph-engines" aria-labelledby="ph-engines-title">
     <div class="ph-engines-head">
       <figure class="ph-plate">
-        <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 30vw, 100vw" loading="eager" />
+        <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 32vw, 100vw" loading="lazy" />
         <figcaption>{t.imageNote}</figcaption>
       </figure>
       <div class="ph-text">
@@ -184,7 +204,7 @@ const rows = [
             <ol class="ph-slots">
               {
                 row.engines.map((engine, n) => (
-                  <li class="ph-slot" data-eng={engine.id} tabindex="0" style={`--n: ${n}`}>
+                  <li class="ph-slot" data-eng={engine.id} style={`--n: ${n}`}>
                     <span class="ph-slot-no" aria-label={`${t.rosterPriority} ${row.rank(engine)}`}>{row.rank(engine)}</span>
                     <span class="ph-badge" aria-hidden="true">{engine.badge}</span>
                     <strong>{engine.name}</strong>
@@ -303,6 +323,8 @@ const rows = [
 
 <script>
   import { initDemo } from "./demo-client"
+  import { initSiteScheme } from "./site-scheme"
 
   document.querySelectorAll<HTMLElement>(".ph-demo").forEach(initDemo)
+  document.querySelectorAll<HTMLElement>(".ph-mobile-bar").forEach(initSiteScheme)
 </script>
