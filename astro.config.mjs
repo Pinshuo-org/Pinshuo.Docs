@@ -53,7 +53,9 @@ export default defineConfig({
         Object.entries(DOCS_LOCALES).map(([routeLocale, locale]) => [routeLocale, { label: locale.label, lang: locale.lang }]),
       ),
       sidebar: DOCS_SIDEBAR,
-      customCss: ["./src/styles/starlight-override.css", "./src/styles/home.css"],
+      // Starlight head, with the homepage share tags (og:type website, og:image). See src/components/starlight/Head.astro.
+      components: { Head: "./src/components/starlight/Head.astro" },
+      customCss: ["./src/styles/starlight-override.css"],
       plugins: [
         starlightBlog({
           // Every locale is listed explicitly, because the blog falls back to zh-CN for a missing key.
