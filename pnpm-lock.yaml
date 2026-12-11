@@ -187,6 +187,9 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.42.4
         version: 0.42.4(@astrojs/markdown-remark@7.3.1)(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))(typescript@6.0.3)
+      '@hagicode/hagilight-core':
+        specifier: 0.26.0
+        version: 0.26.0(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))
       astro:
         specifier: ^7.3.8
         version: 7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1)
@@ -697,6 +700,14 @@ packages:
     resolution: {integrity: sha512-dKlNLTWSrMcQsMDhPB1aW9ea68EaDxPKW0IZJsUuBvFZVYITPCMy3XLTBVcJvxGUQUNFIvEvLYIE94ky9mSWZA==}
     engines: {node: '>=24.0.0'}
     hasBin: true
+
+  '@hagicode/hagilight-core@0.26.0':
+    resolution: {integrity: sha512-lLBjNHA18jl9SdOVlHMykr3KNvi1lumLzB2ZUYcmcL2p0X2wP/lFN/EibvGNVzh1KLY8yPcLS2FBykCihh4zWA==}
+    peerDependencies:
+      astro: '>=7'
+    peerDependenciesMeta:
+      astro:
+        optional: true
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3645,6 +3656,12 @@ snapshots:
       '@types/js-yaml': 4.0.9
       commander: 14.0.3
       js-yaml: 4.3.2
+
+  '@hagicode/hagilight-core@0.26.0(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))':
+    dependencies:
+      '@astrojs/rss': 4.0.19
+    optionalDependencies:
+      astro: 7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1)
 
   '@img/colour@1.1.0': {}
 

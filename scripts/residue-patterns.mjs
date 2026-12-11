@@ -9,17 +9,17 @@ export const RESIDUE_PATTERNS = [
   { name: "sibling product name (first)", regex: new RegExp("Mod" + "Sift", "i") },
   { name: "sibling product name (second)", regex: new RegExp("Super" + "Ducky", "i") },
   { name: "sibling product name (zh)", regex: new RegExp("超级" + "丫丫") },
-  // The parent brand domain is allowed only as this site's own subdomain (pinshuo.hagicode.com).
-  { name: "parent brand site or repository", regex: new RegExp("(?<!pinshuo\\.)hagi" + "code\\.com|hagi" + "code-org|(?:sd|mod" + "sift)\\." + "hagi" + "code", "i") },
-  { name: "shared analytics library", regex: new RegExp("hagi" + "light", "i") },
+  // The parent brand domain is allowed only as this site's own subdomain (pinshuo.hagicode.com), and as the PostHog proxy host
+  // (t.hagicode.com) that Hagilight's PostHog loader calls.
+  { name: "parent brand site or repository", regex: new RegExp("(?<!pinshuo\\.|t\\.)hagi" + "code\\.com|hagi" + "code-org|(?:sd|mod" + "sift)\\." + "hagi" + "code", "i") },
 ]
 
-// Analytics markers that must be absent from the built site (D5).
+// Analytics markers that must be absent from the built site (D5 as amended: only PostHog, through Hagilight's consent gate).
 export const ANALYTICS_PATTERNS = [
   { name: "Google tag manager script", regex: /googletagmanager\.com/i },
   { name: "gtag call", regex: /\bgtag\s*\(/ },
   { name: "Google Analytics measurement ID", regex: /\bG-[A-Z0-9]{8,12}\b/ },
-  { name: "analytics library", regex: new RegExp("hagi" + "light|" + "posthog", "i") },
+  { name: "51LA script", regex: /\b51\.la\b/i },
 ]
 
 // Files that may carry the residue words legitimately (structure source and attribution).

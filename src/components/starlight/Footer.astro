@@ -1,0 +1,11 @@
+---
+// Starlight's footer, with Hagilight's analytics consent popup. Analytics (see Head.astro) are on by default, and the
+// popup is what asks the visitor first: nothing is sent before a grant. Root-locale pages use zh-CN, the content baseline.
+import Default from "@astrojs/starlight/components/Footer.astro"
+import CookieConsent from "@hagicode/hagilight-core/CookieConsent"
+
+const locale = Astro.locals.starlightRoute.locale ?? "zh-CN"
+---
+
+<Default />
+<CookieConsent providers={["googleAnalytics", "fiftyOneLa", "posthog"]} locale={locale} />

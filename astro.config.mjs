@@ -12,7 +12,7 @@ import { SITE_BASE, SITE_URL } from "./site.config.mjs"
 const DEFAULT_DOCS_UI = DOCS_LOCALE_RESOURCES["zh-CN"].starlight
 
 // https://astro.build/config
-// No analytics is configured here (D5): there is no measurement ID, tag or analytics plugin.
+// Analytics are PostHog only, on by default and behind consent: Head.astro and Footer.astro carry them (see AGENTS.md).
 export default defineConfig({
   site: SITE_URL,
   base: SITE_BASE,
@@ -54,7 +54,10 @@ export default defineConfig({
       ),
       sidebar: DOCS_SIDEBAR,
       // Starlight head, with the homepage share tags (og:type website, og:image). See src/components/starlight/Head.astro.
-      components: { Head: "./src/components/starlight/Head.astro" },
+      components: {
+        Head: "./src/components/starlight/Head.astro",
+        Footer: "./src/components/starlight/Footer.astro",
+      },
       customCss: ["./src/styles/starlight-override.css"],
       plugins: [
         starlightBlog({

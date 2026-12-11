@@ -33,6 +33,7 @@
 | --- | --- | --- |
 | `astro` | `package.json` | 站点框架 |
 | `@astrojs/starlight` | `package.json` | 文档主题 |
+| `@hagicode/hagilight-core`(固定 0.26.0) | `package.json` | 统计(PostHog、Google Analytics、51LA)和同意弹窗,用在 `Head.astro` 和 `Footer.astro`;它的 agent skills 在 `pnpm-workspace.yaml` 里设为不安装 |
 | `@astrojs/mdx`、`@astrojs/sitemap`、`@astrojs/markdown-remark` | `package.json` | MDX、站点地图、Markdown 处理 |
 | `starlight-blog` | `package.json` | 博客,经本地集成 `starlight-blog-no-tags` 去掉标签路由 |
 | `rehype-external-links`、`github-slugger`、`js-yaml`、`unist-util-visit` | `package.json` | 外链、锚点、YAML、AST 遍历 |
@@ -76,7 +77,7 @@ Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run
 - 只写产品仓库里已有依据的事实;尚未做的写成"计划"或"不在本期"。
 - 日志和示例不得出现识别文字或用户输入内容。
 - 同级文档站的产品名不得出现在本仓库的文件里(`verify:residue` 检查,`AGENTS.md`、`LICENSE`、`NOTICE` 除外)。
-- 站内没有统计:`verify:analytics-absent` 在 `dist/` 里发现测量 ID、标签或统计库就失败。
+- 统计默认开启,与 hagi Light Starlight 插件的默认一致:PostHog、Google Analytics(`G-EN03FMT2Q4`)和 51LA(`L6b88a5yK4h2Xnci`)。`Head.astro` 渲染 `PostHog`、`GoogleAnalytics`、`Analytics51LA` 三个组件(均 `consent`),`Footer.astro` 挂 `CookieConsent` 弹窗(三个供应商),访客同意前不发送数据。这两个 ID 是 HagiCode 的共享默认值,拼说文档站的访问数据会进入它们;要换成自己的 ID,改 `Head.astro` 里的两个常量。不要关掉任何一个统计,也不要加其他统计;改统计设置时同步改 `verify:analytics`。`verify:analytics` 检查每个 HTML 页都有且只有这三个供应商的描述符各一个,页面里不出现直接加载的统计标签。
 
 ## 常用命令
 
@@ -84,7 +85,7 @@ Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run
 pnpm install
 pnpm run dev
 pnpm run build
-pnpm run build:ci          # 构建 + 博客侧边栏 i18n + 无统计 + 无残留
+pnpm run build:ci          # 构建 + 博客侧边栏 i18n + 统计检查 + 无残留
 pnpm run typecheck
 pnpm run i18n:check
 pnpm run i18n:generate
