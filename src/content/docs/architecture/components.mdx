@@ -16,10 +16,7 @@ sidebar:
 | Windows 前端 | `frontends/tsf/` | Rust,独立的 Cargo 工作区。`pinshuo-tsf.dll`(薄 TSF DLL)加 `pinshuo-proxy.exe`(代理进程),用 `cargo-xwin` 在 Linux 上交叉编译 | 原生。第一版只含拼音 |
 | 界面辅助进程 | `frontends/ui/` | Rust、cxx-qt、Qt Quick。独立的 Cargo 工作区,在容器里构建和测试。还负责系统托盘和状态面板 | 原生,RPM 和 DEB。由前端拉起 |
 | Gateway | `gateway/` | Rust,tonic 与 prost | 容器 |
-| 豆包后端 | `backends/doubao/` | Rust。一个容器同时声明拼音和语音 | 容器,内含 Wine 豆包引擎 |
 | 万象后端 | `backends/wanxiang/` | Rust,直接调 librime 的函数表(没有 C 垫片)。只声明拼音 | 容器,默认不启动,数据目录在宿主机 |
-| 搜狗后端 | `backends/sogou/` | Rust,加一个 Rust 写的 LD_PRELOAD 拦截库,在容器里运行搜狗 Linux 版并读候选。只声明拼音 | 容器,默认不启动,运行时镜像要用户自己的安装包构建 |
-| 讯飞后端 | `backends/xunfei/` | Rust,一个容器同时声明拼音和语音,从 kimpanel 读拼音候选 | 容器,需要联网,基础镜像要用户自己的安装包构建 |
 | 语音适配后端 | `backends/asr/` | Rust。一个进程接一个识别服务,只声明语音 | 容器,每个识别服务一个,识别服务和适配后端在同一个容器里 |
 | 假后端 | `backends/fake/` | Rust,可注入延迟与失败,供自动测试使用 | 容器 |
 | 协议生成代码 | `crates/pinshuo-proto/` | Rust,由 `protocol/` 生成 | 库,随 Gateway 和后端构建 |
@@ -37,10 +34,7 @@ macOS 前端在计划中,目录还不存在。
 
 ## 后端
 
-- **豆包后端:** 拼音和语音共用同一个 Wine 豆包引擎。引擎互斥,同一时间只有一个会话占用,拼音和语音不能同时进行。
-- **万象后端:** librime 加万象方案,只做拼音(决策 0010、0017)。
-- **搜狗后端:** 在容器里运行搜狗 Linux 版,从它的绘制调用里读出候选,只做拼音(决策 0012、0019)。
-- **讯飞后端:** 一个容器里同时提供拼音和语音,同一时间只服务一种,需要联网(决策 0013)。
+- **万象后端:** librime 加万象方案,只做拼音,开源(决策 0010、0017)。拼说自带的拼音后端目前只有它;别的拼音引擎只要按引擎协议做成容器,就能用同样的方式登记。
 - **语音适配后端:** 把识别服务按引擎协议暴露出来,识别服务和适配后端在同一个容器里。已适配四个:`sensevoice`(本地 SenseVoice)、`funasr`(Fun-ASR-Nano)、`azure`(Azure Speech)、`qwen`(Qwen3-ASR)。它们不声明独占,可以同时识别。只有 `azure` 接收 Gateway 下发的词表。
 
 ## 依赖关系
@@ -52,7 +46,6 @@ macOS 前端在计划中,目录还不存在。
 | Gateway | 后端 | `protocol/engine/`(gRPC);后端在能力声明里说明自己提供拼音还是语音 |
 | Gateway | 以后的 Reducer | `protocol/ingest/`(预留,单向、异步) |
 | Gateway、后端、界面辅助进程 | `pinshuo-proto` | 同一份由 `.proto` 生成的代码 |
-| 豆包后端 | Wine 豆包引擎 | 一个容器内的桥接子进程 |
 | 语音适配后端 | 同一个容器里的识别服务 | 容器内私有目录里的 socket(JSON 行协议) |
 
 ## 依赖规则

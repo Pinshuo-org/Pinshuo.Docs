@@ -29,7 +29,7 @@ Status: proposed (2026-12-06). It becomes accepted after a minimal prototype has
 Status: accepted (2026-12-06).
 
 - Rust for the Gateway and the engines, C++ for the frontend.
-- One directory per engine; capabilities are what the engine declares; Doubao is one container with two capabilities.
+- One directory per engine; capabilities are what the engine declares; one container may declare several capabilities.
 - Each capability is routed to one engine by default. 0007 (voice) and 0009 (pinyin) add the exception: with several engines configured they are used together. This does not overturn the rule.
 - Code is selectively copied from two source repositories and then evolved, not moved wholesale.
 
@@ -77,7 +77,6 @@ Status: accepted (2026-12-07). Adds an optional call to 0001's "engines only int
 - Once a lane's final text is in, the Gateway replaces misrecognised spellings with the correct ones locally. On the choice card, a higher vocabulary score comes first; only the order changes, and the rule for automatic picking does not.
 - A change to the vocabulary takes effect on the next utterance, without a restart.
 - The engine protocol gains an optional `SetVocabulary`, sent only to engines that declare the vocabulary capability (currently Azure).
-- Teaching Doubao hot words changes remote state, needs the user's consent and cannot be rolled back, so it is not part of the automatic path.
 
 ## 0009 Multi-pinyin engines: ask together, fuse by rank, anchor the first position
 
@@ -103,19 +102,6 @@ Status: accepted (2026-12-08).
 - fcitx5 and IBus subscribe and hand it to the UI helper, which draws the system tray and the status panel: a chain of frontend → Gateway → pinyin and voice → each engine, with a status word on every link.
 - The panel's window host exists only for Linux so far; Windows and macOS are left for later.
 
-## 0012 The Sogou pinyin engine: fcitx4 plus Sogou for Linux from an old image, in a container
-
-Status: accepted (2026-12-07).
-
-- The runtime image is based on Ubuntu 20.04 and built by the user from their own installer; Pinshuo does not distribute it.
-- Candidates are read from Sogou's drawing calls: an LD_PRELOAD library hooks the text drawing and logs each frame's text inside the container.
-- It joins the Gateway through `pinyin_engines`. The C++ implementation of the library has been replaced by 0019.
-
-## 0013 The Xunfei engine: pinyin and voice in one container
-
-- One container, one engine, one Xunfei input method instance, declaring pinyin and voice and exclusive: it serves only one at a time.
-- Pinyin candidates are read from kimpanel. The engine id and container keep the old voice engine's, so an existing deployment only needs `xunfei` added to `pinyin_engines`.
-- The container needs network access, because voice connects to the Xunfei cloud.
 
 ## 0014 Showing multi-pinyin in the frontend: who offered the candidate, who is taking part, why the best pick is that one
 
@@ -155,13 +141,6 @@ Status: partly implemented (2026-12-08). Revises 0009's fusion and first-positio
 - The sort key is coverage level, majority agreement, consumed letters, RRF score, engine priority and rank. A whole sentence ranks ahead of a candidate that only consumes the first few characters.
 - The fused result keeps only the first 3 pages.
 - Implemented: the ranking rules and the three-page cut. **Not implemented:** engines reading deeper after a pause in typing and integrating pages in the background; no real engine declares the deep-read capability.
-
-## 0019 The Sogou interception library moves to Rust and the C++ implementation is retired
-
-Status: accepted (2026-12-08).
-
-- The library becomes a Rust cdylib and needs neither Qt headers nor a C++ compiler.
-- The price is hard-coding two Qt 5 memory layouts (`QRect` and `QString`). Qt 6 does not apply, and Sogou uses Qt 5.
 
 ## 0020 The remaining C++: fcitx5 keeps a thin shell, the rest becomes Rust
 

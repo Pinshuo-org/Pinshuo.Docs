@@ -14,7 +14,7 @@ Pinshuo is an input method in which pinyin and voice share one input session, an
 - **Native frontends.** They run on the user's machine, take the keystrokes and speech, and commit the result. Linux has fcitx5 and IBus, and Windows has a TSF frontend (pinyin only in its first version); macOS (InputMethodKit) is planned.
 - **The UI helper.** A small separate process that draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar and the settings panel. When it is unavailable the frontend falls back to the system candidate window.
 - **The Gateway.** The frontend talks only to it. It registers several pinyin and voice engines and handles routing, degradation and the best-pick step for pinyin and voice: it asks several engines at once, fuses or merges their results, and hands one back to the frontend.
-- **Engines.** One container per engine, running on the same machine, on the LAN or remotely. Pinyin has Doubao, Wanxiang, Sogou and Xunfei; voice has Doubao, Xunfei, Qwen3-ASR, Fun-ASR, SenseVoice and Azure.
+- **Engines.** One container per engine, running on the same machine, on the LAN or remotely. Pinyin has Wanxiang (built on Rime, open source); voice has Qwen3-ASR, Fun-ASR, SenseVoice (open-source models, run locally) and Azure Speech (a cloud service). The main repository no longer supports commercially licensed input methods.
 
 ## Best pick: several engines working at once
 
@@ -33,7 +33,7 @@ The end-to-end path today is on Linux: the fcitx5 and IBus frontends talk gRPC t
 
 The Windows frontend is a thin TSF DLL plus a proxy process, written in Rust, and its first version has pinyin only; voice and the UI helper are known follow-ups.
 
-The verification status is worth stating plainly: multi-pinyin fusion has only been verified with fake engines and unit tests; the Doubao engine has only been tested against a fake bridge and has never run against a real engine; the Xunfei and Qwen adapters have only had their protocol layer tested; and the Xunfei engine needs network access.
+The verification status is worth stating plainly: multi-pinyin fusion has only been verified with fake engines and unit tests, and has not yet been tested with two real pinyin engines; the Qwen adapter has only had its protocol layer tested; and Azure needs network access and uploads the recording.
 
 These are **not done yet**: the macOS frontend, voice on Windows, the Gateway's outbound exit, and the Reducer and downstream record centres.
 

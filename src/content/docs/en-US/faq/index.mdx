@@ -17,11 +17,11 @@ On Linux there are fcitx5 and IBus frontends. On Windows there is a TSF frontend
 
 ## How do I install it?
 
-On Linux install the RPM or DEB packages, on Windows unzip and register with the script, and run the Gateway and backends as containers. For the steps, how to verify the download, and the commercially licensed backends that are not shipped, see [Download and Install](/en-US/download/).
+On Linux install the RPM or DEB packages, on Windows unzip and register with the script, and run the Gateway and backends as containers. For the steps and how to verify the download, see [Download and Install](/en-US/download/).
 
 ## Can pinyin and voice be used at the same time?
 
-Not with the Doubao engine: both capabilities share one Wine-hosted Doubao engine, and only one session uses it at a time. The same goes for the Xunfei engine, which provides pinyin and voice in one container and serves only one at a time. To use both together, give pinyin and voice different engines.
+Within one session they exclude each other: pressing the voice key while pinyin is composing returns `PINYIN_COMPOSING`, and typing pinyin while voice is running returns `SPEECH_IN_PROGRESS`. The engines do not conflict: the shipped Wanxiang does pinyin only and the voice adapters do voice only, each in its own container. An engine added later that declares pinyin and voice in one container and is exclusive can serve only one at a time.
 
 ## How is the result decided when several engines work at once?
 
@@ -29,7 +29,7 @@ Pinyin: several engines offer candidates at once, and the Gateway fuses them by 
 
 ## Which engines can I use?
 
-Pinyin: Doubao, Wanxiang, Sogou and Xunfei. Voice: Doubao, Xunfei, Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech. Wanxiang and Sogou do not start by default and have to be added in the orchestration; the engines are verified to different degrees, see the verification status in the [product overview](/en-US/product-overview/).
+Pinyin: Wanxiang (built on Rime, open source). Voice: Qwen3-ASR, Fun-ASR, SenseVoice (open-source models, run locally) and Azure Speech (a cloud service that uploads the recording). Wanxiang does not start by default and has to be added in the orchestration; the engines are verified to different degrees, see the verification status in the [product overview](/en-US/product-overview/).
 
 ## Does an unavailable engine affect typing?
 

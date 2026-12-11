@@ -1,6 +1,6 @@
 ---
 title: "Download and Install"
-description: "Where to download Pinshuo packages, how to verify them, how to install them, and which backends are not shipped."
+description: "Where to download Pinshuo packages, how to verify them, how to install them, and how to prepare each backend."
 sidebar:
   order: 2
 ---
@@ -14,7 +14,7 @@ Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a
 - The version is `0.1.0`: interfaces and configuration will still change, so treat it as an early release.
 - The packages are **not signed**. Each release carries a `SHA256SUMS` file; check your download against it.
 - The frontend carries no engine of its own; it needs a running Gateway to get results from the backends.
-- The Doubao, Sogou and iFlytek backends are commercially licensed input methods. Pinshuo **neither builds nor distributes** their images; see [Commercially licensed backends](#commercially-licensed-backends) below.
+- The backends shipped are Wanxiang (open source) for pinyin, and SenseVoice, Fun-ASR, Qwen3-ASR (open-source models, run locally) and Azure Speech (a cloud service) for voice. The main repository no longer supports commercially licensed input methods.
 
 ## What is in the release
 
@@ -95,17 +95,6 @@ A few things you prepare yourself:
 - Voice backends need model files; Azure needs a credentials file.
 - Wanxiang needs its own data directory on the host.
 - To use several engines, register them all in the Gateway configuration and list them in `pinyin_engines` or `speech_engines`.
-
-## Commercially licensed backends
-
-Doubao, Sogou and iFlytek are commercially licensed input methods. Their backend images have to be built from your own installer or engine, and the licences do not allow Pinshuo to build or distribute them, so neither the releases page nor the container registry has them. To use them, build locally:
-
-```bash
-# from the project repository root
-bash deploy/pinshuo.sh build
-```
-
-You can work without them: Wanxiang for pinyin, and SenseVoice, Fun-ASR, Qwen3-ASR and Azure Speech for voice.
 
 ## How a version is released
 

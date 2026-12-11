@@ -16,10 +16,7 @@ sidebar:
 | Windows frontend | `frontends/tsf/` | Rust, a separate Cargo workspace. `pinshuo-tsf.dll` (a thin TSF DLL) plus `pinshuo-proxy.exe` (a proxy process), cross-compiled on Linux with `cargo-xwin` | Native. Pinyin only in its first version |
 | UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container. Also owns the system tray and the status panel | Native, RPM and DEB. Started by the frontend |
 | Gateway | `gateway/` | Rust, tonic and prost | Container |
-| Doubao engine | `backends/doubao/` | Rust. One container declares both pinyin and voice | Container, with the Wine Doubao engine inside |
 | Wanxiang engine | `backends/wanxiang/` | Rust, calling librime's function table directly (no C shim). Declares pinyin only | Container, not started by default, data directory on the host |
-| Sogou engine | `backends/sogou/` | Rust, plus an LD_PRELOAD interception library also written in Rust; runs Sogou for Linux in the container and reads the candidates. Declares pinyin only | Container, not started by default; the runtime image must be built from the user's own installer |
-| Xunfei engine | `backends/xunfei/` | Rust. One container declares pinyin and voice, reading pinyin candidates from kimpanel | Container, needs network access; the base image must be built from the user's own installer |
 | Voice adapter engine | `backends/asr/` | Rust. One process fronts one recognition service and declares voice only | Container, one per recognition service, with the recognition service and the adapter in the same container |
 | Fake engine | `backends/fake/` | Rust, can inject delay and failure, used by all automated tests | Container |
 | Generated protocol code | `crates/pinshuo-proto/` | Rust, generated from `protocol/` | Library, built with the Gateway and the engines |
@@ -37,10 +34,7 @@ The macOS frontend is planned; its directory does not exist yet.
 
 ## Engines
 
-- **Doubao engine:** pinyin and voice share one Wine Doubao engine. The engine is exclusive: only one session holds it at a time, so pinyin and voice cannot run together.
-- **Wanxiang engine:** librime plus the Wanxiang scheme, pinyin only (decisions 0010 and 0017).
-- **Sogou engine:** runs Sogou for Linux in a container and reads the candidates from its drawing calls, pinyin only (decisions 0012 and 0019).
-- **Xunfei engine:** pinyin and voice in one container, serving only one at a time, and it needs network access (decision 0013).
+- **Wanxiang engine:** librime plus the Wanxiang scheme, pinyin only, open source (decisions 0010 and 0017). It is the only pinyin engine Pinshuo ships so far; another pinyin engine built as a container that speaks the engine protocol is registered the same way.
 - **Voice adapter engines:** expose recognition services through the engine protocol, with the recognition service and the adapter in the same container. Four are adapted: `sensevoice` (local SenseVoice), `funasr` (Fun-ASR-Nano), `azure` (Azure Speech) and `qwen` (Qwen3-ASR). They do not declare exclusivity, so they can recognise at the same time. Only `azure` receives the vocabulary the Gateway sends.
 
 ## Dependencies
@@ -52,7 +46,6 @@ The macOS frontend is planned; its directory does not exist yet.
 | Gateway | Engines | `protocol/engine/` (gRPC); an engine declares in its capabilities whether it provides pinyin or voice |
 | Gateway | A future Reducer | `protocol/ingest/` (reserved, one-way, asynchronous) |
 | Gateway, engines, UI helper | `pinshuo-proto` | The same code generated from the `.proto` files |
-| Doubao engine | Wine Doubao engine | A bridge subprocess inside one container |
 | Voice adapter engine | The recognition service in the same container | A socket in a private directory inside the container (JSON-lines protocol) |
 
 ## Dependency rules

@@ -1,0 +1,39 @@
+---
+title: "Repositories and the Open-Source Boundary"
+description: "Which repositories make up Pinshuo, which are open source and which are not, where the backend containers live, and how the repositories depend on each other."
+sidebar:
+  order: 9
+---
+
+Pinshuo's code is split across several repositories, all under the GitHub organisation `Pinshuo-org`. The containerised backends do not live in one repository: open-source backends are in the main repository, closed ones are in a private repository, and both plug into the Gateway through the same engine contract.
+
+## Repositories at a glance
+
+| Repository | Public | Contents |
+| --- | --- | --- |
+| `pinshuo` | Public | The main repository. The four contracts in `protocol/`, the frontends, the UI helper, the Gateway, the open-source backends (Wanxiang pinyin, speech adapter backends, fake backend), the probe tool, the compose files, decision records and architecture diagrams. Apache-2.0 |
+| `pinshuo-mini` | Public | A trimmed-down Pinshuo: pinyin only, a single Wanxiang pinyin backend, no voice and no UI helper. It walks the shortest end-to-end path. Its protocol is a subset of the full one, and its code was copied from the main repository and trimmed, not referenced |
+| `pinshuo-rime-themes` | Public | Rime candidate-window themes: one platform-neutral source that generates artefacts for Weasel (Windows), Squirrel (macOS) and fcitx5-rime (Linux). The colours match Pinshuo's own candidate card |
+| `Pinshuo.Docs` | Public | This documentation site |
+| `org-github` | Public | The organisation profile and community health files, in 10 languages |
+| `pinshuo-ime-adapters` | Private | Adapter code for commercial input methods, one backend container per input method. It is outside the open-source scope and this site does not describe how they work |
+
+## Where the backend containers live
+
+Every backend follows the same rule: one engine per container, talking to the Gateway only through `protocol/engine/`; adding a backend means one new container and one Gateway config entry. The Gateway does not care which repository a backend comes from.
+
+| Backend | Repository | Notes |
+| --- | --- | --- |
+| Wanxiang pinyin | `pinshuo`, `pinshuo-mini` | Open source. librime plus the Wanxiang schema |
+| Speech adapter backends | `pinshuo` | Open source. One container each for the `sensevoice`, `funasr`, `qwen` and `azure` recognition services |
+| Fake backend | `pinshuo` | Open source, for tests |
+| Commercial IME adapters | `pinshuo-ime-adapters` | Private |
+
+## How the repositories depend on each other
+
+- **Private adapter repository → main repository:** adapter code depends on the main repository's generated protocol code, resource-usage reader and speech adapter skeleton, through git dependencies pinned to one commit. When the protocol changes, the adapter repository moves its pinned commit to the new main-repository commit.
+- **Main repository → private adapter repository:** the compose script builds and starts the adapter containers only when it finds that repository next to it; otherwise it skips them, and the main repository works on its own.
+- **Docs site ← main repository:** the architecture, use-case and multi-engine speech sequence diagrams follow `docs/architecture/` in the main repository; when they change they are copied here.
+- **`pinshuo-mini` and the main repository:** they do not reference each other. The mini protocol is a subset of the main one, with the same field numbers and names.
+
+Backends that are not in the main repository do not appear on the components and deployment pages; those pages only describe what the main repository supports.

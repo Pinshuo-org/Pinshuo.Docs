@@ -19,7 +19,7 @@ Set `speech_engines` under `[gateway]` in `gateway.toml` to the ids of the voice
 | One | Only that engine provides voice |
 | Absent | Chosen from the declared capabilities, exactly as before (one engine per capability) |
 
-Listed engines are not required to declare pinyin, so the Doubao and Xunfei engines (pinyin plus voice) and voice-only adapter engines can coexist. The `deploy/gateway.toml` in the repository has `["doubao", "xunfei", "qwen", "funasr", "sensevoice", "azure"]`.
+Listed engines are not required to declare pinyin, so an engine that declares both pinyin and voice and voice-only adapter engines can coexist. For example `["qwen", "funasr", "sensevoice", "azure"]`.
 
 ## How one utterance runs
 
@@ -54,7 +54,7 @@ The countdown is 3 seconds plus 1.4 times log2 of the number of differing charac
 
 ## Choosing engines per press
 
-The engines listed in the configuration are the only source; a preference can only select from them, never add. The preference comes from the environment variable `PINSHUO_SPEECH_ENGINES` or, failing that, the file `$XDG_CONFIG_HOME/pinshuo/speech-engines` (`~/.config/pinshuo/speech-engines` without `XDG_CONFIG_HOME`). It holds engine ids separated by commas, plus signs or whitespace, for example `doubao,sensevoice`. The frontend rereads it on every press of the voice key and sends it with `SpeechPress`, so a change takes effect on the next press.
+The engines listed in the configuration are the only source; a preference can only select from them, never add. The preference comes from the environment variable `PINSHUO_SPEECH_ENGINES` or, failing that, the file `$XDG_CONFIG_HOME/pinshuo/speech-engines` (`~/.config/pinshuo/speech-engines` without `XDG_CONFIG_HOME`). It holds engine ids separated by commas, plus signs or whitespace, for example `qwen,sensevoice`. The frontend rereads it on every press of the voice key and sends it with `SpeechPress`, so a change takes effect on the next press.
 
 - The preference is intersected with the configuration, keeping configuration order.
 - An empty preference is not a fallback: all configured engines are used. A non-empty preference whose intersection is empty is ignored, and all configured engines are used.
@@ -68,10 +68,9 @@ With several engines there is no single route for voice: all listed engines avai
 ## Costs and limits
 
 - Priority comes only from configuration order. There is no "remember which engine the user prefers and adjust priority".
-- Every press occupies all selected engines. The recognition services have no mutual exclusion, so adapter engines do not declare exclusivity. Several engines read the microphone at once, and CPU and cost (Azure, Xunfei and other cloud services) multiply by the number of engines.
-- The Xunfei and Qwen recognition services were not running on the test machine; their adapters were only tested against a fake JSON service for the protocol part.
-- Xunfei needs network access and Azure uploads the recording, so cost and privacy multiply by the number of engines and need your own judgement.
-- Xunfei serves only one of pinyin and voice at a time, so pinyin and voice cannot both use it.
+- Every press occupies all selected engines. The recognition services have no mutual exclusion, so adapter engines do not declare exclusivity. Several engines read the microphone at once, and CPU and cost (cloud services such as Azure) multiply by the number of engines.
+- The Qwen recognition service was not running on the test machine; its adapter was only tested against a fake JSON service for the protocol part.
+- Azure needs network access and uploads the recording, so cost and privacy multiply by the number of engines and need your own judgement; SenseVoice, Fun-ASR and Qwen3-ASR run on the local CPU and upload no audio.
 
 ## Tunables
 

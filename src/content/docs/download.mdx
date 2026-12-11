@@ -1,6 +1,6 @@
 ---
 title: "下载与安装"
-description: "拼说的安装包在哪里下载、怎么核对、怎么安装,以及哪些后端不随包分发。"
+description: "拼说的安装包在哪里下载、怎么核对、怎么安装,以及各后端怎么准备。"
 sidebar:
   order: 2
 ---
@@ -14,7 +14,7 @@ import { RELEASES_URL } from "../../../site.config.mjs"
 - 版本号是 `0.1.0`:接口和配置还会变,请当作早期版本用。
 - 安装包**没有签名**。发布页附有 `SHA256SUMS`,下载后先核对。
 - 前端不自带引擎,需要 Gateway 在运行,后端才有结果。
-- 豆包、搜狗、讯飞的后端是商业授权的输入法,**拼说不构建也不分发**它们的镜像,见下面的[商业授权的后端](#商业授权的后端)。
+- 自带的后端:万象(开源)做拼音;SenseVoice、Fun-ASR、Qwen3-ASR(开源模型,本机运行)和 Azure Speech(云服务)做语音。主仓库不再支持商业授权的输入法。
 
 ## 包里有什么
 
@@ -95,17 +95,6 @@ podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.1.0
 - 语音后端要模型文件;Azure 要凭据文件。
 - 万象要宿主机上有自己的数据目录。
 - 想用多个引擎,要在 Gateway 配置里同时登记并写进 `pinyin_engines` 或 `speech_engines`。
-
-## 商业授权的后端
-
-豆包、搜狗、讯飞是商业授权的输入法。它们的后端镜像要用你自己的安装包或引擎构建,授权不允许拼说构建和分发,所以发布页和容器仓库里都没有。要用的话,在本机构建:
-
-```bash
-# 在项目仓库根目录
-bash deploy/pinshuo.sh build
-```
-
-没有这几个后端也能用:万象做拼音,SenseVoice、Fun-ASR、Qwen3-ASR 和 Azure Speech 做语音。
 
 ## 版本怎么发出来
 

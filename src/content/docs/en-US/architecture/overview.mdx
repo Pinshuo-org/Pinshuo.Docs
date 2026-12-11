@@ -16,7 +16,7 @@ On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF) a
 | Frontend | Takes keystrokes and the voice key, commits the result. fcitx5 and IBus each have an adapter on top of one framework-independent core; on Windows it is a thin TSF DLL plus a proxy process | User's machine, native |
 | UI helper `pinshuo-ui` | Draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar, the settings panel and the system tray status panel. It only displays: it does not handle keys and does not talk to the Gateway | User's machine, started by the frontend |
 | Gateway | Engine registration, capability discovery, health checks, routing, degradation; merges pinyin and voice commits; fuses several pinyin engines and merges and chooses between several voice engines; vocabulary replacement; pushes status to the frontend | Container |
-| Engines | One container per engine: pinyin has Doubao, Wanxiang, Sogou and Xunfei; voice has Doubao, Xunfei and adapter engines (Qwen3-ASR, Fun-ASR, SenseVoice, Azure); plus a fake engine for tests | Container |
+| Engines | One container per engine: pinyin has Wanxiang; voice has adapter engines (Qwen3-ASR, Fun-ASR, SenseVoice, Azure); plus a fake engine for tests | Container |
 
 ## The four contracts
 
@@ -37,7 +37,7 @@ Pinyin and voice follow the same idea: the configuration lists several engines (
 
 - Linux: the fcitx5 and IBus frontends are both implemented and tested. The Windows TSF frontend is a thin DLL plus a proxy process written in Rust, with pinyin only in its first version. The macOS frontend is planned.
 - Multi-pinyin fusion has only been verified with fake engines and unit tests; reading deeper and integrating page by page (decision 0018) is not built.
-- The Doubao engine has only been tested against a fake bridge, never against a real Wine Doubao engine. The Xunfei and Qwen adapters have only had their protocol layer tested, and Xunfei needs network access.
+- Wanxiang is the only open-source pinyin engine shipped so far, so multi-pinyin fusion has not yet been tested with two real pinyin engines. The Qwen adapter has only had its protocol layer tested, and Azure needs network access.
 - The Gateway's outbound exit, the Reducer and the downstream record centres are not built; they are only reserved.
 
 ## Use cases
@@ -53,3 +53,4 @@ Pinyin and voice follow the same idea: the configuration lists several engines (
 - [The UI helper](/en-US/architecture/ui-helper/): how the candidate card and the voice panel are drawn.
 - [Protocols and contracts](/en-US/architecture/protocols/): the four contracts and the evolution rules.
 - [Deployment and configuration](/en-US/architecture/deployment/): the containers and the Gateway configuration.
+- [Repositories and the open-source boundary](/en-US/architecture/repositories/): which repositories are open source and where the backend containers live.

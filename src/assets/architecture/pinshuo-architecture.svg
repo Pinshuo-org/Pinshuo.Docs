@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" font-family="Noto Sans CJK SC, Noto Sans SC, Inter, sans-serif">
-<title>拼说 Pinshuo:原生前端、界面辅助进程、Gateway 与可换后端</title><desc>用户机器上,应用经原生前端(fcitx5、IBus)输入;前端经本机界面协议驱动界面辅助进程 pinshuo-ui 画候选卡片、语音面板、工具栏和设置面板。前端经客户端协议(gRPC)连接 Gateway 容器。Gateway 做后端登记、能力发现、健康检查和路由,并负责语音的单引擎与多引擎合并,再经引擎协议(gRPC)连接后端容器:一个豆包后端(拼音和语音,Wine 引擎)和五个语音适配后端,后者各接宿主机上的一个识别服务。Gateway 的外发出口、Reducer 和下游记录中心只是预留。Windows TSF 和 macOS 前端还在计划中。</desc>
+<title>拼说 Pinshuo:原生前端、界面辅助进程、Gateway 与可换后端</title><desc>用户机器上,应用经原生前端(fcitx5、IBus)输入;前端经本机界面协议驱动界面辅助进程 pinshuo-ui 画候选卡片、语音面板、工具栏和设置面板。前端经客户端协议(gRPC)连接 Gateway 容器。Gateway 做后端登记、能力发现、健康检查和路由,并负责语音的单引擎与多引擎合并,再经引擎协议(gRPC)连接后端容器:一个万象拼音后端(librime 加万象方案)和四个语音适配后端,后者各接宿主机上的一个识别服务。Gateway 的外发出口、Reducer 和下游记录中心只是预留。Windows TSF 和 macOS 前端还在计划中。</desc>
 <defs><marker id="h-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-linejoin="round"/></marker></defs>
 <rect width="1600" height="900" fill="#ffffff"/>
 <text x="60" y="48" font-size="30" font-weight="700" fill="#1f2937" text-anchor="start">拼说 Pinshuo:原生前端 + 界面辅助进程 + Gateway + 可换后端</text>
@@ -64,12 +64,12 @@
 <rect x="1152" y="96" width="207.921" height="28" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
 <text x="1255.9605" y="115" font-size="15" font-weight="700" fill="#1f2937" text-anchor="middle">后端 · 每个引擎一个容器</text>
 <rect x="1150" y="150" width="390" height="110" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
-<text x="1345.0" y="190.4" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">豆包后端 backends/doubao</text>
-<text x="1345.0" y="214.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">一个容器,同时声明拼音和语音</text>
-<text x="1345.0" y="234.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">Wine 豆包引擎,两种能力共用、互斥</text>
-<rect x="1150" y="290" width="390" height="370" rx="12" fill="none" stroke="#9ca3af" stroke-width="1.8"/>
+<text x="1345.0" y="190.4" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">万象后端 backends/wanxiang</text>
+<text x="1345.0" y="214.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">一个容器,只声明拼音</text>
+<text x="1345.0" y="234.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">librime 加万象方案,开源,默认不启动</text>
+<rect x="1150" y="290" width="390" height="304" rx="12" fill="none" stroke="#9ca3af" stroke-width="1.8"/>
 <rect x="1172" y="276" width="247.5543999999999" height="28" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
-<text x="1295.7772" y="295" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">语音适配后端 backends/asr × 5</text>
+<text x="1295.7772" y="295" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">语音适配后端 backends/asr × 4</text>
 <rect x="1165" y="322" width="150" height="54" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
 <text x="1240.0" y="344.0" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">asr-sensevoice</text>
 <text x="1240.0" y="366.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">SenseVoice · CPU</text>
@@ -92,25 +92,18 @@
 <text x="1440.0" y="475.3" font-size="12" font-weight="700" fill="#1f2937" text-anchor="middle">azure-speech-service</text>
 <text x="1440.0" y="497.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">宿主机 systemd 服务</text>
 <rect x="1165" y="520" width="150" height="54" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
-<text x="1240.0" y="542.0" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">asr-xunfei</text>
-<text x="1240.0" y="564.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">讯飞</text>
+<text x="1240.0" y="542" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">asr-qwen</text>
+<text x="1240.0" y="564.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">Qwen3-ASR</text>
 <path d="M1315 547 H1355" fill="none" stroke="#6b7280" stroke-width="1.8" marker-end="url(#h-gray)"/>
 <rect x="1355" y="520" width="170" height="54" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
-<text x="1440.0" y="541.3" font-size="12" font-weight="700" fill="#1f2937" text-anchor="middle">xunfei-speech-service</text>
+<text x="1440.0" y="541.3" font-size="12" font-weight="700" fill="#1f2937" text-anchor="middle">qwen-asr-service</text>
 <text x="1440.0" y="563.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">宿主机 systemd 服务</text>
-<rect x="1165" y="586" width="150" height="54" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
-<text x="1240.0" y="608.0" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">asr-qwen</text>
-<text x="1240.0" y="630.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">Qwen3-ASR</text>
-<path d="M1315 613 H1355" fill="none" stroke="#6b7280" stroke-width="1.8" marker-end="url(#h-gray)"/>
-<rect x="1355" y="586" width="170" height="54" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
-<text x="1440.0" y="607.3" font-size="12" font-weight="700" fill="#1f2937" text-anchor="middle">qwen-asr-service</text>
-<text x="1440.0" y="629.5" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">宿主机 systemd 服务</text>
 <rect x="1150" y="690" width="390" height="90" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
 <text x="1345.0" y="720.1" font-size="16" font-weight="700" fill="#1f2937" text-anchor="middle">假后端 backends/fake</text>
 <text x="1345.0" y="744.0" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">拼音和语音,可注入延迟与失败</text>
 <text x="1345.0" y="764.0" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">自动测试用</text>
 <path d="M1000 205 H1150" fill="none" stroke="#c2410c" stroke-width="2.2" marker-end="url(#h-orange)"/>
-<path d="M1065 205 V475 H1150" fill="none" stroke="#c2410c" stroke-width="2.2" marker-end="url(#h-orange)"/>
+<path d="M1065 205 V442 H1150" fill="none" stroke="#c2410c" stroke-width="2.2" marker-end="url(#h-orange)"/>
 <text x="1065" y="154" font-size="13" font-weight="700" fill="#c2410c" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">引擎协议</text>
 <text x="1065" y="171" font-size="12" font-weight="700" fill="#c2410c" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">protocol/engine</text>
 <text x="1065" y="188" font-size="12" font-weight="400" fill="#c2410c" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">gRPC</text>
@@ -126,7 +119,7 @@
 <text x="790.0" y="744.5" font-size="14" font-weight="700" fill="#6b7280" text-anchor="middle">AI 学习</text>
 <rect x="860" y="715" width="120" height="50" rx="8" fill="#f3f4f6" fill-opacity="0.9" stroke="#6b7280" stroke-width="2.2" stroke-dasharray="7 5"/>
 <text x="920.0" y="744.5" font-size="14" font-weight="700" fill="#6b7280" text-anchor="middle">数据统计</text>
-<text x="60" y="828" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">音频不经过前端和 Gateway:豆包引擎和各识别服务自己读麦克风,Gateway 只发按下、松开,收文字和输入电平。</text>
+<text x="60" y="828" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">音频不经过前端和 Gateway:各识别服务自己读麦克风,Gateway 只发按下、松开,收文字和输入电平。</text>
 <text x="60" y="850" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">新增后端 = 一个新容器 + 在 gateway.toml 里登记一项;每种能力由后端的声明决定,多引擎语音由 speech_engines 指定。</text>
-<text x="60" y="872" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">验证状态:豆包后端只用假桥接测过;讯飞、Qwen 适配只测了协议层。Windows TSF、macOS 前端、外发出口和 Reducer 还没做。</text>
+<text x="60" y="872" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">验证状态:多拼音融合只用假后端测过;Qwen 适配只测了协议层。Windows TSF、macOS 前端、外发出口和 Reducer 还没做。</text>
 </svg>

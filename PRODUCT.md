@@ -30,7 +30,7 @@ Linux today: fcitx5 and IBus frontends talk gRPC to the Gateway; the Gateway rea
 
 - Done: Linux end-to-end (fcitx5, IBus), Gateway with backend registry, capability discovery, health checks, timeouts and fallback, multi-engine voice.
 - UI helper is a prototype (KDE Wayland and X11).
-- Verification is stated honestly: the Doubao backend was only tested with a fake bridge; the iFlytek and Qwen adapters were only tested at the protocol layer.
+- Verification is stated honestly: multi-pinyin fusion was only tested with fake backends (Wanxiang is the only open-source pinyin backend shipped); the Qwen adapter was only tested at the protocol layer.
 - Not done: Windows (TSF) and macOS (InputMethodKit) frontends, Rime and other pinyin engines, the Gateway's outbound egress, Reducer and downstream record centre.
 - Licence Apache-2.0. Source and issues link comes from `site.config.mjs` (`REPO_URL`, `ISSUES_URL`); never hard-code hosts in content.
 

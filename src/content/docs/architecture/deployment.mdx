@@ -14,7 +14,7 @@ sidebar:
 - `pinshuo.sh`:纯 rootless podman 脚本,不需要开启 `podman.socket`,负责构建、启动、停止、查看状态和日志(`build`、`up`、`down`、`status`、`logs`)。`up --gateway-only` 只起 Gateway,用来验证连接通路。
 - `compose.yaml`:标准 Compose 文件,适用于已启用用户态 `podman.socket` 或有 Docker Compose 的环境。
 
-编排里有九个服务:`gateway`、`doubao`、`wanxiang`、`sogou`,以及五个语音容器 `asr-sensevoice`、`asr-funasr`、`asr-azure`、`asr-xunfei`、`asr-qwen`。`wanxiang` 和 `sogou` 默认不启动,要用 `--profile wanxiang` 或 `--profile sogou` 带上。`asr-xunfei` 一个容器同时提供拼音和语音。
+编排里有六个服务:`gateway`、`wanxiang`,以及四个语音容器 `asr-sensevoice`、`asr-funasr`、`asr-azure`、`asr-qwen`。`wanxiang` 默认不启动,要用 `--profile wanxiang` 带上。
 
 启用一个拼音后端要同时做两件事:在 Gateway 配置里登记它,并把它写进 `pinyin_engines`。只登记不写,两个后端都声明拼音,启动会报冲突。
 
@@ -22,10 +22,9 @@ sidebar:
 
 - **前端 → Gateway:** 宿主机和 Gateway 容器共享一个目录(默认 `$XDG_RUNTIME_DIR/pinshuo`),挂载到容器内 `/run/pinshuo`。Gateway 在里面创建权限为 0600 的 `gateway.sock`,前端用环境变量 `PINSHUO_GATEWAY_ADDR` 指向它。不用容器端口映射,因为 rootless 容器的端口映射无法把宿主机流量送进容器回环地址。
 - **Gateway → 后端:** 所有容器共同挂载同一个目录,Gateway 经 Unix socket 连接后端,不暴露端口。后端在别的机器上时,用 `tcp:主机:端口`。
-- **语音适配后端 → 识别服务:** 识别服务和适配后端在同一个容器里,入口脚本先起识别服务再起适配后端,任何一个退出整个容器就退出。识别服务的 socket 在容器私有目录里,不挂到宿主机,宿主机上不再需要对应的识别服务。容器读宿主机的音频 socket 录音,音频不经过前端和 Gateway。需要的模型文件(Azure 是凭据文件,讯飞是已构建的基础镜像)要先准备好。对应引擎起不来时,Gateway 里那一路显示失败,其余照常。
-- **万象和搜狗:** 万象要宿主机上有自己的数据目录(默认 `~/.local/share/pinshuo/wanxiang`);搜狗的运行时镜像要用你自己的安装包构建,拼说不分发它。讯飞的基础镜像同样要用你自己的安装包构建。
+- **语音适配后端 → 识别服务:** 识别服务和适配后端在同一个容器里,入口脚本先起识别服务再起适配后端,任何一个退出整个容器就退出。识别服务的 socket 在容器私有目录里,不挂到宿主机,宿主机上不再需要对应的识别服务。容器读宿主机的音频 socket 录音,音频不经过前端和 Gateway。需要的模型文件(SenseVoice、Fun-ASR、Qwen3-ASR 是模型目录,Azure 是凭据文件)要先准备好。对应引擎起不来时,Gateway 里那一路显示失败,其余照常。
+- **万象:** 要宿主机上有自己的数据目录(默认 `~/.local/share/pinshuo/wanxiang`),里面放万象方案;没有 `wanxiang.schema.yaml` 时不启动万象容器。
 - **词表和选择记录:** 宿主机的词表目录只读挂到 Gateway 容器的 `/vocabulary`;多引擎的选择记录(只有次数,没有识别文字)写到宿主机挂载进来的目录,容器重建后还在。
-- 豆包后端需要自己的 Wine 前缀目录和 `bridge.exe`(用环境变量 `PINSHUO_PREFIX`、`PINSHUO_BRIDGE` 指定),拼说专用,不与别的项目共用。
 
 ## Gateway 配置
 
@@ -48,11 +47,11 @@ pinshuo-gateway --config deploy/gateway.example.toml
 
 ## 容器后端
 
-一个引擎一个目录,一个目录一个容器,各带自己的 `Containerfile`。豆包后端和讯飞后端一个容器同时声明拼音和语音,所以在 Gateway 配置里只登记一次;豆包的两种能力共用同一个 Wine 豆包引擎,讯飞同一时间也只服务一种,拼音和语音不能同时进行。万象和搜狗只声明拼音,语音适配后端每个识别服务一个容器,只声明语音。
+一个引擎一个目录,一个目录一个容器,各带自己的 `Containerfile`。万象只声明拼音,语音适配后端每个识别服务一个容器,只声明语音。一个容器同时声明拼音和语音的后端,在 Gateway 配置里只登记一次。
 
-没有写 `pinyin_engines`、`speech_engines` 时,每种能力只能由一个后端提供。假后端和豆包后端都声明拼音和语音,同时登记会在启动时报冲突,测试时请只保留一个。
+没有写 `pinyin_engines`、`speech_engines` 时,每种能力只能由一个后端提供。假后端和万象都声明拼音,同时登记会在启动时报冲突,测试时请只保留一个。
 
 ## 还没包含的部分
 
-- 拼说专用 Wine 前缀的容器化首次安装与豆包账号登录流程。
-- 豆包后端在真实引擎下的冒烟验证(`smoke-real-engine.sh` 需要人工在有真实引擎的机器上运行)。
+- 万象后端在真实万象数据下的冒烟验证(`tests/smoke-real-wanxiang.sh` 需要人工在有万象数据的机器上运行)。
+- 万象和其他拼音后端在真实容器编排下组成 `pinyin_engines` 的端到端验证。

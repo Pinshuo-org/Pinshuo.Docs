@@ -17,7 +17,7 @@ Set `pinyin_engines` under `[gateway]` in `gateway.toml` to the ids of the pinyi
 | One | Only that engine provides pinyin |
 | Absent | Chosen from the declared capabilities, exactly as before (one engine per capability) |
 
-Registering an engine without listing it in `pinyin_engines` makes two engines declare pinyin, and startup reports a conflict. The pinyin engines available today are Doubao, Wanxiang, Sogou and Xunfei; the repository's `deploy/gateway.toml` has `["doubao", "wanxiang", "sogou", "xunfei"]`. Wanxiang and Sogou do not start by default and need their profile in the orchestration.
+Registering an engine without listing it in `pinyin_engines` makes two engines declare pinyin, and startup reports a conflict. The only open-source pinyin engine the repository ships today is Wanxiang, which does not start by default and needs `--profile wanxiang` in the orchestration. Multi-pinyin needs two or more engines that declare pinyin; another pinyin engine built as a container that speaks the engine protocol takes part once it is registered and listed in `pinyin_engines`, for example `["wanxiang", "<another pinyin engine id>"]`.
 
 ## How one keystroke runs
 
@@ -44,11 +44,11 @@ The fused result keeps only the first 3 pages of 5, 15 candidates in all; for an
 
 ### An example
 
-With the preedit `nihaoshijie`, both Doubao and Wanxiang put "你好", which consumes only the first two characters, first and the whole sentence "你好世界" second, while Sogou puts the whole sentence first. All three engines offer the whole sentence. By coverage the whole sentence is level A and "你好" is level B, so the first candidate is "你好世界". This is why 0018 revised 0009: ranking by rank alone left the engines' scores nearly tied, so the anchor's first candidate "你好" stayed on top and the whole sentence was pushed to second.
+With the preedit `nihaoshijie`, suppose three engines: the first two put "你好", which consumes only the first two characters, first and the whole sentence "你好世界" second, while the third puts the whole sentence first. All three engines offer the whole sentence. By coverage the whole sentence is level A and "你好" is level B, so the first candidate is "你好世界". This is why 0018 revised 0009: ranking by rank alone left the engines' scores nearly tied, so the anchor's first candidate "你好" stayed on top and the whole sentence was pushed to second.
 
 ### Where candidates come from
 
-An engine reports how many pinyin letters each candidate consumes (`consumed_lens`). Without it, "你" consuming only `ni` cannot be told from "你" consuming the whole preedit, and the remaining pinyin on each engine does not line up after a partial pick. For an engine that does not report it, every candidate is treated as covering the whole preedit, so its partial candidates are overrated. Doubao infers it only when the preedit has apostrophes, and leaves it empty when it is not sure.
+An engine reports how many pinyin letters each candidate consumes (`consumed_lens`). Without it, "你" consuming only `ni` cannot be told from "你" consuming the whole preedit, and the remaining pinyin on each engine does not line up after a partial pick. For an engine that does not report it, every candidate is treated as covering the whole preedit, so its partial candidates are overrated. An engine may leave it empty when it is not sure.
 
 ## Picking a candidate
 
@@ -71,9 +71,9 @@ With several engines there is no single route for pinyin: all configured engines
 ## Costs and limits
 
 - Priority comes only from configuration order. User preference is not learned.
-- Every key waits for each lane. A slow secondary engine drops out of the composition instead of slowing the first page. Sogou has to wait for its candidate window to redraw; reading two pages by default takes about 130 ms, close to the default 150 ms wait, so if it keeps dropping out, raise `pinyin_lane_wait_ms` or give the Sogou engine `--pages 1`.
+- Every key waits for each lane. A slow secondary engine drops out of the composition instead of slowing the first page. If a secondary engine keeps dropping out, raise `pinyin_lane_wait_ms`.
 - **Not built:** the part of decision 0018 where engines read deeper after a pause in typing and pages are integrated in the background. The ranking rules and the three-page cut are implemented, but no real engine declares the deep-read capability and nothing is pushed to the frontend as pages arrive.
-- **Verification status:** fusion, anchoring, dropping out and the replay after a pick have only been verified with fake engines and unit tests. The Xunfei engine provides pinyin and voice together, serves only one at a time, and needs network access.
+- **Verification status:** fusion, anchoring, dropping out and the replay after a pick have only been verified with fake engines and unit tests. It has not yet been tested end to end with two real pinyin engines.
 
 ## Tunables
 

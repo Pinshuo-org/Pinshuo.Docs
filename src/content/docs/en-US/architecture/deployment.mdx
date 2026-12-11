@@ -14,7 +14,7 @@ Except for the frontend and the UI helper, the Gateway and every engine are depl
 - `pinshuo.sh`: a plain rootless podman script that does not need `podman.socket`, and handles building, starting, stopping, status and logs (`build`, `up`, `down`, `status`, `logs`). `up --gateway-only` starts only the Gateway, to check the connection path.
 - `compose.yaml`: a standard Compose file for environments with the user-level `podman.socket` enabled or with Docker Compose.
 
-There are nine services: `gateway`, `doubao`, `wanxiang`, `sogou`, and five voice containers, `asr-sensevoice`, `asr-funasr`, `asr-azure`, `asr-xunfei` and `asr-qwen`. `wanxiang` and `sogou` are not started by default; add them with `--profile wanxiang` or `--profile sogou`. `asr-xunfei` provides pinyin and voice in one container.
+There are six services: `gateway`, `wanxiang`, and four voice containers, `asr-sensevoice`, `asr-funasr`, `asr-azure` and `asr-qwen`. `wanxiang` is not started by default; add it with `--profile wanxiang`.
 
 Enabling a pinyin engine takes two steps: register it in the Gateway configuration and add it to `pinyin_engines`. Registering without listing it makes two engines declare pinyin, and startup reports a conflict.
 
@@ -22,10 +22,9 @@ Enabling a pinyin engine takes two steps: register it in the Gateway configurati
 
 - **Frontend → Gateway:** the host and the Gateway container share a directory (by default `$XDG_RUNTIME_DIR/pinshuo`), mounted at `/run/pinshuo` in the container. The Gateway creates `gateway.sock` there with permissions 0600, and the frontend points at it with the environment variable `PINSHUO_GATEWAY_ADDR`. Container port mapping is not used, because a rootless container's port mapping cannot deliver host traffic to the container's loopback address.
 - **Gateway → engines:** all containers mount the same directory and the Gateway reaches the engines over Unix sockets, with no exposed ports. For an engine on another machine use `tcp:host:port`.
-- **Voice adapter → recognition service:** the recognition service and the adapter are in the same container; the entry script starts the service and then the adapter, and if either exits the whole container exits. The service's socket is in a private directory inside the container and is not mounted on the host, so no matching service is needed on the host. The container reads the host's audio socket to record, and audio does not travel through the frontend or the Gateway. The model files it needs (a credentials file for Azure, a built base image for Xunfei) must be prepared first. When an engine cannot start, its lane shows as failed in the Gateway while the others carry on.
-- **Wanxiang and Sogou:** Wanxiang needs its own data directory on the host (by default `~/.local/share/pinshuo/wanxiang`); the Sogou runtime image must be built from your own installer, and Pinshuo does not distribute it. The Xunfei base image likewise must be built from your own installer.
+- **Voice adapter → recognition service:** the recognition service and the adapter are in the same container; the entry script starts the service and then the adapter, and if either exits the whole container exits. The service's socket is in a private directory inside the container and is not mounted on the host, so no matching service is needed on the host. The container reads the host's audio socket to record, and audio does not travel through the frontend or the Gateway. The model files it needs (model directories for SenseVoice, Fun-ASR and Qwen3-ASR, a credentials file for Azure) must be prepared first. When an engine cannot start, its lane shows as failed in the Gateway while the others carry on.
+- **Wanxiang:** needs its own data directory on the host (by default `~/.local/share/pinshuo/wanxiang`) holding the Wanxiang scheme; without `wanxiang.schema.yaml` the Wanxiang container is not started.
 - **Vocabulary and choice history:** the host's vocabulary directory is mounted read-only at `/vocabulary` in the Gateway container; the multi-engine choice history (counts only, no recognised text) is written to a directory mounted from the host and survives a container rebuild.
-- The Doubao engine needs its own Wine prefix directory and a `bridge.exe` (given by the environment variables `PINSHUO_PREFIX` and `PINSHUO_BRIDGE`), dedicated to Pinshuo and not shared with other projects.
 
 ## Gateway configuration
 
@@ -48,11 +47,11 @@ Exit codes: `0` normal exit; `1` startup failure (for example two engines declar
 
 ## Container engines
 
-One engine per directory and one container per directory, each with its own `Containerfile`. The Doubao and Xunfei engines declare pinyin and voice in one container, so each is registered once in the Gateway configuration; Doubao's two capabilities share one Wine Doubao engine and Xunfei serves only one at a time, so pinyin and voice cannot run together on either. Wanxiang and Sogou declare pinyin only, and voice adapter engines are one container per recognition service and declare voice only.
+One engine per directory and one container per directory, each with its own `Containerfile`. Wanxiang declares pinyin only, and voice adapter engines are one container per recognition service and declare voice only. An engine that declares pinyin and voice in one container is registered once in the Gateway configuration.
 
-Without `pinyin_engines` and `speech_engines`, each capability can be provided by only one engine. The fake engine and the Doubao engine both declare pinyin and voice, so registering both fails at startup with a conflict; keep only one when testing.
+Without `pinyin_engines` and `speech_engines`, each capability can be provided by only one engine. The fake engine and Wanxiang both declare pinyin, so registering both fails at startup with a conflict; keep only one when testing.
 
 ## Not covered yet
 
-- First-time installation of the Pinshuo-specific Wine prefix in a container, and the Doubao account sign-in flow.
-- A smoke test of the Doubao engine on a real engine (`smoke-real-engine.sh` must be run by a person on a machine with the real engine).
+- A smoke test of the Wanxiang engine on real Wanxiang data (`tests/smoke-real-wanxiang.sh` must be run by a person on a machine with the Wanxiang data).
+- An end-to-end check of Wanxiang and another pinyin engine together in `pinyin_engines` under a real container orchestration.
