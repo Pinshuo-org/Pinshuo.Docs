@@ -122,15 +122,16 @@ export interface HomeCopy {
 }
 
 // Illustrative candidates for the pre-edit "nihaoshijie" (11 letters), the example in decision 0018. Order = rank in each engine.
+// Wanxiang is the only open-source pinyin engine shipped; the other two lanes are generic example engines, named as such on the page.
 // Engine colours as the product draws them (frontends/ui/src/engines.rs).
-const COLORS = { doubao: "#6b9aff", xunfei: "#ff78b0", qwen: "#c482ff", azure: "#3ecbff", wanxiang: "#4fd1a5", sogou: "#ff8a5c" }
+const COLORS = { sensevoice: "#a8dc58", funasr: "#ffb347", qwen: "#c482ff", azure: "#3ecbff", wanxiang: "#4fd1a5", pinyinA: "#6b9aff", pinyinB: "#ff8a5c" }
 
-const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }): PinyinLane[] => [
+const PINYIN_LANES = (names: { wanxiang: string; a: string; b: string }, badges: { a: string; b: string }): PinyinLane[] => [
   {
-    id: "doubao",
-    name: names.doubao,
-    badge: "豆",
-    color: COLORS.doubao,
+    id: "wanxiang",
+    name: names.wanxiang,
+    badge: "万",
+    color: COLORS.wanxiang,
     items: [
       { text: "你好", consumed: 5 },
       { text: "你好世界", consumed: 11 },
@@ -140,10 +141,10 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
     ],
   },
   {
-    id: "wanxiang",
-    name: names.wanxiang,
-    badge: "万",
-    color: COLORS.wanxiang,
+    id: "example-a",
+    name: names.a,
+    badge: badges.a,
+    color: COLORS.pinyinA,
     items: [
       { text: "你好", consumed: 5 },
       { text: "你好世界", consumed: 11 },
@@ -152,10 +153,10 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
     ],
   },
   {
-    id: "sogou",
-    name: names.sogou,
-    badge: "搜",
-    color: COLORS.sogou,
+    id: "example-b",
+    name: names.b,
+    badge: badges.b,
+    color: COLORS.pinyinB,
     items: [
       { text: "你好世界", consumed: 11 },
       { text: "你好视界", consumed: 11 },
@@ -166,10 +167,10 @@ const PINYIN_LANES = (names: { doubao: string; wanxiang: string; sogou: string }
 ]
 
 // Illustrative speech results for one utterance. Priority follows speech_engines.
-const VOICE_LANES = (names: { doubao: string; xunfei: string; qwen: string; azure: string }): VoiceLane[] => [
-  { id: "doubao", name: names.doubao, badge: "豆", color: COLORS.doubao, text: "下午三点开会" },
-  { id: "xunfei", name: names.xunfei, badge: "讯", color: COLORS.xunfei, text: "下午3点开会。" },
+const VOICE_LANES = (names: { qwen: string; funasr: string; sensevoice: string; azure: string }): VoiceLane[] => [
   { id: "qwen", name: names.qwen, badge: "Q", color: COLORS.qwen, text: "下午三点开会" },
+  { id: "funasr", name: names.funasr, badge: "F", color: COLORS.funasr, text: "下午3点开会。" },
+  { id: "sensevoice", name: names.sensevoice, badge: "S", color: COLORS.sensevoice, text: "下午三点开会" },
   { id: "azure", name: names.azure, badge: "A", color: COLORS.azure, text: "下午三点开会议" },
 ]
 
@@ -238,9 +239,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       capsuleDone: "已输入",
       empty: "没有选中的引擎",
     },
-    pinyinLanes: PINYIN_LANES({ doubao: "豆包", wanxiang: "万象", sogou: "搜狗" }),
+    pinyinLanes: PINYIN_LANES({ wanxiang: "万象", a: "示例引擎甲", b: "示例引擎乙" }, { a: "甲", b: "乙" }),
     pinyinTotal: 11,
-    voiceLanes: VOICE_LANES({ doubao: "豆包", xunfei: "讯飞", qwen: "Qwen3", azure: "Azure" }),
+    voiceLanes: VOICE_LANES({ qwen: "Qwen3", funasr: "Fun-ASR", sensevoice: "SenseVoice", azure: "Azure" }),
     enginesTitle: "上游可以换,|也可以加。",
     enginesBody:
       "每个引擎是一个容器,在本机、局域网或远端都行。Gateway 登记它们、发现能力、检查健康。新增一个上游,等于新增一个容器,再在 Gateway 配置里登记一行,顺序就是优先级。",
@@ -251,21 +252,17 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterPriority: "优先级",
     rosterNew: { title: "你的引擎", text: "一个新容器,加配置里的一行" },
     roster: [
-      { id: "doubao", name: "豆包", badge: "豆", desc: "豆包输入法(经 Wine 运行)", pinyin: 1, speech: 1 },
-      { id: "wanxiang", name: "万象", badge: "万", desc: "Rime 引擎,万象拼音方案", pinyin: 2 },
-      { id: "sogou", name: "搜狗", badge: "搜", desc: "搜狗拼音 Linux 版", pinyin: 3 },
-      { id: "xunfei", name: "讯飞", badge: "讯", desc: "讯飞输入法 Linux 版", tag: "语音需联网", pinyin: 4, speech: 2 },
-      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 3 },
-      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 4 },
-      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "本地语音识别", tag: "本机 CPU", speech: 5 },
-      { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 6 },
+      { id: "wanxiang", name: "万象", badge: "万", desc: "Rime 引擎,万象拼音方案", tag: "开源", pinyin: 1 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 1 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 2 },
+      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "本地语音识别", tag: "本机 CPU", speech: 3 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 4 },
     ],
     ledgerCaption: "验证到哪一步,照实写",
     ledgerHead: ["对象", "范围", "验证到哪一步"],
     ledger: [
       ["多个拼音引擎的融合", "Gateway", "用假后端和单元测试验证过;没有用真实的多个拼音引擎测过"],
-      ["豆包", "拼音、语音", "只用假桥接测过,没有在真实引擎上运行过"],
-      ["讯飞、Qwen3-ASR", "语音", "只测了协议层"],
+      ["Qwen3-ASR", "语音", "只测了协议层"],
     ],
     principlesTitle: "几条不动的规矩",
     principles: [
@@ -290,14 +287,14 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       packages: [
         { title: "Linux 前端", text: "fcitx5 和 IBus 各一组包,加一个界面辅助进程。RPM 在 Fedora 容器里构建,DEB 在 Debian 13 容器里构建。" },
         { title: "Windows 前端", text: "x86_64 的 TSF 拼音前端:DLL、代理进程和注册脚本。第一版没有语音。" },
-        { title: "Gateway 与后端", text: "Gateway、万象和四个语音引擎的容器镜像。豆包、搜狗、讯飞是商业授权,不分发,要在本机自己构建。" },
+        { title: "Gateway 与后端", text: "Gateway、万象和四个语音引擎的容器镜像。万象和三个本地语音模型是开源的,Azure Speech 是云服务。" },
       ],
       download: "下载与安装指南",
       releases: "去发布页",
     },
     indexTitle: "从哪里读起",
     index: [
-      { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及哪些后端不随包分发。", href: "/download/" },
+      { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及各后端怎么准备。", href: "/download/" },
       { title: "产品概览", text: "拼说是什么,由哪些部分组成,以及目前做到哪一步。", href: "/product-overview/" },
       { title: "架构总览", text: "前端、界面辅助进程、Gateway 和后端怎样连在一起。", href: "/architecture/overview/" },
       { title: "多引擎语音", text: "按住说话时几个引擎同时识别,一致就合并,不一致就让你选。", href: "/architecture/multi-engine-speech/" },
@@ -375,9 +372,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       capsuleDone: "Typed",
       empty: "No engine selected",
     },
-    pinyinLanes: PINYIN_LANES({ doubao: "Doubao", wanxiang: "Wanxiang", sogou: "Sogou" }),
+    pinyinLanes: PINYIN_LANES({ wanxiang: "Wanxiang", a: "Example engine A", b: "Example engine B" }, { a: "A", b: "B" }),
     pinyinTotal: 11,
-    voiceLanes: VOICE_LANES({ doubao: "Doubao", xunfei: "iFlytek", qwen: "Qwen3", azure: "Azure" }),
+    voiceLanes: VOICE_LANES({ qwen: "Qwen3", funasr: "Fun-ASR", sensevoice: "SenseVoice", azure: "Azure" }),
     enginesTitle: "Swap the upstreams,| or add one.",
     enginesBody:
       "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do and checks their health. Adding an upstream means a new container plus one line in the Gateway configuration; the order is the priority.",
@@ -388,21 +385,17 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterPriority: "Priority",
     rosterNew: { title: "Your engine", text: "One new container plus one line of config" },
     roster: [
-      { id: "doubao", name: "Doubao", badge: "豆", desc: "Doubao IME, run through Wine", pinyin: 1, speech: 1 },
-      { id: "wanxiang", name: "Wanxiang", badge: "万", desc: "Rime engine, Wanxiang schema", pinyin: 2 },
-      { id: "sogou", name: "Sogou", badge: "搜", desc: "Sogou Pinyin for Linux", pinyin: 3 },
-      { id: "xunfei", name: "iFlytek", badge: "讯", desc: "iFlytek IME for Linux", tag: "voice needs network", pinyin: 4, speech: 2 },
-      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 3 },
-      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 4 },
-      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "Local speech recognition", tag: "local CPU", speech: 5 },
-      { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 6 },
+      { id: "wanxiang", name: "Wanxiang", badge: "万", desc: "Rime engine, Wanxiang schema", tag: "open source", pinyin: 1 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 1 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 2 },
+      { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "Local speech recognition", tag: "local CPU", speech: 3 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 4 },
     ],
     ledgerCaption: "How far it is verified, as it is",
     ledgerHead: ["Subject", "Scope", "How far it is verified"],
     ledger: [
       ["Fusing several pinyin engines", "Gateway", "Verified with fake backends and unit tests; never tested with several real pinyin engines"],
-      ["Doubao", "Pinyin, voice", "Tested only against a fake bridge, never run on the real engine"],
-      ["iFlytek, Qwen3-ASR", "Voice", "Tested at the protocol layer only"],
+      ["Qwen3-ASR", "Voice", "Tested at the protocol layer only"],
     ],
     principlesTitle: "A few rules that stay put",
     principles: [
@@ -427,14 +420,14 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       packages: [
         { title: "Linux frontends", text: "One set of packages each for fcitx5 and IBus, plus a UI helper. RPMs are built in a Fedora container, DEBs in a Debian 13 container." },
         { title: "Windows frontend", text: "The x86_64 TSF pinyin frontend: the DLL, the proxy process and a registration script. The first version has no voice." },
-        { title: "Gateway and backends", text: "Container images for the Gateway, Wanxiang and four voice engines. Doubao, Sogou and iFlytek are commercially licensed, not distributed, and must be built locally." },
+        { title: "Gateway and backends", text: "Container images for the Gateway, Wanxiang and four voice engines. Wanxiang and the three local speech models are open source; Azure Speech is a cloud service." },
       ],
       download: "Download and install guide",
       releases: "Go to the releases page",
     },
     indexTitle: "Where to start reading",
     index: [
-      { title: "Download and Install", text: "Packages for each platform, how to verify them, how to install, and which backends are not shipped.", href: "/en-US/download/" },
+      { title: "Download and Install", text: "Packages for each platform, how to verify them, how to install, and how to prepare each backend.", href: "/en-US/download/" },
       { title: "Product Overview", text: "What Pinshuo is, what it is made of, and how far it has got.", href: "/en-US/product-overview/" },
       { title: "Architecture", text: "How the frontend, UI helper, Gateway and engines connect.", href: "/en-US/architecture/overview/" },
       { title: "Multi-engine voice", text: "Several engines recognise at once; merge when they agree, ask when they do not.", href: "/en-US/architecture/multi-engine-speech/" },

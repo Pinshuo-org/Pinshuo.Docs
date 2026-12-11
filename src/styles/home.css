@@ -1990,12 +1990,6 @@
   border-color: var(--ph-ink);
   background: var(--ph-paper);
 }
-/* The same engine hangs in both rows: lighting one lights the other. */
-.ph-roster:has([data-eng="doubao"]:hover) [data-eng="doubao"],
-.ph-roster:has([data-eng="xunfei"]:hover) [data-eng="xunfei"] {
-  border-color: var(--ph-teal);
-  background: var(--ph-paper);
-}
 .ph-slot-new {
   background: transparent;
   border: 1.5px dashed var(--ph-ink-2);
