@@ -216,11 +216,6 @@
   max-width: 18em;
   text-wrap: balance;
 }
-.ph-lede {
-  color: var(--ph-ink-2);
-  margin-top: 1rem;
-  max-width: 34rem;
-}
 .ph-actions {
   display: flex;
   flex-wrap: wrap;
@@ -291,19 +286,6 @@
   scroll-margin-top: 5rem;
 }
 
-/* One fact per ruled line, so the three facts line up whatever their length. */
-.ph-facts {
-  display: grid;
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--ph-rule);
-  font-size: 0.875rem;
-  color: var(--ph-ink-2);
-}
-.ph-facts li {
-  padding-block: 0.5rem;
-  border-bottom: 1px solid var(--ph-rule);
-}
-
 /* Plates (Codex illustrations) */
 .ph-plate {
   position: relative;
@@ -315,11 +297,6 @@
   border-radius: 6px;
   border: 1px solid var(--ph-rule);
   background: var(--ph-paper-2);
-}
-.ph-plate figcaption {
-  margin-top: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--ph-ink-2);
 }
 
 /* The braided ribbon: two inks run side by side, then through one frame. */
@@ -373,10 +350,6 @@
   max-height: 26rem;
   width: auto;
   max-width: 100%;
-}
-.ph-small {
-  font-size: 0.875rem;
-  color: var(--ph-ink-2);
 }
 
 /* Ledger */
@@ -481,9 +454,6 @@
 .ph-cta-head p {
   max-width: 38rem;
   color: var(--ph-ink-2);
-}
-.ph-cta-head .ph-small {
-  margin-top: 1rem;
 }
 .ph-cta-cards {
   display: grid;
@@ -715,9 +685,6 @@
 .pin-home .ph-theme-title {
   margin: 0;
   font-size: 1.125rem;
-}
-.ph-theme > .ph-small {
-  margin-top: 0.25rem;
 }
 .ph-replay:focus-visible,
 .ph-cycle:focus-visible,
@@ -1021,10 +988,6 @@
   font-size: 0.75rem;
   color: var(--ph-ink-2);
   font-variant-numeric: tabular-nums;
-}
-.ph-demo-note {
-  margin-top: 1.25rem !important;
-  max-width: 70ch;
 }
 
 /* ---- the two cards: everything inside is drawn at the product's sizes, so start from a clean slate ---- */
@@ -2051,9 +2014,6 @@
   line-height: 1.4;
   color: var(--ph-orange);
 }
-.ph-roster > .ph-small {
-  margin-top: 1.25rem;
-}
 .ph-engines .ph-table-wrap {
   margin-top: 2.5rem;
 }
@@ -2086,8 +2046,7 @@
 .pin-home .ph-slots > *,
 .pin-home .ph-steps > *,
 .pin-home .ph-index-list > *,
-.pin-home .ph-status-cols > *,
-.pin-home .ph-facts > * {
+.pin-home .ph-status-cols > * {
   margin-top: 0;
 }
 .pin-home .ph-nb {

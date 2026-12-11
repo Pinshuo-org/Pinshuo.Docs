@@ -55,7 +55,6 @@ const rows = [
         <span class="ph-title-a" aria-hidden="true">{t.titleParts[0]}</span><span class="ph-title-b" aria-hidden="true">{t.titleParts[1]}</span>
       </h1>
       <p class="ph-deck">{pieces(t.deck).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</p>
-      <p class="ph-lede">{t.lede}</p>
       <p class="ph-actions">
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.primary.text}</a>
         <a class="ph-btn" href={t.secondary.href}>{t.secondary.text}</a>
@@ -66,13 +65,9 @@ const rows = [
           <path d="M12 5v14M6 13l6 6 6-6" />
         </svg>
       </a>
-      <ul class="ph-facts">
-        {t.facts.map((fact) => <li>{fact}</li>)}
-      </ul>
     </div>
     <figure class="ph-plate ph-plate-hero">
       <Image src={heroImage} alt={t.heroAlt} widths={[640, 960, 1280]} sizes="(min-width: 64rem) min(36rem, 47vw), 100vw" loading="eager" fetchpriority="high" />
-      <figcaption>{t.imageNote}</figcaption>
     </figure>
   </section>
 
@@ -157,7 +152,6 @@ const rows = [
       <div class="ph-demo-top">
         <div class="ph-theme">
           <h3 class="ph-theme-title" id="ph-theme-title">{d.themeTitle}</h3>
-          <p class="ph-small">{d.themeBody}</p>
           <div class="ph-tiles" role="radiogroup" aria-labelledby="ph-theme-title">
             <Fragment set:html={themeTiles(demoData)} />
           </div>
@@ -176,7 +170,6 @@ const rows = [
           </div>
         </div>
       </div>
-      <p class="ph-small ph-demo-note">{d.note}</p>
     </div>
   </section>
 
@@ -184,7 +177,6 @@ const rows = [
     <div class="ph-engines-head">
       <figure class="ph-plate">
         <Image src={enginesImage} alt={t.enginesAlt} widths={[480, 720, 960]} sizes="(min-width: 64rem) 32vw, 100vw" loading="lazy" />
-        <figcaption>{t.imageNote}</figcaption>
       </figure>
       <div class="ph-text">
         <h2 id="ph-engines-title">{pieces(t.enginesTitle).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</h2>
@@ -222,7 +214,6 @@ const rows = [
           </div>
         ))
       }
-      <p class="ph-small">{t.rosterSource}</p>
     </div>
 
     <div class="ph-table-wrap" tabindex="0" role="region" aria-label={t.ledgerCaption}>
@@ -285,7 +276,6 @@ const rows = [
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.cta.download}</a>
         <a class="ph-btn" href={RELEASES_URL}>{t.cta.releases}</a>
       </p>
-      <p class="ph-small">{t.cta.note}</p>
     </div>
     <ul class="ph-cta-cards">
       {

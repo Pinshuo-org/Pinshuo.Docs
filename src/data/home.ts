@@ -21,12 +21,10 @@ export interface DemoCopy {
   partPinyin: string
   partVoice: string
   replay: string
-  note: string
   /** Toggle row under each card: which engines take part. */
   enginesLabel: string
   // Theme picker. Names and the three scheme choices follow the product's settings panel (settings_panel.rs).
   themeTitle: string
-  themeBody: string
   themeSystem: string
   themeNames: Record<string, string>
   themeDarkLight: string
@@ -79,12 +77,9 @@ export interface HomeCopy {
   titleParts: [string, string]
   titleLabel: string
   deck: string
-  lede: string
   primary: { text: string; href: string }
   secondary: { text: string; href: string }
-  facts: string[]
   heroAlt: string
-  imageNote: string
   demo: DemoCopy
   pinyinLanes: PinyinLane[]
   pinyinTotal: number
@@ -96,7 +91,6 @@ export interface HomeCopy {
   rosterPinyin: string
   rosterVoice: string
   rosterPriority: string
-  rosterSource: string
   rosterNew: { title: string; text: string }
   roster: RosterEngine[]
   ledgerCaption: string
@@ -115,7 +109,6 @@ export interface HomeCopy {
     packages: { title: string; text: string }[]
     download: string
     releases: string
-    note: string
   }
   indexTitle: string
   index: { title: string; text: string; href: string }[]
@@ -186,12 +179,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     titleParts: ["拼", "说"],
     titleLabel: "拼说 Pinshuo",
     deck: "多个引擎一起听、一起答,|择优上屏。",
-    lede: "拼音和语音都这样做:同时问好几个引擎,各家独立汇报,Gateway 优选。每个引擎的长处都用得上,哪一家掉线也不耽误输入。",
     primary: { text: "下载与安装", href: "/download/" },
     secondary: { text: "产品概览", href: "/product-overview/" },
-    facts: ["4 个拼音引擎、6 个语音引擎", "Linux:fcitx5、IBus;Windows:拼音", "Apache-2.0"],
     heroAlt: "一个沿拼图缝切成两半的对话气泡,橙色一半是排字方块与拼音笔画,青色一半是声波竖条,正在合拢。",
-    imageNote: "插画由 Codex 生成",
     demo: {
       title: "同时问,一起答,|择优上屏。",
       body: "拼音和语音共用一个输入会话,也共用一条思路:不押注某一个引擎,让它们同时工作、同时汇报,由 Gateway 比较之后选出最好的那一份。",
@@ -203,10 +193,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       partPinyin: "拼音:候选卡片",
       partVoice: "语音:多引擎面板",
       replay: "重放",
-      note: "示意:候选和识别文字是固定的例子,排序按 Gateway 的规则(决策 0009、0018)在页面里现算,不是真实引擎的录像。卡片的尺寸、配色和主题照界面辅助进程(Qt Quick)画;主题的颜色和对比度规则取自它的 theme.rs。",
       enginesLabel: "参与的引擎(点一下开关)",
       themeTitle: "候选卡片主题",
-      themeBody: "和设置面板里一样:五套主题,每套深浅成对,换明暗不换主题。选了具体主题,配色就由主题定。",
       themeSystem: "跟随系统",
       themeNames: { dai: "黛青", indigo: "靛蓝", amber: "琥珀", rouge: "胭脂", moss: "苔绿" },
       themeDarkLight: "深色和浅色成对",
@@ -261,7 +249,6 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterPinyin: "拼音",
     rosterVoice: "语音",
     rosterPriority: "优先级",
-    rosterSource: "来自随仓库的部署配置 deploy/gateway.toml;每个引擎要自己准备安装包或模型。",
     rosterNew: { title: "你的引擎", text: "一个新容器,加配置里的一行" },
     roster: [
       { id: "doubao", name: "豆包", badge: "豆", desc: "豆包输入法(经 Wine 运行)", pinyin: 1, speech: 1 },
@@ -307,7 +294,6 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       ],
       download: "下载与安装指南",
       releases: "去发布页",
-      note: "安装包没有签名,发布页附有 SHA256SUMS 用来核对。",
     },
     indexTitle: "从哪里读起",
     index: [
@@ -330,12 +316,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     titleParts: ["Pin", "shuo"],
     titleLabel: "Pinshuo",
     deck: "Many engines listen and answer at once.| The best answer wins.",
-    lede: "Pinyin and voice work the same way: ask several engines at the same time, let each report on its own, and let the Gateway pick. Every engine's strength is used, and one going down does not stop you typing.",
     primary: { text: "Download and Install", href: "/en-US/download/" },
     secondary: { text: "Product Overview", href: "/en-US/product-overview/" },
-    facts: ["4 pinyin engines, 6 voice engines", "Linux: fcitx5, IBus. Windows: pinyin", "Apache-2.0"],
     heroAlt: "A speech bubble cut along a jigsaw seam into two halves sliding together: the orange half made of type blocks and a pinyin stroke, the teal half of vertical sound-wave bars.",
-    imageNote: "Illustration generated with Codex",
     demo: {
       title: "Ask together, answer together,| pick the best.",
       body: "Pinyin and voice share one input session and one idea: do not bet on a single engine. Let them all work and report at the same time, and let the Gateway compare and choose the best one.",
@@ -347,10 +330,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       partPinyin: "Pinyin: the candidate card",
       partVoice: "Voice: the multi-engine panel",
       replay: "Replay",
-      note: "Illustration: the candidates and transcripts are fixed examples, and the order is computed on this page by the Gateway's rules (decisions 0009 and 0018). It is not a recording of real engines. Sizes, colours and themes follow the UI helper process (Qt Quick); the theme colours and contrast rules come from its theme.rs.",
       enginesLabel: "Engines taking part (click to toggle)",
       themeTitle: "Candidate card theme",
-      themeBody: "As in the settings panel: five themes, each a dark and light pair, so changing the scheme keeps the theme. A chosen theme sets the colours.",
       themeSystem: "Follow system",
       themeNames: { dai: "Slate teal", indigo: "Indigo", amber: "Amber", rouge: "Rouge", moss: "Moss" },
       themeDarkLight: "dark and light pair",
@@ -405,7 +386,6 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterPinyin: "Pinyin",
     rosterVoice: "Voice",
     rosterPriority: "Priority",
-    rosterSource: "From the deployment config shipped in the repository, deploy/gateway.toml. You supply each engine's installer or model yourself.",
     rosterNew: { title: "Your engine", text: "One new container plus one line of config" },
     roster: [
       { id: "doubao", name: "Doubao", badge: "豆", desc: "Doubao IME, run through Wine", pinyin: 1, speech: 1 },
@@ -451,7 +431,6 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       ],
       download: "Download and install guide",
       releases: "Go to the releases page",
-      note: "The packages are not signed. The release carries a SHA256SUMS file to check them against.",
     },
     indexTitle: "Where to start reading",
     index: [
