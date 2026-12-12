@@ -1,0 +1,90 @@
+---
+title: "Install Pinshuo mini"
+description: "How to install Pinshuo mini, the trimmed-down pinyin-only edition: start the Gateway and the Wanxiang backend, then install the fcitx5, IBus or Windows frontend."
+sidebar:
+  order: 3
+---
+
+import { Code } from "@astrojs/starlight/components"
+import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL } from "../../../../site.config.mjs"
+
+Pinshuo mini is the trimmed-down edition of Pinshuo: pinyin only, one backend (Wanxiang), no voice and no UI helper process. It has its own repository and its own packages, and they are **not the same set** as the full edition's: the package names are `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus`, there is no `common`, `pinyin` or `voice` split, and there is no `pinshuo-ui`. For the full edition see [Download and Install](/en-US/download/).
+
+To type you need two parts: the **frontend** (the input method, installed from a package) and the **Gateway plus the Wanxiang backend** (no system package yet; they run as containers). The frontend package alone cannot produce text.
+
+## Read this first
+
+- The trimmed-down edition is a work in progress; nobody has typed with it on a real desktop against real Wanxiang data yet.
+- The fcitx5 frontend needs fcitx5 **5.1.9 or newer**. Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
+- The RPMs are tested on Fedora 45 only and the debs on Debian 13 only. The Arch packages are not published yet.
+- The package files themselves are **not signed**; each release carries a `SHA256SUMS` file. The APT repository metadata is signed.
+
+## 1. Start the Gateway and the backend
+
+You need rootless podman. Get the source, prepare the Wanxiang data (the steps are in `deploy/README.md` in the repository), then start the containers:
+
+<Code lang="bash" code={`git clone ${MINI_REPO_URL}.git
+cd pinshuo-mini
+podman compose -f deploy/compose.yaml up -d`} />
+
+The frontend connects to `$XDG_RUNTIME_DIR/pinshuo-mini/gateway.sock` by default (Linux). To change it, set the environment variable `PINSHUO_MINI_GATEWAY`, or put a `gateway` key in `~/.config/pinshuo-mini/frontend.toml`.
+
+## 2. Install the frontend
+
+### Fedora (COPR)
+
+Fedora 44, 45 and rawhide (x86_64) are supported. Install the one that matches your input method framework:
+
+```bash
+sudo dnf copr enable newbe36524/pinshuo-mini
+sudo dnf install pinshuo-mini-fcitx5      # fcitx5
+sudo dnf install pinshuo-mini-ibus        # IBus
+```
+
+### Debian 13+ and Ubuntu 25.04+ (APT repository)
+
+First add the signed APT source (once):
+
+<Code lang="bash" code={`curl -fsSL ${MINI_APT_URL}/pinshuo-archive-keyring.gpg | sudo tee /usr/share/keyrings/pinshuo-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/pinshuo-archive-keyring.gpg] ${MINI_APT_URL} stable main" | sudo tee /etc/apt/sources.list.d/pinshuo.list
+sudo apt update`} />
+
+Then install (amd64):
+
+```bash
+sudo apt install pinshuo-mini-fcitx5      # fcitx5
+sudo apt install pinshuo-mini-ibus        # IBus
+```
+
+### Arch and Manjaro (AUR)
+
+The AUR packages `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus` are **not published yet**. Once they are, install them with `yay -S pinshuo-mini-fcitx5` or `yay -S pinshuo-mini-ibus`.
+
+### Windows
+
+Download `pinshuo-mini-<version>-windows-x86_64-setup.exe` from the <a href={MINI_RELEASES_URL}>releases page</a> and run it. The installer is not code-signed, so the system may show a warning. The Windows frontend connects to `tcp:127.0.0.1:7001` by default; start the Gateway with `deploy/compose.tcp.yaml` from the repository so that the port is mapped to the local loopback.
+
+### Check what you downloaded
+
+If you download an `.rpm`, a `.deb` or the installer straight from the releases page, check it against the `SHA256SUMS` file of the same release first:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+## 3. Turn the input method on
+
+- **fcitx5**: restart with `fcitx5 -r`, then add "Pinshuo mini" to the input method list in the fcitx5 configuration.
+- **IBus**: run `ibus restart`, then add "拼说mini" in the system input method settings.
+- **Windows**: after installing, switch to Pinshuo mini in the language and input settings.
+
+The IBus and fcitx5 packages can be installed side by side; they do not conflict.
+
+## Uninstall
+
+```bash
+sudo dnf remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Fedora
+sudo apt remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Debian, Ubuntu
+```
+
+Stop and remove the Gateway and backend containers with `podman compose -f deploy/compose.yaml down`.

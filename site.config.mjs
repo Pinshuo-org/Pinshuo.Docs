@@ -8,3 +8,8 @@ export const REPO_URL = "https://github.com/Pinshuo-org/pinshuo"
 export const RELEASES_URL = "https://github.com/Pinshuo-org/pinshuo/releases"
 export const ISSUES_URL = "https://github.com/Pinshuo-org/pinshuo/issues"
 export const DOCS_REPO_URL = "https://github.com/Pinshuo-org/Pinshuo.Docs"
+
+// The trimmed-down edition, pinshuo-mini: its own repository, releases and signed APT repository (see the mini-install page).
+export const MINI_REPO_URL = "https://github.com/Pinshuo-org/pinshuo-mini"
+export const MINI_RELEASES_URL = "https://github.com/Pinshuo-org/pinshuo-mini/releases"
+export const MINI_APT_URL = "https://pinshuo-org.github.io/pinshuo-mini"

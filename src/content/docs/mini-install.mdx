@@ -1,0 +1,90 @@
+---
+title: "拼说mini 安装"
+description: "拼说mini(精简版,只做拼音)的安装方法:先起 Gateway 和万象后端,再按系统和输入法框架装 fcitx5、IBus 或 Windows 前端。"
+sidebar:
+  order: 3
+---
+
+import { Code } from "@astrojs/starlight/components"
+import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL } from "../../../site.config.mjs"
+
+拼说mini 是拼说的精简版:只做拼音,只接万象一个后端,不做语音和界面辅助进程。它有自己的仓库和安装包,和完整版的包**不是同一套**:包名是 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`,没有 `common`、`pinyin`、`voice` 的拆分,也没有 `pinshuo-ui`。完整版的安装见[下载与安装](/download/)。
+
+装好能打字需要两部分:**前端**(输入法,有安装包)和 **Gateway 加万象后端**(目前没有系统包,用容器运行)。只装前端包不能打字。
+
+## 先看这几点
+
+- 精简版还在进行中,没有在真实桌面里用真实万象数据打过字。
+- fcitx5 前端要 fcitx5 **5.1.9 以上**。Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
+- RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测;Arch 的包还没有上线。
+- 安装包文件本身**没有签名**,发布页附有 `SHA256SUMS`;APT 仓库的元数据有签名。
+
+## 1. 起 Gateway 和后端
+
+需要 rootless podman。取得源码,准备万象数据(步骤见仓库里的 `deploy/README.md`),再起容器:
+
+<Code lang="bash" code={`git clone ${MINI_REPO_URL}.git
+cd pinshuo-mini
+podman compose -f deploy/compose.yaml up -d`} />
+
+前端默认连 `$XDG_RUNTIME_DIR/pinshuo-mini/gateway.sock`(Linux)。要换地址,设环境变量 `PINSHUO_MINI_GATEWAY`,或写配置文件 `~/.config/pinshuo-mini/frontend.toml` 里的 `gateway` 键。
+
+## 2. 装前端
+
+### Fedora(COPR)
+
+支持 Fedora 44、45 和 rawhide(x86_64)。按你用的输入法框架装其中一个:
+
+```bash
+sudo dnf copr enable newbe36524/pinshuo-mini
+sudo dnf install pinshuo-mini-fcitx5      # fcitx5
+sudo dnf install pinshuo-mini-ibus        # IBus
+```
+
+### Debian 13+、Ubuntu 25.04+(APT 仓库)
+
+先加签名的 APT 源(只需一次):
+
+<Code lang="bash" code={`curl -fsSL ${MINI_APT_URL}/pinshuo-archive-keyring.gpg | sudo tee /usr/share/keyrings/pinshuo-archive-keyring.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/pinshuo-archive-keyring.gpg] ${MINI_APT_URL} stable main" | sudo tee /etc/apt/sources.list.d/pinshuo.list
+sudo apt update`} />
+
+再装(amd64):
+
+```bash
+sudo apt install pinshuo-mini-fcitx5      # fcitx5
+sudo apt install pinshuo-mini-ibus        # IBus
+```
+
+### Arch、Manjaro(AUR)
+
+`pinshuo-mini-fcitx5` 和 `pinshuo-mini-ibus` 的 AUR 包**暂未上线**。上线后用 `yay -S pinshuo-mini-fcitx5` 或 `yay -S pinshuo-mini-ibus` 安装。
+
+### Windows
+
+从<a href={MINI_RELEASES_URL}>发布页</a>下载 `pinshuo-mini-<版本>-windows-x86_64-setup.exe` 并运行。安装包没有代码签名,系统可能弹出警告。Windows 前端默认连 `tcp:127.0.0.1:7001`,Gateway 要用仓库里的 `deploy/compose.tcp.yaml` 起,才会把端口映射到本机回环。
+
+### 核对下载的文件
+
+从发布页直接下载 `.rpm`、`.deb` 或安装包时,先和同一个发布里的 `SHA256SUMS` 核对:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+## 3. 启用输入法
+
+- **fcitx5**:运行 `fcitx5 -r` 重启,在 fcitx5 配置里把「Pinshuo mini」加进输入法列表。
+- **IBus**:运行 `ibus restart`,在系统的输入法设置里添加「拼说mini」。
+- **Windows**:安装后在语言和输入法设置里切换到拼说mini。
+
+IBus 和 fcitx5 两个包可以同时装,互不冲突。
+
+## 卸载
+
+```bash
+sudo dnf remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Fedora
+sudo apt remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Debian、Ubuntu
+```
+
+Gateway 和后端用 `podman compose -f deploy/compose.yaml down` 停止并删除容器。
