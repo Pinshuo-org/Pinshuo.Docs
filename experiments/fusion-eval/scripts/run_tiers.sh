@@ -23,12 +23,10 @@ tier() {
   echo "== 层 $name:$engines,前 $limit 条"
   "$PY" "$HERE/gen_subsets.py" "$engines" > "$OUT/subsets_$name.txt"
   "$BIN" fuse --corpus "$CORPUS" --raw "$OUT/all_raw.jsonl" --subsets "$OUT/subsets_$name.txt" \
-      --out "$OUT/fused_$name.json" --limit "$limit" \
-      --dump "$OUT/top3_$name.jsonl" --dump-top 3
+      --out "$OUT/fused_$name.json" --limit "$limit"
   "$PY" "$HERE/analyze.py" --fused "$OUT/fused_$name.json" --full x --out "$OUT/tier_$name"
   "$PY" "$HERE/report.py" "$OUT/tier_$name.json" --tier "层 $name" > "$OUT/tier_$name.md"
   rm -f "$OUT/fused_$name.json"      # 中间文件大,可以由原始回答重新生成
-  xz -f -9 "$OUT/top3_$name.jsonl"   # 融合后的前三项,留作以后分析别的问题
 }
 
 F=doubao,rime-frost,rime-ice,qingjian,libime

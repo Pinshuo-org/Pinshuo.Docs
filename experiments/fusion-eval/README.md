@@ -142,8 +142,7 @@ pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/slow.jsonl --backends
 
 # 3. 融合所有子集,再统计、出表
 python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt
-pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N \
-    --dump top3.jsonl --dump-top 3
+pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N
 python scripts/analyze.py --fused fused.json --full x --out results/tier
 python scripts/report.py results/tier.json > results/tier.md
 ```
@@ -167,10 +166,4 @@ python scripts/report.py results/tier.json > results/tier.md
 
 各引擎实际能给出的候选数不同:libime、qingjian、rime-frost、rime-ice、doubao、wanxiang 平均约 27~29 个;搜狗、QQ、讯飞的桥接只暴露首页 5 个;百度 9 个。分析第 2、3 候选时以首页 5 个为准,各引擎都有。
 
-**融合后的前三项 `results/top3_<层>.jsonl.xz`(每个输入每个子集一行)**
-
-```json
-{"id":"chat-00001","subset":"rime-frost,libime,qingjian","top":[{"t":"现在我有一个简单的问题","c":30,"src":["rime-frost","libime","qingjian"]}, ...]}
-```
-
-`t` 是候选文字,`c` 是它消耗的字母数,`src` 是给出这个候选的引擎。只写单引擎子集和每层的全集(要其他子集可以用 `fuse` 重新生成)。
+融合结果是派生的,不落盘:换算法或要看融合后的前三项时,用 `pinyin_eval fuse --dump <文件> --dump-top 3` 从原始回答现算。
