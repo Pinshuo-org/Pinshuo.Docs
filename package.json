@@ -46,7 +46,7 @@
     "@astrojs/mdx": "^8.0.2",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "^0.42.4",
-    "@hagicode/hagilight-core": "0.26.0",
+    "@hagicode/hagilight-core": "0.28.0",
     "@hagicode/hagilight-starlight": "0.26.0",
     "astro": "^7.3.8",
     "github-slugger": "^2.0.0",
