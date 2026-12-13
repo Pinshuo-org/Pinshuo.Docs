@@ -1,27 +1,61 @@
 ---
 title: "拼说mini 安装"
-description: "拼说mini(精简版,只做拼音)的安装方法:先起 Gateway 和万象后端,再按系统和输入法框架装 fcitx5、IBus 或 Windows 前端。"
+description: "拼说mini(精简版,只做拼音)的安装和使用:Linux 一条命令装好,或手动装 fcitx5、IBus、Windows 前端,装好后第一次打字、自启动、排查和卸载。"
 sidebar:
   order: 3
 ---
 
 import { Code } from "@astrojs/starlight/components"
-import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL } from "../../../site.config.mjs"
+import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL } from "../../../site.config.mjs"
 
-拼说mini 是拼说的精简版:只做拼音,只接万象一个后端,不做语音和界面辅助进程。它有自己的仓库和安装包,和完整版的包**不是同一套**:包名是 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`,没有 `common`、`pinyin`、`voice` 的拆分,也没有 `pinshuo-ui`。完整版的安装见[下载与安装](/download/)。
+拼说mini 是拼说的精简版:只做拼音,默认接万象一个后端,不做语音和界面辅助进程。它有自己的仓库和安装包,和完整版的包**不是同一套**:包名是 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`,没有 `common`、`pinyin`、`voice` 的拆分,也没有 `pinshuo-ui`。完整版的安装见[下载与安装](/download/)。它和直接装万象、其他输入法有什么不同,见[对比总览](/compare/)。
 
-装好能打字需要两部分:**前端**(输入法,有安装包)和 **Gateway 加万象后端**(目前没有系统包,用容器运行)。只装前端包不能打字。
+装好能打字需要两部分:**前端**(输入法,有安装包)和 **Gateway 加万象后端**(目前没有系统包,用容器运行)。只装前端包不能打字。Linux 上的一键脚本会把两部分一起装好。
 
 ## 先看这几点
 
-- 精简版还在进行中,没有在真实桌面里用真实万象数据打过字。
+- 精简版还在开发中,请当作试用版。
+- 真实桌面里打过字的只有一套:Fedora 45(KDE Wayland、fcitx5),用内置真实万象数据的镜像和 DNF 装的 `pinshuo-mini-fcitx5`,输入拼音能出候选并上屏。IBus、Debian、Ubuntu、Windows 的前端、Gateway 和后端只在容器或 CI 里测过,没有在带桌面的环境里打过字。
 - fcitx5 前端要 fcitx5 **5.1.9 以上**。Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
-- RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测;Arch 的包还没有上线。
-- 安装包文件本身**没有签名**,发布页附有 `SHA256SUMS`;APT 仓库的元数据有签名。
+- RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测。Ubuntu 26.04 的 PPA 包由 Launchpad 构建,在干净容器里装过。Arch 的包还没有上线。Windows 只构建了 x86_64。
+- `.rpm`、`.deb` 和安装包文件本身**没有签名**,发布页附有 `SHA256SUMS`;APT 仓库的元数据有签名。
 
-## 1. 起 Gateway 和后端
+## Linux:一条命令
 
-需要 rootless podman。取得源码,准备万象数据(步骤见仓库里的 `deploy/README.md`),再起容器:
+需要 rootless podman(Fedora:`sudo dnf install podman`;Debian、Ubuntu:`sudo apt install podman`)。不需要 `podman.socket`,也不需要 `podman compose`。
+
+<Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install`} />
+
+想先看脚本再运行:从<a href={MINI_RELEASES_URL}>发布页</a>下载 `pinshuo-mini.sh` 和 `SHA256SUMS`,用 `sha256sum -c --ignore-missing SHA256SUMS` 核对,再 `bash pinshuo-mini.sh install`。加 `--dry-run` 只打印命令,不改动任何东西。
+
+脚本按顺序做这几件事:
+
+1. 检查 podman。
+2. 拉取 Gateway 和万象后端的镜像并启动,等到拼音可用。万象数据已经在镜像里;第一次启动要部署方案,可能要一两分钟。
+3. 为你的系统装输入法前端(Fedora 走 COPR,Debian、Ubuntu 走 APT 仓库)。这一步用 `sudo`,每条命令执行前都会打印出来。
+4. 把自己装到 `~/.local/bin/pinshuo-mini`。
+
+要点:
+
+- 有 fcitx5 就装 `pinshuo-mini-fcitx5`,否则有 IBus 就装 `pinshuo-mini-ibus`。用 `--frontend fcitx5|ibus|none` 指定;`none` 只装后端。Arch 的包还没上线,在 Arch 上只装后端。
+- 脚本**不会重启**你的输入法。装好后要自己让 fcitx5 或 IBus 重新加载,并把「Pinshuo mini」加进输入法列表,见[装好之后](#装好之后第一次打字)。
+- 常用命令:`pinshuo-mini status`、`doctor`(逐项检查并给出处理办法)、`logs wanxiang -f`、`down`、`update`、`autostart on`(登录后自动启动)、`uninstall`。`install --autostart` 一步打开自启动。
+- 用自己的万象数据(例如带个人 `*.custom.yaml` 补丁):`pinshuo-mini restart --wanxiang-dir <目录> --save`,它会盖住镜像里的数据。
+- 从源码构建镜像:在仓库里运行 `deploy/pinshuo-mini.sh build`,再 `deploy/pinshuo-mini.sh install --local`。
+
+选项和排查的细节见仓库里的 `deploy/README.md`(中文)。
+
+## 手动安装
+
+只想自己控制每一步时用这一节。
+
+### 第一步:起 Gateway 和后端
+
+最省事的是只让脚本装后端:
+
+<Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install --frontend none`} />
+
+也可以用仓库里的 compose 编排,它需要 `podman.socket` 和你自己准备的万象数据(步骤见仓库里的 `deploy/README.md`):
 
 <Code lang="bash" code={`git clone ${MINI_REPO_URL}.git
 cd pinshuo-mini
@@ -29,11 +63,13 @@ podman compose -f deploy/compose.yaml up -d`} />
 
 前端默认连 `$XDG_RUNTIME_DIR/pinshuo-mini/gateway.sock`(Linux)。要换地址,设环境变量 `PINSHUO_MINI_GATEWAY`,或写配置文件 `~/.config/pinshuo-mini/frontend.toml` 里的 `gateway` 键。
 
-## 2. 装前端
+### 第二步:装前端
 
-### Fedora(COPR)
+按你用的输入法框架装其中一个,两个包可以同时装,互不冲突。
 
-支持 Fedora 44、45 和 rawhide(x86_64)。按你用的输入法框架装其中一个:
+#### Fedora(COPR)
+
+支持 Fedora 44、45 和 rawhide(x86_64)。
 
 ```bash
 sudo dnf copr enable newbe36524/pinshuo-mini
@@ -41,9 +77,17 @@ sudo dnf install pinshuo-mini-fcitx5      # fcitx5
 sudo dnf install pinshuo-mini-ibus        # IBus
 ```
 
-### Debian 13+、Ubuntu 25.04+(APT 仓库)
+#### Ubuntu 26.04+(Launchpad PPA)
 
-先加签名的 APT 源(只需一次):
+```bash
+sudo add-apt-repository ppa:newbe36524/pinshuo-mini
+sudo apt install pinshuo-mini-fcitx5      # fcitx5
+sudo apt install pinshuo-mini-ibus        # IBus
+```
+
+#### Debian 13+(APT 仓库)
+
+先加签名的 APT 源(只需一次,Ubuntu 25.04 也可以这样装,但没有测过):
 
 <Code lang="bash" code={`curl -fsSL ${MINI_APT_URL}/pinshuo-archive-keyring.gpg | sudo tee /usr/share/keyrings/pinshuo-archive-keyring.gpg >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/pinshuo-archive-keyring.gpg] ${MINI_APT_URL} stable main" | sudo tee /etc/apt/sources.list.d/pinshuo.list
@@ -56,13 +100,17 @@ sudo apt install pinshuo-mini-fcitx5      # fcitx5
 sudo apt install pinshuo-mini-ibus        # IBus
 ```
 
-### Arch、Manjaro(AUR)
+#### Arch、Manjaro(AUR)
 
-`pinshuo-mini-fcitx5` 和 `pinshuo-mini-ibus` 的 AUR 包**暂未上线**。上线后用 `yay -S pinshuo-mini-fcitx5` 或 `yay -S pinshuo-mini-ibus` 安装。
+`pinshuo-mini-fcitx5` 和 `pinshuo-mini-ibus` 的 AUR 包**暂未上线**。目前在 Arch 上只能装后端(上面的 `--frontend none`)。上线后用 `yay -S pinshuo-mini-fcitx5` 或 `yay -S pinshuo-mini-ibus` 安装。
 
-### Windows
+#### Windows
 
-从<a href={MINI_RELEASES_URL}>发布页</a>下载 `pinshuo-mini-<版本>-windows-x86_64-setup.exe` 并运行。安装包没有代码签名,系统可能弹出警告。Windows 前端默认连 `tcp:127.0.0.1:7001`,Gateway 要用仓库里的 `deploy/compose.tcp.yaml` 起,才会把端口映射到本机回环。
+从<a href={MINI_RELEASES_URL}>发布页</a>下载 `pinshuo-mini-<版本>-windows-x86_64-setup.exe` 并运行。
+
+- 安装包没有代码签名,系统可能弹出警告。
+- 语言列表里必须有 zh-CN,否则输入法不会加载。
+- Windows 前端默认连 `tcp:127.0.0.1:7001`。一键脚本不支持 Windows,Gateway 和万象后端要用仓库里的 `deploy/compose.tcp.yaml` 起,它会把端口只映射到本机回环。Windows 上 podman 的端口转发还没有验证过。详见仓库里的 `deploy/README.md` 和 `frontends/tsf/README.md`。
 
 ### 核对下载的文件
 
@@ -72,19 +120,56 @@ sudo apt install pinshuo-mini-ibus        # IBus
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-## 3. 启用输入法
+## 装好之后:第一次打字
 
-- **fcitx5**:运行 `fcitx5 -r` 重启,在 fcitx5 配置里把「Pinshuo mini」加进输入法列表。
-- **IBus**:运行 `ibus restart`,在系统的输入法设置里添加「拼说mini」。
-- **Windows**:安装后在语言和输入法设置里切换到拼说mini。
+一键脚本和手动安装都从这里继续。先确认后端在运行,再启用输入法。
 
-IBus 和 fcitx5 两个包可以同时装,互不冲突。
+1. **确认后端就绪。** 运行 `pinshuo-mini doctor`。手动安装的话运行 `podman ps`,看 `pinshuo-mini-gateway` 和 `pinshuo-mini-wanxiang` 两个容器都在运行。看到「拼音可用」再继续。前端装了而后端没起时,能切到输入法,但不会出候选。
+2. **让输入法加载新前端。**
+   - fcitx5:新装或升级后,fcitx5 要重新加载插件。最稳的是注销再登录。KDE Wayland 上不要手动 `kill` fcitx5,否则整个桌面会丢失输入。其他桌面可以用 `fcitx5 -r`。
+   - IBus:运行 `ibus restart`。
+3. **把拼说mini 加进输入法列表**(只需一次)。
+   - fcitx5:在 `fcitx5-configtool` 里把「Pinshuo mini」(中文界面显示为「拼说mini」)从右栏移到左栏。右栏没有它,说明上一步还没生效。
+   - IBus:在系统的输入法设置里添加「拼说mini」。
+   - Windows:在「设置 → 时间和语言 → 语言和区域 → 中文 → 键盘」里添加,并确认 Gateway 地址连得通。
+4. **打字。** 在任意文本框里切到拼说mini,输入 `nihao`,候选里应该有「你好」。再试 `zhongwen`。翻页、选词、上屏和其他拼音输入法一样。
+
+**登录后自动启动。** Gateway 的 socket 在 `/run` 下,重启或重新登录后会消失,容器也不会自己回来。运行一次 `pinshuo-mini autostart on`(或安装时加 `--autostart`),之后每次登录都会自动起后端。
+
+## 换后端
+
+mini 一次只接一个拼音后端,默认是万象。仓库里还提供了雾凇、白霜(同一个后端镜像换一份数据)以及青简、libime 两个原型后端。雾凇和白霜用一键脚本的 `--wanxiang-dir` 加 `--schema` 就能换;青简和 libime 的镜像已经发布到 GHCR,但一键脚本不会起它们,要用 compose 换。步骤和许可证说明见仓库里的 `deploy/README.md` 的「换后端」一节。
+
+## 遇到问题
+
+- **选了拼说mini 但没有候选。** 运行 `pinshuo-mini doctor`,它会逐项检查并给出处理办法。最常见的原因是重启后后端没起来、自启动没开,运行 `pinshuo-mini up` 即可。
+- **输入法列表里没有「Pinshuo mini」。** 前端包没装上,或者 fcitx5、IBus 还没重新加载。用 `rpm -q pinshuo-mini-fcitx5`(Debian 系用 `dpkg -l pinshuo-mini-fcitx5`)确认包已安装,再注销重新登录。
+- **后端起来不久就退出,`podman ps -a` 显示 OOMKilled。** 内存上限太低。后端默认 2 GB(稳态约 0.8 GB,第一次部署的峰值约 1 GB)。如果你把 `PINSHUO_WANXIANG_MEMORY` 调小了,改回来。
+- **拉镜像失败。** 确认能访问 `ghcr.io`。镜像是公开的,不需要登录。
+- **第一次启动很慢。** 正在部署万象方案,要十几秒到一两分钟。`install` 和 `up` 会等到拼音可用,之后的启动很快。
+- **和完整版拼说一起装。** 两者的 socket、容器、卷和输入法条目各自独立,可以共存,在输入法列表里分别选择。
+
+其他问题或想反馈,请到<a href={MINI_ISSUES_URL}>拼说mini 的 Issues</a>提出。
+
+## 更新
+
+- 容器(Gateway 和后端):`pinshuo-mini update`。
+- 前端:用系统的包管理器更新(`dnf upgrade`、`apt upgrade`),脚本会提示命令。更新前端后,同样要让 fcitx5 或 IBus 重新加载。
 
 ## 卸载
+
+一键脚本装的:
+
+```bash
+pinshuo-mini uninstall            # 停容器、去掉自启动、删脚本和配置;用户词库保留
+pinshuo-mini uninstall --purge    # 还会删用户词库的卷和镜像
+```
+
+前端包要自己卸(脚本会打印命令):
 
 ```bash
 sudo dnf remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Fedora
 sudo apt remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Debian、Ubuntu
 ```
 
-Gateway 和后端用 `podman compose -f deploy/compose.yaml down` 停止并删除容器。
+手动用 compose 起的,用 `podman compose -f deploy/compose.yaml down` 停止并删除容器。
