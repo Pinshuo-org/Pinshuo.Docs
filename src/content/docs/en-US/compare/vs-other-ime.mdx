@@ -1,0 +1,51 @@
+---
+title: "Versus Other Input Methods"
+description: "Pinshuo mini compared with the pinyin that ships with a distribution (fcitx5 pinyin, ibus-libpinyin) and with commercial input methods: open source, swappable engine, network features and scope."
+sidebar:
+  order: 3
+---
+
+This page puts Pinshuo mini next to two other kinds of input method. The descriptions of third-party products come from public material, checked on 2026-12-12. They can go stale as versions change, so the projects' own documentation wins.
+
+## What it is compared with
+
+1. **The pinyin a distribution ships.** On Linux, fcitx5's pinyin is in `fcitx5-chinese-addons` and is built on libime; IBus users often use `ibus-libpinyin`. They are the easiest to install, because the distribution carries them.
+2. **Commercial input methods.** Made by companies. They are usually closed source, and the dictionary, network behavior and update schedule are up to the vendor.
+
+## The table
+
+| Aspect | Pinshuo mini | Distribution pinyin | Commercial input methods |
+| --- | --- | --- | --- |
+| Source | Open source; code Apache-2.0, Wanxiang data CC BY 4.0 | Open source | Usually closed |
+| Can the engine be swapped | Yes: same frontend, another backend container | No; a different engine means a different input method | No |
+| Dictionary | Wanxiang (Rime Ice, Rime Frost and others are swappable) | Its own; `fcitx5-chinese-addons` can import Sogou cell dictionaries | The vendor's |
+| Network features | None in Pinshuo mini's scope: no cloud dictionary, no account sync | Cloud pinyin is an optional fcitx5 module, switched at build time | Up to the vendor |
+| Install | Frontend package plus rootless podman | One package manager command | The vendor's installer |
+| Resources | Backend container about 0.8 GB steady (2 GB cap by default) | Inside the input method process; not measured here | Not measured here |
+| Maturity | Trial version, typed with on one desktop | Mature | Mature |
+| Voice | Not in mini; the full Pinshuo has it | No | Depends on the product |
+| Platforms | Linux, Windows | Follows the distribution | Varies |
+
+## Against the distribution's pinyin
+
+The distribution's pinyin is the baseline of "install it and type". Its dictionary and algorithm belong to that project, and so does the experience.
+
+Pinshuo mini differs in two ways. **First, the dictionary source.** By default it is Wanxiang, with auxiliary codes and a grammar model, and it needs rootless podman first. **Second, the engine can be swapped.** libime is the engine fcitx5's pinyin uses, and Pinshuo mini has it as a prototype backend that runs behind the same Gateway. So you can compare libime and Wanxiang inside Pinshuo mini without changing input method. That backend is still a prototype with no latency or quality data.
+
+If all you need is "something that types", the distribution's pinyin is the better fit.
+
+## Against commercial input methods
+
+A commercial input method's strength is a complete product: dictionary updates, cloud features, skins, multi-device sync. Pinshuo mini's scope has **none** of these. Its strength is **transparency and control**:
+
+- The code is open and the protocol is public, so you can see which engine and which data a backend uses.
+- The engine runs in a container on your own machine and does not depend on a vendor's service.
+- The full Pinshuo's logs and error messages record only status and error codes, never recognized text or pinyin content. Pinshuo mini's documents do not make that promise separately; go by the statement in its repository.
+
+When it is a poor fit: you need a mature cloud dictionary, cross-device sync or full compatibility with mainstream office software, and you do not want to be a trial user.
+
+## Where only Pinshuo mini stands
+
+Of the three kinds, only Pinshuo mini separates the frontend from the engine. That makes it the starting point of the full Pinshuo, which puts pinyin and voice in one session with swappable engines behind both: see [Product Overview](/en-US/product-overview/). Pinshuo mini is the shortest stretch of that path, getting pinyin working first.
+
+Next see [Swapping the engine](/en-US/compare/engine-swap/), or go back to the [overview](/en-US/compare/).

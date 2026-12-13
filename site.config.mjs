@@ -13,3 +13,6 @@ export const DOCS_REPO_URL = "https://github.com/Pinshuo-org/Pinshuo.Docs"
 export const MINI_REPO_URL = "https://github.com/Pinshuo-org/pinshuo-mini"
 export const MINI_RELEASES_URL = "https://github.com/Pinshuo-org/pinshuo-mini/releases"
 export const MINI_APT_URL = "https://pinshuo-org.github.io/pinshuo-mini"
+
+// Upstream data the trimmed-down edition ships (Rime schema Wanxiang Pinyin); the comparison pages link to it.
+export const WANXIANG_REPO_URL = "https://github.com/amzxyz/rime_wanxiang"

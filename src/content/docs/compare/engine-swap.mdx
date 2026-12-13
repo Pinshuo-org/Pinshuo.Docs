@@ -1,0 +1,63 @@
+---
+title: "换引擎:一个前端,多个拼音后端"
+description: "拼说mini 的前端不绑定引擎:万象、雾凇、白霜、青简、libime 都能放在同一个 Gateway 后面。怎么换、各自的状态和许可证。"
+sidebar:
+  order: 4
+---
+
+直接装万象时,换一个词库方案是在 Rime 里换;换成别的引擎,就是换一个输入法。拼说mini 把前端和引擎分开:前端只认 Gateway 的协议,后端是哪个引擎,前端不知道也不关心。换后端等于**换一份 Gateway 配置,再换一个后端容器**。
+
+## 可选的后端
+
+mini 一次只接一个拼音后端。
+
+| 后端 | 状态 | 数据在哪 | 许可 |
+| --- | --- | --- | --- |
+| 万象(默认) | 完成 | 镜像里自带 | 数据 CC BY 4.0 |
+| 雾凇 | 万象后端镜像换一份数据 | 用户自己取,运行时挂载,不进镜像 | 数据 GPL-3.0 |
+| 白霜 | 同上 | 同上 | 数据 GPL-3.0 |
+| 青简 | **原型** | 镜像里只有样例词库;真词库只读挂进去 | 引擎 GPL-3.0-or-later,镜像按它分发 |
+| libime | **原型** | 镜像里装 Fedora 的 `libime-data` | 引擎 LGPL-2.1-or-later,动态链接 |
+
+雾凇和白霜与万象一样是 Rime 方案,所以只换数据目录和方案标识就行。青简和 libime 是另外的引擎,各有独立的后端镜像。
+
+## 怎么换
+
+### 雾凇或白霜(一键脚本就能用)
+
+先按仓库里的说明取数据(`backends/wanxiang/scripts/prepare-rime-data.sh ice` 或 `frost`),再重启后端并指向它:
+
+```bash
+pinshuo-mini restart --wanxiang-dir ~/.local/share/pinshuo-mini/rime-ice --schema rime_ice --save
+```
+
+白霜把 `rime-ice`、`rime_ice` 换成 `rime-frost`、`rime_frost`。`--save` 把这次的选择记进配置,下次 `up` 和自启动沿用。注意:
+
+- 数据目录是**只读**挂载,用一份刚克隆、librime 没往里写过的拷贝。
+- 用户词库在卷里,各后端的词库分开存放,换后端**不会带走**原来的词库。
+- `status` 里的引擎标识仍显示 `wanxiang`,因为用的是同一个后端镜像。
+- 这条路径用 compose 的 `wanxiang` 服务加同样的数据目录和方案标识验证过,**没有直接跑脚本验证**。
+
+### 青简或 libime(要用 compose)
+
+一键脚本只认万象。青简和 libime 要用仓库里的 compose 编排,按 profile 启用,并换对应的 Gateway 配置:
+
+```bash
+podman compose -f deploy/compose.yaml down
+PINSHUO_GATEWAY_CONFIG=$PWD/deploy/gateway.libime.example.toml \
+  podman compose -f deploy/compose.yaml --profile libime up -d --build gateway libime
+```
+
+换回万象:`down` 之后 `podman compose -f deploy/compose.yaml up -d`。
+
+## 换了之后要知道的
+
+- **青简和 libime 都是原型。** 青简只用样例词库测过,候选很少;libime 没有延迟和质量数据。两者都只验证了"能起、能打出一个词、能翻页、能重置"。
+- **许可证不要混。** 雾凇和白霜的数据是 GPL-3.0,只放在你本机,不进镜像;青简的镜像按 GPL-3.0-or-later 分发,所以**不要把雾凇词库放进青简后端的镜像**。
+- **真桌面里的打字没有验证过。** 这几个后端都只在容器里经命令行客户端走过输入、选词、翻页、重置。
+
+## 这和"直接装万象"有什么不同
+
+直接装万象时,你能在 Rime 里换方案,但引擎始终是 `librime`。拼说mini 换的是引擎本身,而且前端不变、会话不变。这是它**独有**的能力;如果你不需要比较或替换引擎,这一点对你没有价值。
+
+回到[对比总览](/compare/),或看[怎么选](/compare/choose/)。

@@ -1,0 +1,42 @@
+---
+title: "Comparison Overview"
+description: "How Pinshuo mini differs from installing Wanxiang directly, the pinyin that ships with a distribution, and commercial input methods: the candidates come from the same source, the difference is where the engine lives, whether it can be swapped, and what it costs."
+sidebar:
+  order: 1
+---
+
+import { WANXIANG_REPO_URL } from "../../../../../site.config.mjs"
+
+This group of pages answers one question: **there is already Wanxiang, the pinyin your system ships with, and commercial input methods, so why install Pinshuo mini?** The conclusion comes first, then the evidence.
+
+## The conclusion
+
+- **Candidate quality does not get better.** By default Pinshuo mini uses the schema and dictionaries of <a href={WANXIANG_REPO_URL}>Wanxiang Pinyin</a>, driven by `librime`. Installing Wanxiang directly uses the same data and the same engine. The same pinyin should give the same candidates on both sides.
+- **The structure is what differs.** With a direct Wanxiang install the engine runs inside the input method process. Pinshuo mini puts the engine in a container and the frontend reaches it only through the Gateway. That buys you "the engine can be swapped" and "a backend problem does not hang the frontend". It costs you rootless podman, more memory and one more hop.
+- **It is still a trial version.** It has been typed with on one real desktop (Fedora 45, KDE Wayland, fcitx5). Everything else was tested only in containers or in CI. For maturity it cannot match a direct Wanxiang install.
+
+If all you want is a good Wanxiang pinyin, **installing Wanxiang directly is simpler**. Pinshuo mini is worth it for other reasons: see [How to choose](/en-US/compare/choose/).
+
+## The whole picture in one table
+
+| Aspect | Pinshuo mini | Wanxiang installed directly | Other input methods |
+| --- | --- | --- | --- |
+| Source of candidates and dictionaries | Wanxiang data plus `librime` (default); can be swapped for Rime Ice, Rime Frost, Qingjian or libime | Wanxiang data plus `librime` | The distribution's pinyin uses libime or libpinyin with its own dictionary; commercial input methods use their own |
+| Where the engine runs | In a container; the frontend reaches it through the Gateway | Inside the input method process | Inside the input method process, or up to the vendor |
+| Swapping the engine | Change the Gateway config and the backend container; the frontend stays | Switch schema inside Rime; the engine stays the same | Replace the whole input method |
+| Install | Frontend package plus rootless podman, with a one-command script | The framework's Rime package plus the schema files | A distribution package, or the vendor's installer |
+| Platforms | Linux (fcitx5, IBus), Windows (TSF) | Whatever the Rime frontends cover | Varies |
+| Maturity | Trial version | Long-maintained community project | Mature |
+| License | Code Apache-2.0, Wanxiang data CC BY 4.0 | Wanxiang data CC BY 4.0 | Varies; commercial input methods are usually closed source |
+| Voice | Not in mini; the full Pinshuo has it | No | Depends on the product |
+
+In this table, the "Wanxiang installed directly" and "Other input methods" columns come from the upstream projects' public material, checked on 2026-12-12. Products change, so the upstream wins. The Pinshuo mini column comes from its own repository documents.
+
+## The detailed pages
+
+1. [Pinshuo mini vs installing Wanxiang directly](/en-US/compare/vs-native-wanxiang/): same data, so why add a Gateway, and what it gains and costs.
+2. [Pinshuo mini vs other input methods](/en-US/compare/vs-other-ime/): where the distribution's pinyin and commercial input methods differ.
+3. [Swapping the engine: one frontend, several pinyin backends](/en-US/compare/engine-swap/): what only Pinshuo mini can do, how to do it, and what to watch for.
+4. [How to choose](/en-US/compare/choose/): who it is for, who it is not for, and the costs to know before you decide.
+
+For installation see [Install Pinshuo mini](/en-US/mini-install/).

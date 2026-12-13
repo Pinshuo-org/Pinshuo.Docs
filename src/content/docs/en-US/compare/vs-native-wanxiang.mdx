@@ -1,0 +1,53 @@
+---
+title: "Versus Installing Wanxiang Directly"
+description: "Pinshuo mini compared with installing Wanxiang in fcitx5, IBus or Weasel: the same data and engine, with the engine in a container behind a Gateway, and what that gains and costs."
+sidebar:
+  order: 2
+---
+
+import { WANXIANG_REPO_URL, MINI_REPO_URL } from "../../../../../site.config.mjs"
+
+"Installing Wanxiang directly" means the usual way: install Rime in your input method framework (`fcitx5-rime` or `ibus-rime` on Linux, Weasel on Windows, Squirrel on macOS), then put the schema and dictionaries of <a href={WANXIANG_REPO_URL}>Wanxiang Pinyin</a> in Rime's user directory. Rime's engine `librime` is loaded by the input method process, and keys are handled in-process.
+
+Pinshuo mini uses the same engine and the same Wanxiang data (the version and checksums are in `backends/wanxiang/Containerfile` in the <a href={MINI_REPO_URL}>repository</a>). The difference is only **where** the engine lives and **how** it is reached.
+
+## What is the same
+
+- **Candidates and dictionaries.** The Wanxiang schema, dictionaries, `lua/` scripts and grammar model go into the backend image as they are (only the images in the schema package are removed). The same pinyin should give the same candidates. Pinshuo mini does not make candidates more accurate.
+- **The engine.** Both use `librime`. The Wanxiang backend of Pinshuo mini calls librime through hand-written Rust FFI.
+- **License.** The Wanxiang data is CC BY 4.0, and the image carries the attribution file.
+
+## What is different
+
+| | Pinshuo mini | Wanxiang installed directly |
+| --- | --- | --- |
+| Where the engine runs | A backend container, reached over a Unix socket (loopback TCP on Windows) through the Gateway | Inside the input method process |
+| Frontend | A thin adapter per framework sharing one core; it only handles keys and commit | Rime's own frontends (`fcitx5-rime`, `ibus-rime`, Weasel, Squirrel) |
+| Candidate window | The framework's own window (on Windows a GDI window the DLL draws) | Each Rime frontend's own window, with configurable style |
+| Session and paging | Owned by the Gateway: composition state, 5 per page, highlight, paging keys | Owned by Rime |
+| When something fails | The Gateway has health checks, timeout fallback and reconnection; the frontend does not hang when the backend is down | The engine is in-process, so there is no such layer |
+| Upgrading | Change the image version (`pinshuo-mini update`); the user dictionary stays in a volume | Update the schema files and redeploy |
+| Personal patches | Mount your own data directory with `--wanxiang-dir` | Edit `*.custom.yaml` in the user directory |
+| Platforms | Linux, Windows | Whatever the Rime frontends cover |
+
+### What you gain
+
+1. **The engine can be swapped, the frontend stays.** The frontend only knows the Gateway protocol. Whether the backend is Rime Ice, Rime Frost, Qingjian or libime makes no difference to it. See [Swapping the engine](/en-US/compare/engine-swap/).
+2. **A backend problem does not take the frontend down.** The Gateway health-checks the backend, falls back on timeout, and reconnects with a delay that starts at 200 ms and doubles up to 5 s. When no candidates are available the frontend does not block the keys.
+3. **The engine is isolated from your desktop.** The Wanxiang data, the Lua scripts and the user dictionary live in the container and a volume, not in your input method configuration directory. `pinshuo-mini uninstall --purge` removes them together.
+4. **One path, three frameworks.** The IBus, fcitx5 and Windows TSF frontends share one core and one protocol, so changing framework does not change the backend.
+5. **A road to the full edition.** The protocol is a subset of the full Pinshuo's, with the same field numbers and names. Adding voice or multi-engine pinyin later does not require a new frontend.
+
+### What it costs
+
+1. **You need rootless podman.** A direct Wanxiang install needs no containers. The one-command script pulls the images and starts the containers for you, but podman has to be there first.
+2. **Memory.** The backend container is capped at 2 GB by default. With the real Wanxiang data it uses about 0.8 GB in steady state and about 1 GB at the peak of the first deployment; a 512 MB cap gets it OOM-killed. In a direct install this memory is inside the input method process. This site has not measured the two against each other.
+3. **A slow first start.** The first start deploys the Wanxiang schema (compiles the dictionaries), which takes from a dozen seconds to a minute or two. Later starts are quick.
+4. **One more hop.** Each key goes over gRPC to the Gateway, then to the backend. This site has **not** measured that hop. The backend's real-data smoke test only checks that one key takes under 500 ms; that is an upper bound, not a performance figure.
+5. **The containers must be up after login.** The socket directory is under `/run`, which disappears on reboot, and the containers do not come back by themselves. Run `pinshuo-mini autostart on` once, or install with `--autostart`.
+6. **Platforms and maturity.** There is no macOS frontend. The Windows frontend needs the TCP variant of the Gateway, and whether podman on Windows can forward the port to the loopback address is not verified. Overall it has been typed with on one Fedora 45 desktop.
+7. **Your own `*.custom.yaml` patches have not been verified with the real Wanxiang data.** See the [install page](/en-US/mini-install/) and `deploy/README.md` in the repository for where they go.
+
+## In one sentence
+
+With the same Wanxiang, installing it directly is simpler and more mature. Pinshuo mini adds isolation and replaceability, at the price of a heavier deployment. Whether you want that layer depends on whether you want to swap engines or head toward the full edition: see [How to choose](/en-US/compare/choose/).

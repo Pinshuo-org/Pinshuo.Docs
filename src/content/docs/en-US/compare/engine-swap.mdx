@@ -1,0 +1,63 @@
+---
+title: "Swapping the Engine: One Frontend, Several Pinyin Backends"
+description: "The Pinshuo mini frontend is not tied to an engine: Wanxiang, Rime Ice, Rime Frost, Qingjian and libime can all sit behind the same Gateway. How to swap, the state of each, and their licenses."
+sidebar:
+  order: 4
+---
+
+With a direct Wanxiang install, changing the dictionary scheme happens inside Rime, and changing to another engine means changing input method. Pinshuo mini separates the frontend from the engine: the frontend only knows the Gateway protocol, and does not care which engine the backend is. Swapping a backend means **changing the Gateway config and the backend container**.
+
+## The backends
+
+Pinshuo mini connects one pinyin backend at a time.
+
+| Backend | State | Where the data is | License |
+| --- | --- | --- | --- |
+| Wanxiang (default) | Done | Bundled in the image | Data CC BY 4.0 |
+| Rime Ice | The Wanxiang backend image with other data | You fetch it and mount it at run time; not in the image | Data GPL-3.0 |
+| Rime Frost | Same | Same | Data GPL-3.0 |
+| Qingjian | **Prototype** | Only a sample dictionary in the image; mount a real one read-only | Engine GPL-3.0-or-later; the image is distributed under it |
+| libime | **Prototype** | The image installs Fedora's `libime-data` | Engine LGPL-2.1-or-later, dynamically linked |
+
+Rime Ice and Rime Frost are Rime schemas like Wanxiang, so only the data directory and the schema id change. Qingjian and libime are different engines, each with its own backend image.
+
+## How to swap
+
+### Rime Ice or Rime Frost (the one-command script is enough)
+
+First fetch the data as the repository describes (`backends/wanxiang/scripts/prepare-rime-data.sh ice` or `frost`), then restart the backend pointing at it:
+
+```bash
+pinshuo-mini restart --wanxiang-dir ~/.local/share/pinshuo-mini/rime-ice --schema rime_ice --save
+```
+
+For Rime Frost use `rime-frost` and `rime_frost`. `--save` records the choice in the config so that `up` and autostart keep it. Note:
+
+- The data directory is mounted **read-only**. Use a fresh clone that librime has not written into.
+- The user dictionary lives in a volume, and each backend keeps its own, so swapping **does not carry** the old dictionary over.
+- `status` still shows the engine id `wanxiang`, because the same backend image is used.
+- This path was verified with the compose `wanxiang` service and the same data directory and schema id. **The script itself was not run directly.**
+
+### Qingjian or libime (use compose)
+
+The one-command script only knows Wanxiang. Qingjian and libime need the repository's compose file, enabled by profile, with the matching Gateway config:
+
+```bash
+podman compose -f deploy/compose.yaml down
+PINSHUO_GATEWAY_CONFIG=$PWD/deploy/gateway.libime.example.toml \
+  podman compose -f deploy/compose.yaml --profile libime up -d --build gateway libime
+```
+
+To go back to Wanxiang: after `down`, run `podman compose -f deploy/compose.yaml up -d`.
+
+## What to know after swapping
+
+- **Qingjian and libime are prototypes.** Qingjian was tested only with a sample dictionary, so it offers few candidates. libime has no latency or quality data. For both, only "starts, types a word, pages, resets" was verified.
+- **Do not mix licenses.** The Rime Ice and Rime Frost data is GPL-3.0 and stays on your machine, outside the images. The Qingjian image is distributed under GPL-3.0-or-later, so **do not put the Rime Ice dictionary into the Qingjian backend image**.
+- **Typing on a real desktop has not been verified.** These backends were only exercised in containers through the command-line client: typing, picking, paging, reset.
+
+## How this differs from installing Wanxiang directly
+
+With a direct install you can switch schemas inside Rime, but the engine is always `librime`. Pinshuo mini swaps the engine itself, while the frontend and the session stay as they are. This is what **only** it can do. If you have no need to compare or replace engines, it is worth nothing to you.
+
+Back to the [overview](/en-US/compare/), or see [How to choose](/en-US/compare/choose/).

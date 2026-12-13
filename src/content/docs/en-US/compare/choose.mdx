@@ -1,0 +1,42 @@
+---
+title: "How to Choose"
+description: "Whether to install Pinshuo mini, install Wanxiang directly, or use the pinyin your distribution ships: who it is for, who it is not for, and the costs to know before you decide."
+sidebar:
+  order: 5
+---
+
+None is better in general, only better for a given use. Below are recommendations by situation, then what you must accept before installing Pinshuo mini.
+
+## By situation
+
+| Your situation | Recommendation |
+| --- | --- |
+| You only want a good Wanxiang pinyin | **Install Wanxiang directly.** Simpler, more mature, and there are frontends for macOS and phones |
+| You want to install and type, no tinkering | **The distribution's pinyin.** One command |
+| You need a mature cloud dictionary and cross-device sync | **A commercial input method.** Pinshuo mini's scope has neither |
+| You want to compare Wanxiang, Rime Ice, Rime Frost, libime and Qingjian under one frontend | **Pinshuo mini.** Only it can do this |
+| You want the engine isolated from the desktop, with the frontend not hanging when the backend fails | **Pinshuo mini.** The Gateway has health checks, timeout fallback and reconnection |
+| You want voice input and several engines picked together later | **Get to know the structure with Pinshuo mini, then move to the full edition.** The protocol is consistent: see [Product Overview](/en-US/product-overview/) |
+| You want to read the source and join an input method taking shape | **Pinshuo mini.** The code is Apache-2.0; report issues in the project repository |
+
+## What to accept before installing Pinshuo mini
+
+1. **It is a trial version.** It has been typed with on one real desktop (Fedora 45, KDE Wayland, fcitx5). IBus, Debian, Ubuntu and Windows were tested only in containers or CI.
+2. **You need rootless podman,** and you accept a backend container of about 0.8 GB in steady state.
+3. **fcitx5 must be 5.1.9 or newer.** Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
+4. **The package files are not signed.** The release has `SHA256SUMS`; the APT repository metadata is signed.
+5. **The backend must be started after login.** Run `pinshuo-mini autostart on` once.
+6. **There is no macOS frontend.** The Windows frontend needs the TCP variant of the Gateway, and port forwarding from podman on Windows is not verified.
+7. **There are no latency or memory comparison figures measured on this site.** The comparison pages state only what has a source, and write "not measured" where there is none.
+
+## A decision path
+
+1. Do you need to swap or compare engines? **Yes**: continue. **No**: install Wanxiang directly or use your system's pinyin.
+2. Is your system Linux (fcitx5 5.1.9 or newer, or IBus) or Windows? **Yes**: continue. **No** (for example macOS): Pinshuo mini cannot be used yet.
+3. Are you willing to install rootless podman and accept a trial version? **Yes**: see [Install Pinshuo mini](/en-US/mini-install/). **No**: take the recommendation for step 1's "No".
+
+## If you find a mistake
+
+The facts on these pages come from Pinshuo mini's repository documents and public upstream material. If something is out of date or wrong, report it on the project repository's issue page and include the upstream statement you saw.
+
+Back to the [overview](/en-US/compare/).
