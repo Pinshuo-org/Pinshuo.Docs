@@ -1,6 +1,6 @@
 ---
 title: "FAQ"
-description: "What Pinshuo is, how far it works today, which platforms it supports, and where the data goes."
+description: "What Pinshuo is, why it is containerised, how Pinshuo mini differs from the full version, how far it works today, which platforms it supports, and where the data goes."
 sidebar:
   order: 1
 ---
@@ -34,6 +34,49 @@ Pinyin: Wanxiang (built on Rime, open source). Voice: Qwen3-ASR, Fun-ASR, SenseV
 ## Does an unavailable engine affect typing?
 
 The Gateway marks the affected capability unavailable, reconnects in the background, and the capability becomes available again once the engine is back. None of these failures makes the Gateway exit or hang.
+
+## Why containerise an input method? What does it give me?
+
+First, the scope: the Gateway and the backend engines run as containers. The frontend (fcitx5, IBus, and TSF on Windows) has to plug into the system's input method framework, so it stays native and is installed on your machine.
+
+The benefits:
+
+- **Swap an engine without touching the frontend.** Each engine is one container and talks to the Gateway only through the engine protocol. Adding a backend means adding a container and registering it in the Gateway configuration.
+- **A broken engine does not stall typing.** The Gateway health-checks backends, falls back on timeouts and reconnects (starting at 200 ms, doubling each time, capped at 5 s). None of these failures makes the Gateway exit or hang.
+- **Placement is free.** A backend can be on this machine, on the LAN or remote; for another machine, write `tcp:host:port` in the configuration.
+- **Licences stay apart.** Every engine is its own image. For example the Qingjian backend image is distributed under GPL-3.0-or-later, while the Rime Ice and Rime Frost data stays on your machine and never goes into an image.
+- **The engine is separated from your desktop (Pinshuo mini).** The Wanxiang data, scripts and user dictionary live in the container and its volume instead of being scattered through your input method configuration, and `pinshuo-mini uninstall --purge` removes them together.
+
+The costs are real too: you need rootless podman (Pinshuo mini can also use docker); the backend containers and the Gateway use extra memory; the first deployment of the Wanxiang schema compiles its dictionary and peaks higher in memory; and after a reboot the containers have to be started again. The numbers are in the next answer and in [Measurements](/en-US/compare/measurements/). If all you want is a good Wanxiang pinyin, [installing Wanxiang directly is simpler](/en-US/compare/vs-native-wanxiang/).
+
+## Does containerising slow typing down?
+
+On the author's one machine, the engine part of each key (engine only, without the input method framework or the candidate window) takes about 3.4 to 4.5 ms longer through the Gateway than calling `librime` directly in-process, and both are single-digit milliseconds. Steady-state memory: about 151 MB for the Pinshuo mini backend container and about 4 MB for the Gateway. When the Wanxiang schema is deployed for the first time, calling `librime` directly peaked at about 0.8 GB, so a container's memory limit has to leave room for the deployment peak (the default is 2 GB).
+
+These numbers were **measured once, on one machine**, to show the order of magnitude, not as a benchmark. The input method framework, Windows and the other backends were not measured, and nothing here shows that people cannot feel the difference. Method and limits are in [Measurements](/en-US/compare/measurements/).
+
+## How does Pinshuo mini differ from the full Pinshuo?
+
+Pinshuo mini is the trimmed-down version, with its own repository and its own packages. It first gets the shortest path, frontend ↔ Gateway ↔ engine, working: its protocol is a subset of the full one with the same field numbers and names, and its code was copied from the full version and trimmed, without referring back to it.
+
+| | Pinshuo mini | Full Pinshuo |
+| --- | --- | --- |
+| Input | Pinyin only | Pinyin and voice share one session |
+| Engines | One pinyin backend at a time: Wanxiang (default), Rime Ice, Rime Frost; Qingjian and libime are prototypes | Pinyin and voice can each use several engines at once, with the best picked; ships Wanxiang and voice adapters for Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech |
+| Candidate window | The input method framework's own window (drawn by the DLL on Windows) | A UI helper process draws candidate cards, the voice panel, the choice card, the floating toolbar and the settings panel; it falls back to the system window when unavailable |
+| Platforms | Linux (fcitx5, IBus), Windows (TSF) | Linux (fcitx5, IBus), Windows (TSF, pinyin only in its first version); macOS is planned |
+| Install | One script; packages `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus` | RPM or DEB (on Windows unzip and register with a script), with the Gateway and backends as containers |
+| Status | Trial version: typed on one real desktop only (Fedora 45, KDE Wayland, fcitx5) | End to end on Linux; multi-engine pinyin fusion was verified only with fake backends and unit tests |
+
+Their sockets, containers, volumes and input method entries are independent, so they can coexist and be chosen separately in the input method list. For installation see [Pinshuo mini install](/en-US/mini-install/) and [Download and Install](/en-US/download/).
+
+## Should I install Pinshuo mini or the full Pinshuo?
+
+- **You want voice input, or several engines working at once:** the full Pinshuo (voice is on Linux only for now).
+- **You only want pinyin, and want to see what "frontend and engine apart" looks like, or compare Wanxiang, Rime Ice and Rime Frost:** Pinshuo mini.
+- **You just want one good Wanxiang pinyin:** install Wanxiang directly, which is simpler and more mature.
+
+The full comparison and its costs are in [How to choose](/en-US/compare/choose/).
 
 ## Is the text I type recorded?
 
