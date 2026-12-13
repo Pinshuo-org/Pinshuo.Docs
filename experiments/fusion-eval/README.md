@@ -5,7 +5,7 @@
 
 - 方案(本文):要回答什么问题、怎么测、怎么算、哪里会错。
 - 结果和结论:[`results/REPORT.md`](results/REPORT.md)(每次重跑更新,并记录版本和日期)。
-- 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)。
+- 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)(`raw_20261213.jsonl.xz`,解压后即各引擎一行一条;分层结果见 [`results/`](results/),先读 `results/REPORT.md`)。
 - 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集和融合程序在产品仓库
   `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(它直接引入生产的 `pinyin_merge.rs`,所以测的就是线上那份排序代码)。
 
@@ -88,10 +88,11 @@
 
 | 层 | 引擎 | 输入 |
 | --- | --- | --- |
-| F(快) | doubao、rime-frost、rime-ice、qingjian、libime | 尽量跑满 5000×7 |
-| S(商业) | F 层 + sogou、qqpinyin | 前 N_S 条(各场景各 N_S/7) |
-| W(万象) | S 层 + wanxiang | 前 N_W 条 |
-| B(其余) | W 层 + xunfei、baidu、wetype | 前 N_B 条。百度后端起初每个键都超时(1.2 秒、空候选),46 条空记录已作废;重启后重采 |
+| F(快) | doubao、rime-frost、rime-ice、qingjian、libime | 前 14000 条(各场景 2000) |
+| C(商业) | F 层 + sogou、xunfei、qqpinyin、baidu | 前 3500 条(各场景 500) |
+| W(万象) | C 层 + wanxiang | 前 700 条(各场景 100),小样本只作参考 |
+
+微信输入法(wetype)在持续输入下会丢字母、桥接崩溃,不参与分析,只报可靠性(见 `results/REPORT.md` 第 6 节)。百度后端起初每个键都超时(空候选),重启容器后重采。
 
 每层的 N 和结果见 `results/REPORT.md`。层与层之间的样本是嵌套的(都是交错语料的前缀),可以直接比较。
 
@@ -145,6 +146,9 @@ python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subse
 pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N
 python scripts/analyze.py --fused fused.json --full x --out results/tier
 python scripts/report.py results/tier.json > results/tier.md
+
+# 4. 锚点(优先级)研究:把优先级换成按首选命中率降序,在留出集上评估
+python scripts/anchor_study.py --fused fused.json > results/anchor_study.md
 ```
 
 采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步(原始回答不变)。
