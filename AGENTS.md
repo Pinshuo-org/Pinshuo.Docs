@@ -61,12 +61,11 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 
 - Worker `pinshuo-docs` 已创建,自定义域名 `pinshuo.hagicode.com` 已绑定(代理的 `AAAA 100::` 记录由绑定自动创建)。Worker 最初是用 `cf deploy` 从 `dist/` 的临时副本创建的,`cf` 配置里有 `domains: ["pinshuo.hagicode.com"]`。
 - Workers Builds 已连到本仓库:Cloudflare 的 GitHub App 已安装到组织 `Pinshuo-org`,构建令牌与 `modsift-docs`、`superducky-docs` 相同。
-- **Workers Builds 目前还不能部署**(2026-12-13 排查,下列都用 `cf builds ...` 核对过):
-  - 触发器创建时(2026-12-06)配置成监听 `main`、部署命令 `npx wrangler preview`,23 次构建全部失败(`wrangler preview` 要求配置里有 `previews` 块)。文档此前写的"监听 `gh-pages`、`npx wrangler deploy`、第一次构建成功"与实际不符。
-  - 2026-12-13 已把触发器改成监听 `gh-pages`、部署命令 `npx wrangler deploy`(`cf builds workers edit`)。重跑后新报错:`The name in your wrangler.jsonc file (pinshuo-docs) must match the name of your Worker`。
-  - 原因:触发器绑定的脚本标签(`external_script_id`)与 Worker `pinshuo-docs` 的 id 不是同一个,账号下也没有这个标签的 Worker。需要用 Worker 的真实 id 重建构建配置(`cf builds workers create`,先 `--dry-run`),再删除旧配置。
-  - `cf builds create` 在 `cf` 1.1.0 里请求路径有误(404),手动触发构建改用 `gh workflow run docs-deploy-gh-pages.yml`,它会重发 `gh-pages` 并触发构建。
-- 修好之后,推送 `main` 会经 `docs-deploy-gh-pages.yml` 更新 `gh-pages`,再由 Workers Builds 自动部署。验收:最近一次构建 `cf builds list --worker <script-tag>` 为 `success`,workers.dev 地址和 `pinshuo.hagicode.com` 返回 200。
+- Workers Builds 的真实配置在 Worker `pinshuo-docs` 自己的 id 上:监听 `gh-pages`,部署命令 `npx wrangler deploy`,构建命令为空,预览已开启。它一直正常,构建全部成功。
+- 2026-12-06 起 `main` 的提交上出现过失败的检查 `Workers Builds: pinshuo-docs`,来源是另一条多余的构建配置:它的脚本标签与任何 Worker 都对不上,监听 `main`,部署命令是 `npx wrangler preview`(要求配置里有 `previews` 块,所以必然失败),共约 25 次构建全部失败。改成 `gh-pages` 后会报 `name in your wrangler.jsonc must match the name of your Worker`,并且会被还原。2026-12-13 已用 `cf builds workers delete` 删除这条多余配置(Worker 本身未动)。之后 `gh-pages` 上只有一个构建,最近的构建都是 `success`,`pinshuo.hagicode.com` 返回 200。
+- 推送 `main` 会经 `docs-deploy-gh-pages.yml` 更新 `gh-pages`,再由 Workers Builds 自动部署。`main` 提交上旧的失败检查不会消失,新提交上不应再出现。
+- 核对方法:`cf builds workers get <Worker id>` 看分支和部署命令,`cf builds list --worker <Worker id>` 看构建结果。Worker id 用 `cf workers list` 查;不要把脚本标签当成 id 写进配置。
+- `cf builds create` 在 `cf` 1.1.0 里请求路径有误(404);手动触发构建用 `gh workflow run docs-deploy-gh-pages.yml`,它会重发 `gh-pages` 并触发构建。
 
 Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run` 再执行;账号 id、邮箱和令牌不要写进仓库。
 
