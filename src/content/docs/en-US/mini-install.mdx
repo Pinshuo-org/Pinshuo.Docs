@@ -6,11 +6,14 @@ sidebar:
 ---
 
 import { Code } from "@astrojs/starlight/components"
+import MiniFigure from "../../../components/MiniFigure.astro"
 import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL } from "../../../../site.config.mjs"
 
 Pinshuo mini is the trimmed-down edition of Pinshuo: pinyin only, one backend by default (Wanxiang), no voice and no UI helper process. It has its own repository and its own packages, and they are **not the same set** as the full edition's: the package names are `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus`, there is no `common`, `pinyin` or `voice` split, and there is no `pinshuo-ui`. For the full edition see [Download and Install](/en-US/download/). For how it differs from installing Wanxiang directly or other input methods, see the [comparison overview](/en-US/compare/).
 
 To type you need two parts: the **frontend** (the input method, installed from a package) and the **Gateway plus the Wanxiang backend** (no system package yet; they run as containers). The frontend alone cannot type. On Linux the one-command script installs both parts.
+
+<MiniFigure name="mini-cover" lang="en" alt="Pinshuo mini in cross-section: one keystroke goes from the app through the frontend and the Gateway to the Wanxiang backend" />
 
 ## Read this first
 
@@ -41,6 +44,8 @@ Notes:
 - The script does **not restart** your input method. After installing, reload fcitx5 or IBus yourself and add "Pinshuo mini" to the input method list. See [After installing](#after-installing-your-first-keystrokes).
 - Common commands: `pinshuo-mini status`, `doctor` (checks each item and suggests fixes), `logs wanxiang -f`, `down`, `update`, `autostart on` (start at login) and `uninstall`. `install --autostart` turns on autostart in one step.
 - To use your own Wanxiang data, for example with personal `*.custom.yaml` patches, run `pinshuo-mini restart --wanxiang-dir <dir> --save`. It overrides the data in the image.
+<MiniFigure name="mini-install-flow" lang="en" alt="The four steps of the one-command install, and what you still do yourself" />
+
 - To build the images from source, run `deploy/pinshuo-mini.sh build` in the repository, then `deploy/pinshuo-mini.sh install --local`.
 
 For options and troubleshooting, see `deploy/README.md` in the repository (in Chinese).
@@ -147,6 +152,35 @@ Pinshuo mini connects to one pinyin backend at a time, Wanxiang by default. The 
 - **The backend exits soon after starting, and `podman ps -a` shows OOMKilled.** The memory limit is too low. The backend defaults to 2 GB (about 0.8 GB in steady state, about 1 GB at the peak of the first deployment). If you lowered `PINSHUO_WANXIANG_MEMORY`, set it back.
 - **Pulling the images fails.** Make sure `ghcr.io` is reachable. The images are public and need no login.
 - **The first start is slow.** The Wanxiang schema is being deployed, which takes from ten-odd seconds to a minute or two. `install` and `up` wait until pinyin is available. Later starts are quick.
+## How it works
+
+Five layers from top to bottom: the app, the input method framework, the Pinshuo mini frontend, the Gateway and the Wanxiang backend. The frontend is installed in your system; the Gateway and the Wanxiang backend run as containers in the background, and you rarely need to touch them.
+
+<MiniFigure name="mini-overview" lang="en" alt="The five layers of Pinshuo mini: app, input method framework, frontend, Gateway, Wanxiang backend" />
+
+How the parts fit together:
+
+<MiniFigure name="mini-architecture" lang="en" alt="Pinshuo mini architecture: how the frontend, the Gateway and the backend fit together" />
+
+One keystroke path (type `ni`, then pick a word, page, or cancel):
+
+<MiniFigure name="mini-typing" lang="en" alt="One complete input: type ni, then pick a word, page, or cancel" />
+
+<details>
+<summary>More diagrams: startup, focus leave, backend failure, frontend states</summary>
+
+<MiniFigure name="mini-startup" lang="en" alt="Startup: capability discovery and health check" />
+
+<MiniFigure name="mini-reset" lang="en" alt="Focus leave and app reset" />
+
+<MiniFigure name="mini-fallback" lang="en" alt="Backend failure: degrade and recover" />
+
+<MiniFigure name="mini-states" lang="en" alt="Frontend states: idle and composing" />
+
+</details>
+
+The text notes and the Mermaid sources are in `docs/architecture.md` in the repository.
+
 - **Installing alongside the full Pinshuo.** The two use separate sockets, containers, volumes and input method entries, so they can coexist. Choose each one in the input method list.
 
 For anything else, or to give feedback, open an issue in <a href={MINI_ISSUES_URL}>the Pinshuo mini issues</a>.

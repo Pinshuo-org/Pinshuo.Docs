@@ -6,11 +6,14 @@ sidebar:
 ---
 
 import { Code } from "@astrojs/starlight/components"
+import MiniFigure from "../../components/MiniFigure.astro"
 import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL } from "../../../site.config.mjs"
 
 拼说mini 是拼说的精简版:只做拼音,默认接万象一个后端,不做语音和界面辅助进程。它有自己的仓库和安装包,和完整版的包**不是同一套**:包名是 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`,没有 `common`、`pinyin`、`voice` 的拆分,也没有 `pinshuo-ui`。完整版的安装见[下载与安装](/download/)。它和直接装万象、其他输入法有什么不同,见[对比总览](/compare/)。
 
 装好能打字需要两部分:**前端**(输入法,有安装包)和 **Gateway 加万象后端**(目前没有系统包,用容器运行)。只装前端包不能打字。Linux 上的一键脚本会把两部分一起装好。
+
+<MiniFigure name="mini-cover" lang="zh" alt="拼说mini 剖面图:一次打字从应用经过前端和 Gateway,到万象后端" />
 
 ## 先看这几点
 
@@ -41,6 +44,8 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 - 脚本**不会重启**你的输入法。装好后要自己让 fcitx5 或 IBus 重新加载,并把「Pinshuo mini」加进输入法列表,见[装好之后](#装好之后第一次打字)。
 - 常用命令:`pinshuo-mini status`、`doctor`(逐项检查并给出处理办法)、`logs wanxiang -f`、`down`、`update`、`autostart on`(登录后自动启动)、`uninstall`。`install --autostart` 一步打开自启动。
 - 用自己的万象数据(例如带个人 `*.custom.yaml` 补丁):`pinshuo-mini restart --wanxiang-dir <目录> --save`,它会盖住镜像里的数据。
+<MiniFigure name="mini-install-flow" lang="zh" alt="一键安装脚本依次做的四件事,以及之后要你自己做的事" />
+
 - 从源码构建镜像:在仓库里运行 `deploy/pinshuo-mini.sh build`,再 `deploy/pinshuo-mini.sh install --local`。
 
 选项和排查的细节见仓库里的 `deploy/README.md`(中文)。
@@ -147,6 +152,35 @@ mini 一次只接一个拼音后端,默认是万象。仓库里还提供了雾�
 - **后端起来不久就退出,`podman ps -a` 显示 OOMKilled。** 内存上限太低。后端默认 2 GB(稳态约 0.8 GB,第一次部署的峰值约 1 GB)。如果你把 `PINSHUO_WANXIANG_MEMORY` 调小了,改回来。
 - **拉镜像失败。** 确认能访问 `ghcr.io`。镜像是公开的,不需要登录。
 - **第一次启动很慢。** 正在部署万象方案,要十几秒到一两分钟。`install` 和 `up` 会等到拼音可用,之后的启动很快。
+## 它是怎么工作的
+
+从上往下是五层:应用、输入法框架、拼说mini 前端、Gateway 和万象后端。前端装在你的系统里;Gateway 和万象后端在后台以容器运行,平时不用管。
+
+<MiniFigure name="mini-overview" lang="zh" alt="拼说mini 的五层:应用、输入法框架、前端、Gateway、万象后端" />
+
+组件之间的关系:
+
+<MiniFigure name="mini-architecture" lang="zh" alt="拼说mini 架构图:前端、Gateway 和后端的组件关系" />
+
+一次打字(输入 `ni`,再选词、翻页或取消):
+
+<MiniFigure name="mini-typing" lang="zh" alt="一次完整输入:输入 ni 后选词上屏、翻页、取消" />
+
+<details>
+<summary>更多图:启动、焦点离开、后端失败、前端状态</summary>
+
+<MiniFigure name="mini-startup" lang="zh" alt="启动:能力发现与健康检查" />
+
+<MiniFigure name="mini-reset" lang="zh" alt="焦点离开与应用重置" />
+
+<MiniFigure name="mini-fallback" lang="zh" alt="后端失败:降级与恢复" />
+
+<MiniFigure name="mini-states" lang="zh" alt="前端状态:空闲与组合中" />
+
+</details>
+
+图的文字说明和 Mermaid 源在仓库的 `docs/architecture.md`。
+
 - **和完整版拼说一起装。** 两者的 socket、容器、卷和输入法条目各自独立,可以共存,在输入法列表里分别选择。
 
 其他问题或想反馈,请到<a href={MINI_ISSUES_URL}>拼说mini 的 Issues</a>提出。

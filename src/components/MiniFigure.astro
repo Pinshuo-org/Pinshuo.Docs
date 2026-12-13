@@ -1,0 +1,51 @@
+---
+// A Pinshuo mini diagram, always served as AVIF (Astro turns plain Markdown images into WebP).
+// The diagrams live in src/assets/mini/<name>.<zh|en>.avif and are copies of pinshuo-mini/docs/images/.
+import { Image, getImage } from "astro:assets"
+
+interface Props {
+  name: string
+  lang: "zh" | "en"
+  alt: string
+}
+
+const { name, lang, alt } = Astro.props
+const images = import.meta.glob<{ default: ImageMetadata }>("../assets/mini/*.avif", { eager: true })
+const entry = images[`../assets/mini/${name}.${lang}.avif`]
+if (!entry) throw new Error(`MiniFigure: no image ../assets/mini/${name}.${lang}.avif`)
+const full = await getImage({ src: entry.default, format: "avif", quality: 72 })
+const hint = lang === "zh" ? "点击看大图" : "Click to enlarge"
+---
+
+<figure class="mini-figure">
+  <a href={full.src} target="_blank" rel="noopener" title={hint}>
+  <Image
+    src={entry.default}
+    alt={alt}
+    format="avif"
+    quality={72}
+    widths={[720, 1080, 1440, 2160]}
+    sizes="(min-width: 50em) 46rem, 100vw"
+    loading="lazy"
+  />
+  </a>
+  <figcaption>{hint}</figcaption>
+</figure>
+
+<style>
+  .mini-figure {
+    margin: 1.5rem 0;
+  }
+  .mini-figure figcaption {
+    margin-top: 0.25rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    text-align: right;
+  }
+  .mini-figure :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-gray-5);
+  }
+</style>
