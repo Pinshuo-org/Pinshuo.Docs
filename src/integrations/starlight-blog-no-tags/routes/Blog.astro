@@ -23,6 +23,7 @@ const pageProps = getPageProps(getBlogTitle(config, locale));
 ---
 
 <Page {...pageProps}>
+  <div class="blog-index-marker" hidden></div>
   <Posts {entries} {locale} />
   <footer class="not-content">
     <PrevNextLinks {config} next={nextLink} prev={prevLink} />
@@ -30,11 +31,13 @@ const pageProps = getPageProps(getBlogTitle(config, locale));
 </Page>
 
 <style>
-  :global(.content-panel:first-of-type) {
+  /* Scoped to the blog index through the marker above. Astro can bundle this stylesheet into a chunk that every page loads,
+     and an unscoped rule here hides the title panel (h1) of every docs page. */
+  :global(main:has(.blog-index-marker) .content-panel:first-of-type) {
     display: none;
   }
 
-  :global(.content-panel:nth-of-type(2)) {
+  :global(main:has(.blog-index-marker) .content-panel:nth-of-type(2)) {
     border-top: none;
   }
 </style>
