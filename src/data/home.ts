@@ -14,6 +14,35 @@ export interface RosterEngine {
   speech?: number
 }
 
+/** The "mini versus the full version" band. Nodes marked `onlyFull` are drawn as dashed ghosts while "mini" is picked. */
+export interface MiniDiffCopy {
+  title: string
+  lead: string
+  pickLabel: string
+  mini: { name: string; hint: string }
+  full: { name: string; hint: string }
+  /** Label on an optional node: "absent" while mini is picked, "added" while the full version is. */
+  absent: string
+  added: string
+  flowLabel: string
+  nodes: {
+    app: { title: string; text: string }
+    frontend: { title: string; text: string }
+    helper: { title: string; text: string }
+    gateway: { title: string; text: string }
+    wanxiang: { title: string; text: string }
+    pinyinMore: { title: string; text: string }
+    voice: { title: string; text: string }
+  }
+  summaryMini: string
+  summaryFull: string
+  tableCaption: string
+  tableHead: [string, string, string]
+  rows: [string, string, string][]
+  shared: string
+  links: { text: string; href: string }[]
+}
+
 export interface DemoCopy {
   title: string
   body: string
@@ -110,6 +139,7 @@ export interface HomeCopy {
     download: string
     releases: string
   }
+  miniDiff: MiniDiffCopy
   indexTitle: string
   index: { title: string; text: string; href: string }[]
   sourceText: string
@@ -292,6 +322,45 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       download: "下载与安装指南",
       releases: "去发布页",
     },
+    miniDiff: {
+      title: "拼说mini 和完整版,差在哪",
+      lead: "拼说mini 是拼说的精简版:只做拼音,默认只接万象一个后端。它和完整版走同一套协议(它的协议是完整版的子集),所以以后要加语音或多引擎优选,不用换前端。",
+      pickLabel: "选一个版本,看这条打字路径上有什么",
+      mini: { name: "拼说mini", hint: "只做拼音" },
+      full: { name: "完整版", hint: "拼音加语音" },
+      absent: "mini 没有",
+      added: "完整版多出的",
+      flowLabel: "一次打字经过的部件",
+      nodes: {
+        app: { title: "应用", text: "你打字的地方" },
+        frontend: { title: "前端", text: "fcitx5、IBus 或 Windows TSF,在你的机器上运行" },
+        helper: { title: "界面辅助进程", text: "画候选卡、语音面板和选择卡(原型)" },
+        gateway: { title: "Gateway", text: "前端只连它:路由、健康检查、超时降级" },
+        wanxiang: { title: "万象拼音", text: "拼音后端,librime 加万象方案,放在容器里" },
+        pinyinMore: { title: "更多拼音引擎", text: "同时给候选,由 Gateway 融合成一份(只用假后端验证过)" },
+        voice: { title: "语音引擎", text: "Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 同时识别" },
+      },
+      summaryMini: "拼说mini 是最短的一条路径:前端经 Gateway 连万象,只出拼音候选,用输入法框架自带的候选窗。",
+      summaryFull: "完整版在同一条路径上多了三块:界面辅助进程、更多拼音引擎和语音引擎。拼音和语音共用一个输入会话。",
+      tableCaption: "逐项对照",
+      tableHead: ["", "拼说mini", "完整版"],
+      rows: [
+        ["做什么", "只做拼音", "拼音和语音共用一个会话"],
+        ["拼音引擎", "默认只接万象一个后端,也可以换成雾凇、白霜、青简或 libime", "多个后端同时给候选,融合成一份(只用假后端验证过)"],
+        ["语音", "没有", "多个引擎同时识别,一致就合并,不一致就出选择卡"],
+        ["候选窗", "输入法框架自带的候选窗,没有界面辅助进程", "界面辅助进程画候选卡、语音面板和选择卡(原型)"],
+        ["平台", "Linux(fcitx5 5.1.9 以上、IBus)和 Windows(TSF)", "Linux(fcitx5、IBus);Windows 前端目前只有拼音"],
+        ["安装包", "pinshuo-mini-fcitx5、pinshuo-mini-ibus,Linux 上有一键脚本", "按 common、pinyin、voice 拆分,另有 pinshuo-ui"],
+        ["成熟度", "试用版:只在一台 Fedora 45(KDE Wayland、fcitx5)桌面上打过字", "v0.1.0 已发布,端到端在 Linux 上;多引擎融合只用假后端验证过"],
+      ],
+      shared: "两者都是 Apache-2.0,都用万象的方案和词库。拼说mini 不会让拼音候选更准,它只是更短、更容易试。",
+      links: [
+        { text: "装拼说mini", href: "/mini-install/" },
+        { text: "怎么选", href: "/compare/choose/" },
+        { text: "对比总览", href: "/compare/" },
+        { text: "完整版下载", href: "/download/" },
+      ],
+    },
     indexTitle: "从哪里读起",
     index: [
       { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及各后端怎么准备。", href: "/download/" },
@@ -424,6 +493,45 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       ],
       download: "Download and install guide",
       releases: "Go to the releases page",
+    },
+    miniDiff: {
+      title: "Pinshuo mini and the full version: what differs",
+      lead: "Pinshuo mini is the slimmed-down version: pinyin only, with Wanxiang as its default and only backend. It speaks the same protocol (its protocol is a subset of the full version's), so adding voice or multi-engine fusion later does not mean changing the frontend.",
+      pickLabel: "Pick a version to see what is on the typing path",
+      mini: { name: "Pinshuo mini", hint: "Pinyin only" },
+      full: { name: "Full version", hint: "Pinyin and voice" },
+      absent: "not in mini",
+      added: "added in the full version",
+      flowLabel: "The parts one keystroke passes through",
+      nodes: {
+        app: { title: "App", text: "Where you type" },
+        frontend: { title: "Frontend", text: "fcitx5, IBus or Windows TSF, running on your machine" },
+        helper: { title: "UI helper", text: "Draws candidate cards, the voice panel and the selection card (prototype)" },
+        gateway: { title: "Gateway", text: "The only thing the frontend talks to: routing, health checks, timeout fallback" },
+        wanxiang: { title: "Wanxiang pinyin", text: "A pinyin backend: librime plus the Wanxiang schema, in a container" },
+        pinyinMore: { title: "More pinyin engines", text: "Offer candidates at the same time; the Gateway fuses them into one (tested only with fake backends)" },
+        voice: { title: "Voice engines", text: "Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech recognise at once" },
+      },
+      summaryMini: "Pinshuo mini is the shortest path: the frontend reaches Wanxiang through the Gateway, offers pinyin candidates only, and uses the input framework's own candidate window.",
+      summaryFull: "The full version adds three parts on the same path: the UI helper, more pinyin engines and voice engines. Pinyin and voice share one input session.",
+      tableCaption: "Side by side",
+      tableHead: ["", "Pinshuo mini", "Full version"],
+      rows: [
+        ["What it does", "Pinyin only", "Pinyin and voice in one session"],
+        ["Pinyin engines", "Wanxiang as the one default backend; it can be swapped for Rime Ice, Rime Frost, Qingjian or libime", "Several backends offer candidates at once, fused into one (tested only with fake backends)"],
+        ["Voice", "None", "Several engines recognise at once; merged when they agree, a selection card when they do not"],
+        ["Candidate window", "The input framework's own window; no UI helper", "The UI helper draws candidate cards, the voice panel and the selection card (prototype)"],
+        ["Platforms", "Linux (fcitx5 5.1.9 or later, IBus) and Windows (TSF)", "Linux (fcitx5, IBus); the Windows frontend has pinyin only for now"],
+        ["Packages", "pinshuo-mini-fcitx5 and pinshuo-mini-ibus; a one-command script on Linux", "Split into common, pinyin and voice, plus pinshuo-ui"],
+        ["Maturity", "A trial version: typed on one real desktop only, Fedora 45 (KDE Wayland, fcitx5)", "v0.1.0 is out; end to end on Linux; multi-engine fusion tested only with fake backends"],
+      ],
+      shared: "Both are Apache-2.0 and both use Wanxiang's schema and dictionary. Pinshuo mini does not make pinyin candidates more accurate; it is shorter and easier to try.",
+      links: [
+        { text: "Install Pinshuo mini", href: "/en-US/mini-install/" },
+        { text: "Which to choose", href: "/en-US/compare/choose/" },
+        { text: "Comparison overview", href: "/en-US/compare/" },
+        { text: "Download the full version", href: "/en-US/download/" },
+      ],
     },
     indexTitle: "Where to start reading",
     index: [

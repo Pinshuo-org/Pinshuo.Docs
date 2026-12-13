@@ -6,7 +6,9 @@ import { REPO_URL, RELEASES_URL } from "../../../site.config.mjs"
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
 import ribbonImage from "../../assets/home/ribbon.webp"
+import MiniDiff from "./MiniDiff.astro"
 import "../../styles/home.css"
+import "../../styles/mini-diff.css"
 
 interface Props {
   locale: HomeLocale
@@ -267,6 +269,8 @@ const rows = [
       </div>
     </div>
   </section>
+
+  <MiniDiff copy={t.miniDiff} />
 
   <section class="ph-band ph-cta" aria-labelledby="ph-cta-title">
     <div class="ph-cta-head">
