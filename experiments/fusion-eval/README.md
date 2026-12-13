@@ -28,7 +28,7 @@
 - **对照组(单引擎)**:每个后端单独,取它自己返回的第 1 项。
 - **实验组(融合)**:同一批后端的回答,经生产代码 `pinyin_merge::merge`(含 `normalize_consumed`、`letters_before`、前 3 页截断)融合,取第 1 项。
   引擎顺序就是优先级,第一个是锚定引擎,与 Gateway 自动登记的顺序一致:
-  `doubao、wanxiang、rime-frost、rime-ice、qingjian、libime、sogou、qqpinyin、baidu`(讯飞、微信输入法本机当时不可用,没有参与)。
+  `doubao、wanxiang、rime-frost、rime-ice、qingjian、libime、sogou、xunfei、qqpinyin、baidu、wetype`(11 路;讯飞、百度、微信输入法的容器在采集当天一度不可用,2026-12-13 重启后恢复)。
 - 融合不含决策 0022 的上下文重排(评测里没有上下文),也不含 0018 的读深(第 1 页已经决定首选)。
 
 ## 3. 语料
@@ -91,7 +91,7 @@
 | F(快) | doubao、rime-frost、rime-ice、qingjian、libime | 尽量跑满 5000×7 |
 | S(商业) | F 层 + sogou、qqpinyin | 前 N_S 条(各场景各 N_S/7) |
 | W(万象) | S 层 + wanxiang | 前 N_W 条 |
-| B(百度) | W 层 + baidu | 前 N_B 条 |
+| B(其余) | W 层 + xunfei、baidu、wetype | 前 N_B 条。百度后端起初每个键都超时(1.2 秒、空候选),46 条空记录已作废;重启后重采 |
 
 每层的 N 和结果见 `results/REPORT.md`。层与层之间的样本是嵌套的(都是交错语料的前缀),可以直接比较。
 
@@ -142,9 +142,35 @@ pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/slow.jsonl --backends
 
 # 3. 融合所有子集,再统计、出表
 python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt
-pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N
+pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N \
+    --dump top3.jsonl --dump-top 3
 python scripts/analyze.py --fused fused.json --full x --out results/tier
 python scripts/report.py results/tier.json > results/tier.md
 ```
 
 采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步(原始回答不变)。
+
+## 10. 落盘的数据:不只是首选
+
+为了以后分析别的问题(第二、三候选的质量、常见错因、候选多样性等),采集和融合两步都保留了首选之外的候选。
+
+**原始回答 `raw/*.jsonl`(每个引擎每个输入一行)**
+
+| 字段 | 含义 |
+| --- | --- |
+| `e`、`id` | 引擎名、语料条目 id |
+| `ok`、`err` | 是否成功;失败时的原因 |
+| `preedit`、`page_size` | 引擎显示的拼音串、每页候选数 |
+| `texts[]` | 该引擎给出的前 30 个候选(按引擎自己的顺序),首页就是前 5 个 |
+| `consumed[]` | 与 `texts` 对应的消耗字母数(只有部分引擎提供,没有时按整句处理) |
+| `ms` | 打完这个输入花的毫秒数 |
+
+各引擎实际能给出的候选数不同:libime、qingjian、rime-frost、rime-ice、doubao、wanxiang 平均约 27~29 个;搜狗、QQ、讯飞的桥接只暴露首页 5 个;百度 9 个。分析第 2、3 候选时以首页 5 个为准,各引擎都有。
+
+**融合后的前三项 `results/top3_<层>.jsonl.xz`(每个输入每个子集一行)**
+
+```json
+{"id":"chat-00001","subset":"rime-frost,libime,qingjian","top":[{"t":"现在我有一个简单的问题","c":30,"src":["rime-frost","libime","qingjian"]}, ...]}
+```
+
+`t` 是候选文字,`c` 是它消耗的字母数,`src` 是给出这个候选的引擎。只写单引擎子集和每层的全集(要其他子集可以用 `fuse` 重新生成)。
