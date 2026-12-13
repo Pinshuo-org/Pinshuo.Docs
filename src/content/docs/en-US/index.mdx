@@ -2,6 +2,12 @@
 title: "Pinshuo"
 description: "One input session for pinyin and voice. Swap the engines behind it."
 template: splash
+# Starlight writes og:type "article" on every page; the homepage is a website.
+head:
+  - tag: meta
+    attrs:
+      property: og:type
+      content: website
 ---
 
 import Home from "../../../components/home/Home.astro"

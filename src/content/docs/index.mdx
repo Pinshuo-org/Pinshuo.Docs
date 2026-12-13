@@ -2,6 +2,12 @@
 title: "拼说 Pinshuo"
 description: "拼音和语音共用一个会话、后端可替换的输入法。"
 template: splash
+# Starlight writes og:type "article" on every page; the homepage is a website.
+head:
+  - tag: meta
+    attrs:
+      property: og:type
+      content: website
 ---
 
 import Home from "../../components/home/Home.astro"
