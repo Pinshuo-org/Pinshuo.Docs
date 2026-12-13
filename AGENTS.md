@@ -34,8 +34,8 @@
 | --- | --- | --- |
 | `astro` | `package.json` | 站点框架 |
 | `@astrojs/starlight` | `package.json` | 文档主题 |
-| `@hagicode/hagilight-starlight`(固定 0.26.0) | `package.json` | Starlight 插件,在 `astro.config.mjs` 里用默认值全部启用:页头、页脚、`Head`(SEO、统计)、主题选择器、宽屏/窄屏切换(`PageTitle`)、`MarkdownContent`(AI 声明、文章末尾推广卡)、404、RSS、站点元数据。本站不覆盖这些 Starlight 组件;需要扩展时在 Hagilight 里加扩展位(slot),不要在本仓库另写覆盖 |
-| `@hagicode/hagilight-core`(固定 0.26.0) | `package.json` | `hagilight-starlight` 的依赖,统计和同意弹窗由它提供;两个包的 agent skills 都在 `pnpm-workspace.yaml` 里设为不安装 |
+| `@hagicode/hagilight-starlight` | `package.json` | Starlight 插件,在 `astro.config.mjs` 里用默认值全部启用:页头、页脚、`Head`(SEO、统计)、主题选择器、宽屏/窄屏切换(`PageTitle`)、`MarkdownContent`(AI 声明、文章末尾推广卡)、404、RSS、站点元数据、文章图片灯箱。404 用上游默认(独立的倒计时跳转页,跳到 HagiCode 首页,不加载统计),不配置 `notFoundPage`;文章图片不要包在链接里(灯箱不处理链接内的图片)。本站不覆盖这些 Starlight 组件;需要扩展时在 Hagilight 里加扩展位(slot),不要在本仓库另写覆盖 |
+| `@hagicode/hagilight-core` | `package.json` | `hagilight-starlight` 的依赖,统计和同意弹窗由它提供;两个包的 agent skills 都在 `pnpm-workspace.yaml` 里设为不安装 |
 | `@astrojs/mdx`、`@astrojs/sitemap`、`@astrojs/markdown-remark` | `package.json` | MDX、站点地图、Markdown 处理 |
 | `starlight-blog` | `package.json` | 博客,经本地集成 `starlight-blog-no-tags` 去掉标签路由 |
 | `rehype-external-links`、`github-slugger`、`js-yaml`、`unist-util-visit` | `package.json` | 外链、锚点、YAML、AST 遍历 |
@@ -83,7 +83,7 @@ Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run
 - 只写产品仓库里已有依据的事实;尚未做的写成"计划"或"不在本期"。
 - 日志和示例不得出现识别文字或用户输入内容。
 - 同级文档站的产品名不得出现在本仓库的文件里(`verify:residue` 检查,`AGENTS.md`、`LICENSE`、`NOTICE` 除外)。
-- 统计默认开启,由 `hagilight-starlight` 插件的默认值提供:PostHog、Google Analytics 和 51LA,访客在页脚弹窗同意前不发送数据。这些 ID 是 HagiCode 的共享默认值,拼说文档站的访问数据会进入它们。不要关掉任何一个统计,也不要加其他统计;改统计设置时同步改 `verify:analytics`。`verify:analytics` 检查每个 HTML 页都有且只有这三个供应商的描述符各一个;404 页按 Hagilight 的设计不带 Google Analytics,脚本对它要求 0 个。
+- 统计默认开启,由 `hagilight-starlight` 插件的默认值提供:PostHog、Google Analytics 和 51LA,访客在页脚弹窗同意前不发送数据。这些 ID 是 HagiCode 的共享默认值,拼说文档站的访问数据会进入它们。不要关掉任何一个统计,也不要加其他统计;改统计设置时同步改 `verify:analytics`。`verify:analytics` 检查每个 HTML 页都有且只有这三个供应商的描述符各一个;404 页按 Hagilight 的设计不加载统计和同意弹窗,脚本对它要求三个供应商都是 0 个。
 - Hagilight 的页头链接、页脚品牌块和链接列、文章末尾推广卡会带出 HagiCode 及其兄弟站点的链接。这是插件输出,`verify:built-residue` 在扫描前把这几块和 Hagilight 的脚本包排除;页面其余部分仍然检查。
 - 首页的 `og:type` 用 frontmatter 的 `head` 写成 `website`(Starlight 默认写 `article`);默认分享图是 `public/og.jpg`,由插件的 `seo.image` 引用。
 

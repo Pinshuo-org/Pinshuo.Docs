@@ -18,6 +18,8 @@ const exempt = (hit) => hit.pattern === "parent brand site or repository" && /^_
 const HAGILIGHT_BLOCKS = [
   /<section\b[^>]*hagilight-(?:article-promotion|brand)\b[\s\S]*?<\/section>/gu,
   /<nav\b[^>]*(?:hagilight-col|hagilight-footer__feeds|header-links)[^>]*>[\s\S]*?<\/nav>/gu,
+  // Hagilight's default 404 is a redirect page whose destination is the HagiCode index (see the note on notFoundPage in AGENTS.md).
+  /<main\b[^>]*\bdata-hagilight-not-found\b[\s\S]*?<\/main>/gu,
 ]
 const HAGILIGHT_BUNDLES = /^_astro\/(?:consent|PromotoBanner|CookieConsent|random-image)[^/]*\.js$/u
 const prepare = (file, text) => {
