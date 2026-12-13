@@ -4,6 +4,7 @@ import sitemap from "@astrojs/sitemap"
 import mdx from "@astrojs/mdx"
 import rehypeExternalLinks from "rehype-external-links"
 
+import hagilight from "@hagicode/hagilight-starlight"
 import starlightBlog from "./src/integrations/starlight-blog-no-tags/index.mjs"
 import { DOCS_SIDEBAR } from "./src/config/sidebar.ts"
 import { BLOG_UI_TRANSLATIONS, DOCS_LOCALE_RESOURCES, DOCS_LOCALES } from "./src/i18n/generated/docs-locale-resources.mjs"
@@ -12,7 +13,8 @@ import { SITE_BASE, SITE_URL } from "./site.config.mjs"
 const DEFAULT_DOCS_UI = DOCS_LOCALE_RESOURCES["zh-CN"].starlight
 
 // https://astro.build/config
-// Analytics are PostHog only, on by default and behind consent: Head.astro and Footer.astro carry them (see AGENTS.md).
+// Head, Footer, Header, PageTitle, MarkdownContent and the theme picker all come from @hagicode/hagilight-starlight with its defaults:
+// SEO, RSS, analytics behind consent, content-width toggle, AI disclosures (see AGENTS.md).
 export default defineConfig({
   site: SITE_URL,
   base: SITE_BASE,
@@ -53,13 +55,13 @@ export default defineConfig({
         Object.entries(DOCS_LOCALES).map(([routeLocale, locale]) => [routeLocale, { label: locale.label, lang: locale.lang }]),
       ),
       sidebar: DOCS_SIDEBAR,
-      // Starlight head, with the homepage share tags (og:type website, og:image). See src/components/starlight/Head.astro.
-      components: {
-        Head: "./src/components/starlight/Head.astro",
-        Footer: "./src/components/starlight/Footer.astro",
-      },
       customCss: ["./src/styles/starlight-override.css"],
       plugins: [
+        hagilight({
+          links: { siteId: "pinshuo-docs", siteUrl: SITE_URL },
+          // Default share image for every page; the homepage and any page without its own seo.image use it.
+          seo: { image: "/og.jpg" },
+        }),
         starlightBlog({
           // Every locale is listed explicitly, because the blog falls back to zh-CN for a missing key.
           title: {

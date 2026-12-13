@@ -2,6 +2,7 @@ import { defineCollection } from "astro:content"
 import { glob } from "astro/loaders"
 import { docsSchema } from "@astrojs/starlight/schema"
 import { blogSchema } from "starlight-blog/schema"
+import { hagilightSchema } from "@hagicode/hagilight-starlight/schema"
 
 // Authored content lives directly under src/content/docs: zh-CN at the root, en-US under en-US/.
 export const collections = {
@@ -13,7 +14,7 @@ export const collections = {
       generateId: ({ entry }) => entry.replace(/\.[^./]+$/u, "").replace(/\/index$/u, ""),
     }),
     schema: docsSchema({
-      extend: (context) => blogSchema(context),
+      extend: (context) => blogSchema(context).merge(hagilightSchema),
     }),
   }),
 }
