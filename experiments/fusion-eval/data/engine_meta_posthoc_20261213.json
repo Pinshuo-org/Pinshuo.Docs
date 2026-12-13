@@ -1,0 +1,113 @@
+{
+  "recorded_at": "2026-12-13T23:15:43+00:00",
+  "podman_version": "podman version 6.2.1",
+  "product_repo": {
+    "commit": "bcc54c997865f985ab5e1356584e37362a187c62",
+    "dirty": true
+  },
+  "adapter_repo": {
+    "commit": "0d53e762b6e0ff84461c3a98d58896893070a8e8",
+    "dirty": true
+  },
+  "engines": {
+    "doubao": {
+      "container": "pinshuo-doubao",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-doubao:saga-test",
+      "image_id": "9004ccffc26634dd2e884a74a689e364237f2e789938e66ea52af139b8dce410",
+      "container_started": "2026-12-13T14:58:18.327910135-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:52:36.532974422Z"
+    },
+    "wanxiang": {
+      "container": "pinshuo-wanxiang",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-wanxiang:slim",
+      "image_id": "b2bc0395e894526a9af13e09bf2d17edd55ce6f17970233859bdba796f9c4fa8",
+      "container_started": "2026-12-13T14:26:37.649140322-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T01:14:09.064483681Z"
+    },
+    "rime-frost": {
+      "container": "pinshuo-rime-frost",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-wanxiang:local",
+      "image_id": "4519539fb4c721a99f85f991779038c5f5933c3e0dd737bd63e7d213864c3e9d",
+      "container_started": "2026-12-13T14:56:52.052857318-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:53:56.56510583Z"
+    },
+    "rime-ice": {
+      "container": "pinshuo-rime-ice",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-wanxiang:local",
+      "image_id": "4519539fb4c721a99f85f991779038c5f5933c3e0dd737bd63e7d213864c3e9d",
+      "container_started": "2026-12-13T14:56:49.758163131-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:53:56.56510583Z"
+    },
+    "qingjian": {
+      "container": "pinshuo-qingjian",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-qingjian:local",
+      "image_id": "d2702f608658d3e8d8f643767f16cf11cc4f3cb88ce1e40f4e1c96482ec35992",
+      "container_started": "2026-12-13T14:56:47.615446607-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:51:24.50533061Z"
+    },
+    "libime": {
+      "container": "pinshuo-libime",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-libime:local",
+      "image_id": "5abfe55dec5d511ec96ad5b1589db20432d9bfbd38ba8e3cdfbd13e54d599b8d",
+      "container_started": "2026-12-13T14:56:45.219020983-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:49:47.447101838Z"
+    },
+    "sogou": {
+      "container": "pinshuo-sogou",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-sogou-wine:local",
+      "image_id": "92893cb167bcff5f11da26b158c98e9646ef103f375cfc86ef46ae2e9ff0fa74",
+      "container_started": "2026-12-13T12:31:47.435243456-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-11T05:29:53.743451165Z"
+    },
+    "xunfei": {
+      "container": "pinshuo-asr-xunfei",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-asr-xunfei:local",
+      "image_id": "7412d4d59d814a968c79aa849947e205ff4c98bd0bb8f9c67167cd6e2cd8e094",
+      "container_started": "2026-12-13T14:57:26.637021203-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:52:16.069429064Z"
+    },
+    "qqpinyin": {
+      "container": "pinshuo-qqpinyin",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-qqpinyin:local",
+      "image_id": "83fa573cbef5670278455f32102e22b3665437e3fcdec28a2fb8f7fa1069af54",
+      "container_started": "2026-12-13T14:59:12.426701173-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:52:40.771597719Z"
+    },
+    "baidu": {
+      "container": "pinshuo-baidu",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-baidu:local",
+      "image_id": "bed5210dc22602af0f6739875129f1e0d80454cafa039a1d506802ad20e81961",
+      "container_started": "2026-12-13T14:42:52.87205828-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T22:27:49.891580652Z"
+    },
+    "wetype": {
+      "container": "pinshuo-wetype",
+      "container_found": true,
+      "image_name": "localhost/pinshuo-backend-wetype:local",
+      "image_id": "402e937eb0ea413593831a90a17652c2d20ad7168540acdc06bcd2b624229fb5",
+      "container_started": "2026-12-13T15:12:58.929999937-08:00",
+      "container_status": "running",
+      "image_created": "2026-12-13T23:12:06.883741286Z"
+    }
+  }
+}
