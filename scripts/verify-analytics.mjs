@@ -14,6 +14,8 @@ if (!fs.existsSync(dist)) {
 
 // The three providers Hagilight loads, each as one consent descriptor per page. Nothing else may be enabled.
 const PROVIDERS = ["posthog", "googleAnalytics", "fiftyOneLa"]
+// Hagilight leaves Google Analytics off the not-found page by design (PostHog and 51LA stay on it), so a 404 page carries no GA descriptor.
+const isNotFoundPage = (relative) => /(^|[\\/])404\.html$/u.test(relative)
 const DESCRIPTOR_BLOCK = /<script\b[^>]*data-hagilight-analytics="[^"]+"[^>]*>[\s\S]*?<\/script>/gu
 const problems = []
 const htmlFiles = []
@@ -32,7 +34,8 @@ for (const file of htmlFiles) {
   const relative = path.relative(dist, file)
   for (const provider of PROVIDERS) {
     const count = html.split(`data-hagilight-analytics="${provider}"`).length - 1
-    if (count !== 1) problems.push(`${relative}: ${count} ${provider} consent descriptors, expected 1`)
+    const expected = provider === "googleAnalytics" && isNotFoundPage(relative) ? 0 : 1
+    if (count !== expected) problems.push(`${relative}: ${count} ${provider} consent descriptors, expected ${expected}`)
   }
   for (const match of html.matchAll(/data-hagilight-analytics="([^"]+)"/gu)) {
     if (!PROVIDERS.includes(match[1])) problems.push(`${relative}: analytics descriptor for ${match[1]} is not an allowed provider`)

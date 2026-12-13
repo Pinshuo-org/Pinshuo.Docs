@@ -91,14 +91,15 @@ export function scanHardcodedHosts(root, files = listTrackedFiles(root)) {
 }
 
 // Analytics absence check over the built site (D5).
-export function scanBuiltDirectory(distDir, patterns) {
+// `prepare(relativeFile, text)` may return the text to scan (for example with library-owned markup removed).
+export function scanBuiltDirectory(distDir, patterns, prepare = (_file, text) => text) {
   const hits = []
   const walkDist = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name)
       if (entry.isDirectory()) walkDist(full)
       else if (/\.(html|js|mjs|css|json|xml|txt|svg)$/.test(entry.name)) {
-        const text = fs.readFileSync(full, "utf8")
+        const text = prepare(path.relative(distDir, full), fs.readFileSync(full, "utf8"))
         for (const pattern of patterns) {
           const match = pattern.regex.exec(text)
           if (match) hits.push({ file: path.relative(distDir, full), pattern: pattern.name, sample: match[0] })
