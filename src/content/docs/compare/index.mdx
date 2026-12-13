@@ -12,7 +12,7 @@ import { WANXIANG_REPO_URL } from "../../../../site.config.mjs"
 ## 先说结论
 
 - **候选质量没有变好。** 拼说mini 默认用的就是<a href={WANXIANG_REPO_URL}>万象拼音</a>的方案和词库,由 `librime` 驱动。直接装万象,用的是同一份数据、同一个引擎。同样的拼音,两边应该得到同样的候选。
-- **不同的是结构。** 直接装万象时,引擎在输入法进程里;拼说mini 把引擎放进容器,前端只经 Gateway 与它通信。这换来"引擎可以替换"和"后端出问题不拖死前端",代价是要装 rootless podman、多占内存、多一跳通信。
+- **不同的是结构。** 直接装万象时,引擎在输入法进程里;拼说mini 把引擎放进容器,前端只经 Gateway 与它通信。这换来"引擎可以替换"和"后端出问题不拖死前端",代价是要装 rootless podman、多两个进程的内存、每个键多几毫秒(实测约 3 到 4.5 毫秒,见[实测数据](/compare/measurements/))。
 - **它还是试用版。** 目前只在一台真实桌面(Fedora 45、KDE Wayland、fcitx5)上打过字,其余平台只在容器或持续集成里测过。成熟度上它比不过直接装万象。
 
 如果你只想要一个好用的万象拼音,**直接装万象更省事**。拼说mini 的价值在别处:见[怎么选](/compare/choose/)。
@@ -37,6 +37,7 @@ import { WANXIANG_REPO_URL } from "../../../../site.config.mjs"
 1. [拼说mini 对比直接安装万象](/compare/vs-native-wanxiang/):同一份数据,为什么还要多一层 Gateway,好处和代价各是什么。
 2. [拼说mini 对比其他输入法](/compare/vs-other-ime/):发行版自带拼音和厂商输入法在哪些地方不同。
 3. [换引擎:一个前端,多个拼音后端](/compare/engine-swap/):拼说mini 真正独有的能力,怎么换、换了之后有什么要注意。
-4. [怎么选](/compare/choose/):适合谁、不适合谁,以及决定之前要知道的代价。
+4. [实测数据:延迟与内存](/compare/measurements/):每个键多几毫秒、占多少内存,以及测量方法和局限。
+5. [怎么选](/compare/choose/):适合谁、不适合谁,以及决定之前要知道的代价。
 
 安装方法见[拼说mini 安装](/mini-install/)。

@@ -2,7 +2,7 @@
 title: "How to Choose"
 description: "Whether to install Pinshuo mini, install Wanxiang directly, or use the pinyin your distribution ships: who it is for, who it is not for, and the costs to know before you decide."
 sidebar:
-  order: 5
+  order: 6
 ---
 
 None is better in general, only better for a given use. Below are recommendations by situation, then what you must accept before installing Pinshuo mini.
@@ -22,12 +22,12 @@ None is better in general, only better for a given use. Below are recommendation
 ## What to accept before installing Pinshuo mini
 
 1. **It is a trial version.** It has been typed with on one real desktop (Fedora 45, KDE Wayland, fcitx5). IBus, Debian, Ubuntu and Windows were tested only in containers or CI.
-2. **You need rootless podman,** and you accept a backend container of about 0.8 GB in steady state.
+2. **You need rootless podman,** and you accept a backend container of about 150 MB after deployment and about 0.8 GB at the deployment peak (measured, see [Measured data](/en-US/compare/measurements/)).
 3. **fcitx5 must be 5.1.9 or newer.** Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
 4. **The package files are not signed.** The release has `SHA256SUMS`; the APT repository metadata is signed.
 5. **The backend must be started after login.** Run `pinshuo-mini autostart on` once.
 6. **There is no macOS frontend.** The Windows frontend needs the TCP variant of the Gateway, and port forwarding from podman on Windows is not verified.
-7. **There are no latency or memory comparison figures measured on this site.** The comparison pages state only what has a source, and write "not measured" where there is none.
+7. **The measured data comes from one machine only.** The engine part is a few milliseconds slower per key than a direct call, but the input method framework and Windows were not measured: see [Measured data](/en-US/compare/measurements/).
 
 ## A decision path
 

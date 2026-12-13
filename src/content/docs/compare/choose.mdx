@@ -2,7 +2,7 @@
 title: "怎么选"
 description: "该装拼说mini、直接装万象,还是用发行版自带的拼音:适合谁、不适合谁,以及决定之前要知道的代价。"
 sidebar:
-  order: 5
+  order: 6
 ---
 
 没有哪个更好,只有哪个更合你的用法。下面按场景给建议,再列出装拼说mini 之前要接受的事。
@@ -22,12 +22,12 @@ sidebar:
 ## 装拼说mini 之前要接受的事
 
 1. **它是试用版。** 目前只在一台真实桌面(Fedora 45、KDE Wayland、fcitx5)上打过字。IBus、Debian、Ubuntu、Windows 都只在容器或持续集成里测过。
-2. **要有 rootless podman,** 还要接受后端容器稳态约 0.8 GB 的内存。
+2. **要有 rootless podman,** 还要接受后端容器部署后约 150 MB、部署时峰值约 0.8 GB 的内存(实测,见[实测数据](/compare/measurements/))。
 3. **fcitx5 要 5.1.9 以上。** Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
 4. **安装包没有签名。** 发布页有 `SHA256SUMS`;APT 仓库的元数据有签名。
 5. **登录后要让后端起来。** 运行一次 `pinshuo-mini autostart on`。
 6. **没有 macOS 前端。** Windows 前端要自己起 TCP 版 Gateway,且 Windows 上 podman 的端口转发没有验证。
-7. **没有本站测量的延迟和内存对比数据。** 本站的对比页只写有依据的事实,没有依据的写成"未测"。
+7. **实测数据只来自一台机器。** 每个键的引擎一段比直接调用多几毫秒,但输入法框架和 Windows 上的数据没有测,见[实测数据](/compare/measurements/)。
 
 ## 判断流程
 

@@ -12,7 +12,7 @@ This group of pages answers one question: **there is already Wanxiang, the pinyi
 ## The conclusion
 
 - **Candidate quality does not get better.** By default Pinshuo mini uses the schema and dictionaries of <a href={WANXIANG_REPO_URL}>Wanxiang Pinyin</a>, driven by `librime`. Installing Wanxiang directly uses the same data and the same engine. The same pinyin should give the same candidates on both sides.
-- **The structure is what differs.** With a direct Wanxiang install the engine runs inside the input method process. Pinshuo mini puts the engine in a container and the frontend reaches it only through the Gateway. That buys you "the engine can be swapped" and "a backend problem does not hang the frontend". It costs you rootless podman, more memory and one more hop.
+- **The structure is what differs.** With a direct Wanxiang install the engine runs inside the input method process. Pinshuo mini puts the engine in a container and the frontend reaches it only through the Gateway. That buys you "the engine can be swapped" and "a backend problem does not hang the frontend". It costs you rootless podman, the memory of two more processes, and a few more milliseconds per key (measured at about 3 to 4.5 ms, see [Measured data](/en-US/compare/measurements/)).
 - **It is still a trial version.** It has been typed with on one real desktop (Fedora 45, KDE Wayland, fcitx5). Everything else was tested only in containers or in CI. For maturity it cannot match a direct Wanxiang install.
 
 If all you want is a good Wanxiang pinyin, **installing Wanxiang directly is simpler**. Pinshuo mini is worth it for other reasons: see [How to choose](/en-US/compare/choose/).
@@ -37,6 +37,7 @@ In this table, the "Wanxiang installed directly" and "Other input methods" colum
 1. [Pinshuo mini vs installing Wanxiang directly](/en-US/compare/vs-native-wanxiang/): same data, so why add a Gateway, and what it gains and costs.
 2. [Pinshuo mini vs other input methods](/en-US/compare/vs-other-ime/): where the distribution's pinyin and commercial input methods differ.
 3. [Swapping the engine: one frontend, several pinyin backends](/en-US/compare/engine-swap/): what only Pinshuo mini can do, how to do it, and what to watch for.
-4. [How to choose](/en-US/compare/choose/): who it is for, who it is not for, and the costs to know before you decide.
+4. [Measured data: latency and memory](/en-US/compare/measurements/): milliseconds per key, memory, and the method and its limits.
+5. [How to choose](/en-US/compare/choose/): who it is for, who it is not for, and the costs to know before you decide.
 
 For installation see [Install Pinshuo mini](/en-US/mini-install/).

@@ -1,0 +1,57 @@
+---
+title: "Measured Data: Latency and Memory"
+description: "How many milliseconds per key and how much memory Pinshuo mini costs through the Gateway, against calling librime directly in-process. Same Wanxiang data, same machine, with the method and its limits."
+sidebar:
+  order: 5
+---
+
+This page fills in the "not measured" notes on the earlier pages. Measured on 2026-12-12, **on one machine, once**. Use the numbers for orders of magnitude, not as a benchmark.
+
+## What was measured
+
+The same Wanxiang data (the `rime_wanxiang` v18.3.0 schema package, taken from the Pinshuo mini backend image), over two paths:
+
+- **Pinshuo mini (through the Gateway).** The running v0.3.0 stack: a Gateway container plus a Wanxiang backend container. The measuring program connects to the Gateway over a Unix socket, sends `PinyinKey` one letter at a time, and times each call until the reply arrives. The reply carries the preedit and the first page of candidates.
+- **Calling `librime` directly (in-process).** A small C program loads the same `librime`, calls `process_key` per letter, then reads the context and the whole candidate menu, timing up to the end of that read. It stands for the engine part of "installing Wanxiang directly".
+
+Neither side includes the input method framework (fcitx5, IBus) or the candidate window. Only the engine part is compared.
+
+Environment: AMD Ryzen 9 7945HX, Fedora 45 (kernel 7.3.8), rootless podman 6.2.1, `librime` 1.16.1. The Pinshuo mini side used a backend image built locally from the repository; the Wanxiang data version comes from the attribution file inside that image. It was not compared byte for byte with the published image. Other containers were running on the machine; nothing was isolated.
+
+The measuring program is a copy of the full Pinshuo's latency tool with the segmented-resolve part removed, because Pinshuo mini does not support it. The keystrokes are sent the same way: 20 warm-up rounds per pinyin string, then 200 measured rounds. The Pinshuo mini side was run 3 times, and the direct side 3 times after deployment. The ranges below are the minimum and maximum over the 3 runs.
+
+## Latency per key
+
+Milliseconds. Median (p50) and 95th percentile (p95) of "each key".
+
+| Pinyin string | Pinshuo mini p50 | Pinshuo mini p95 | Direct p50 | Direct p95 |
+| --- | --- | --- | --- | --- |
+| `nihao` | 6.7 to 7.3 | 9.7 to 9.8 | 3.2 to 3.3 | 4.0 to 4.1 |
+| `zhongwenshuru` | 8.3 to 8.9 | 12.8 to 15.1 | 4.3 to 4.4 | 7.8 to 8.0 |
+| `jintiantianqihenhao` | 7.6 to 8.3 | 11.2 to 12.8 | 3.8 to 4.1 | 5.8 to 6.9 |
+
+- Through the Gateway the median per key is **about 3.4 to 4.5 ms more** than the direct call. Both are single-digit milliseconds.
+- That extra time is **not only "one more hop"**. It includes two gRPC serializations and transports (frontend to Gateway, Gateway to backend) and the Gateway's paging work. An empty request from the frontend to the Gateway alone has a median of about 0.04 ms.
+- Maximum values occasionally jump to ten-odd milliseconds on both sides (one direct run hit 39.6 ms), more so when the machine has other load.
+
+## Memory
+
+| | Pinshuo mini | Direct |
+| --- | --- | --- |
+| First deployment (compiling the dictionaries) | Not measured separately | 12.8 s, process resident memory about 0.79 GB |
+| Steady state after deployment | Backend container about 151 MB in `podman stats`; the Gateway about 3.9 MB resident | Process resident memory 94 to 96 MB (21 MB anonymous, about 73 to 75 MB file-mapped) |
+
+The cgroup breakdown of the Pinshuo mini backend container: about 49 MiB anonymous memory and about 434 MiB file cache (the Wanxiang data read into the page cache), about 486 MiB in `memory.current` in total. The Gateway container is about 12 MiB in total. File cache is reclaimed when memory is tight, so it is not real usage.
+
+**One thing to note.** The Pinshuo mini repository documents say "about 0.8 GB in steady state, about 1 GB at the peak of deployment". In this measurement **the roughly 0.8 GB appears while the dictionaries are being deployed**. After deployment the backend's anonymous memory is only tens of MB. This was also checked by calling the same `librime` directly in a container with a memory limit: with a 512 MB limit a fresh deployment was OOM-killed (exit code 137); already-deployed data typed through all the keys normally under a 256 MB limit; with a 1.5 GB limit a fresh deployment completed. So the OOM comes from the deployment peak, not the steady state, and the container's memory limit should be sized for the **deployment peak**. This was verified at the `librime` level, not inside the Pinshuo mini backend container.
+
+## What you can and cannot conclude
+
+- You can say: on this machine the engine part of Pinshuo mini is a few milliseconds slower per key than a direct call. The extra steady-state memory is mainly the two processes of the backend container and the Gateway themselves, and the deployment peak was measured only for the direct call (about 0.8 GB), not inside the Pinshuo mini container.
+- You cannot say: that a person can feel the difference while typing. The input method framework, the candidate window and the application were not measured, and nobody did a side-by-side typing comparison.
+- You cannot say: that the same orders of magnitude hold on other machines, with other data (Rime Ice, Rime Frost, Qingjian, libime) or on Windows.
+- Not yet measured: deployment time on the Pinshuo mini side, and latency through the input method framework on the direct side.
+
+To repeat the measurement you need a running Pinshuo mini, the same Wanxiang data and a small program that calls `librime` directly. The measuring program comes from `tools/pinshuo-latency` in the full Pinshuo repository.
+
+Back to the [overview](/en-US/compare/), or see [How to choose](/en-US/compare/choose/).
