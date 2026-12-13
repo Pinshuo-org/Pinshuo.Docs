@@ -124,7 +124,7 @@
 3. **引擎不独立。** Rime 系(wanxiang、rime-ice、rime-frost)是同一个 librime 加不同方案,"多数一致"会被放大(决策 0031 已说明);
    所以 H4 要看引擎族,不要把路数当成独立意见数。
 4. **个性化。** 各引擎可能带着用户本机已有的用户词库、云端画像,结果不是"出厂状态";采集本身不选词,不会写入新的学习。
-5. **引擎版本和时间。** 商业引擎(搜狗、豆包、QQ、百度)随版本和网络状态变化;报告记录采集日期和镜像标签。
+5. **引擎版本和时间。** 商业引擎(搜狗、豆包、QQ、百度)随版本和网络状态变化;采集当时用 `scripts/engine_meta.sh` 记下各引擎容器的镜像标签、镜像 ID、构建时间和启动时间(见第 9 节第 2 步)。2026-12-13 这批采集**没有当场记**,只有事后快照,不能当作采集时的版本(见 `results/REPORT.md` 第 7 节)。
 6. **语料不等于真实输入。** 分句来自公开文本,不是用户一口气敲的话;对话语料(Belle)是 ChatGPT 对话里的人类一方,偏书面;没有符号、数字、中英混输。
 7. **没有量延迟和丢路。** 线上有 150 毫秒限时,慢引擎常被丢,实际收益会低于这里的"理想融合"。
 8. **机器负载。** 采集期间机器上还有别的负载,只影响耗时,不影响候选内容。
@@ -140,6 +140,10 @@ cargo build --release -p pinshuo-gateway --example pinyin_eval
 pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/fast.jsonl --backends libime,qingjian,rime-ice,rime-frost,doubao
 pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/mid.jsonl  --backends sogou,qqpinyin --limit 7000
 pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/slow.jsonl --backends wanxiang --limit 2100
+
+# 2b. 采集开始前和结束后各记一次引擎元数据(镜像 ID 前后不一致说明采集中途换过镜像,结果要分开看)
+scripts/engine_meta.sh data/engine_meta_<日期>_start.json <产品仓库> <适配仓库>
+scripts/engine_meta.sh data/engine_meta_<日期>_end.json   <产品仓库> <适配仓库>
 
 # 3. 融合所有子集,再统计、出表
 python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt

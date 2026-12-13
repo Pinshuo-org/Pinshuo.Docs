@@ -83,3 +83,28 @@
 - 搜狗、QQ、讯飞的桥接只给首页 5 个候选,百度 9 个,其余引擎最多 30 个;候选深度类的指标(top15)对前几个引擎不公平。
 - 各引擎可能带着本机用户词库和云端画像,语料不等于真实输入(没有符号、数字、中英混输),线上有 150 毫秒限时,慢引擎实际常被丢,所以真实收益低于这里的"理想融合"。
 - 每个引擎的前几个候选(最多 30 个)保存在 `data/`(字段见 `README.md` 第 10 节);融合后的前三项不落盘,用 `pinyin_eval fuse --dump` 现算。
+- **已知问题(未修复):libime 在含 ü 的输入上被误丢。** libime 的预编辑把"女、律、率"等写成 `nü`、`lü`,而评测和生产的丢路条件用 `is_ascii_alphabetic` 数字母(`pinyin_eval.rs`、`pinyin_multi.rs`),`ü` 不算字母,于是字母数和输入不符,这一路被丢。层 F 里受影响 344 条,其中 libime 首选文字其实正确的 188 条,按单引擎 top1 口径,libime 会从 51.4% 变成约 52.7%(重算值,尚未改程序后重跑),超过 rime-frost 的 51.5%。融合里这一路在这些输入上缺席,也会略低估融合。修复需要改产品仓库,修复后重跑 `scripts/run_tiers.sh`,本报告的 libime、融合和"最强单引擎"各行都要更新。
+
+## 7. 引擎与环境元数据
+
+**这批采集没有当场记录引擎版本,下表是事后快照,不能当作回答问题的那个版本。** 原始回答提交于 2026-12-13 11:44(太平洋时间);下表里除搜狗和万象外,各引擎的镜像都是当天 14:49 到 14:53 之后重建的,容器是 14:26 到 15:12 重启的,都晚于采集。所以同一个标签(`:local`)现在对应的内容,可能和采集时不同。
+
+快照文件:`data/engine_meta_posthoc_20261213.json`(由 `scripts/engine_meta.sh` 在 2026-12-13 23:15 UTC 生成,产品仓库 `bcc54c9`、适配仓库 `0d53e76`,两个工作区在快照时都有未提交改动)。
+
+| 引擎 | 镜像标签 | 镜像 ID(前 12 位) | 镜像构建(UTC) | 能否对应采集时 |
+| --- | --- | --- | --- | --- |
+| doubao | `pinshuo-backend-doubao:saga-test` | 9004ccffc266 | 12-13 22:52 | 否,采集后重建 |
+| wanxiang | `pinshuo-backend-wanxiang:slim` | b2bc0395e894 | 12-13 01:14 | 镜像早于采集;容器 14:26 PST 重启,未核对内容是否变过 |
+| rime-frost、rime-ice | `pinshuo-backend-wanxiang:local`(同一镜像,方案由配置决定) | 4519539fb4c7 | 12-13 22:53 | 否,采集后重建 |
+| qingjian | `pinshuo-backend-qingjian:local` | d2702f608658 | 12-13 22:51 | 否,采集后重建 |
+| libime | `pinshuo-backend-libime:local` | 5abfe55dec5d | 12-13 22:49 | 否,采集后重建 |
+| sogou | `pinshuo-backend-sogou-wine:local` | 92893cb167bc | 12-11 05:29 | 镜像早于采集;容器 12:31 PST 启动,晚于数据提交 |
+| xunfei | `pinshuo-backend-asr-xunfei:local`(拼音和语音同一容器) | 7412d4d59d81 | 12-13 22:52 | 否,采集后重建 |
+| qqpinyin | `pinshuo-backend-qqpinyin:local` | 83fa573cbef5 | 12-13 22:52 | 否,采集后重建 |
+| baidu | `pinshuo-backend-baidu:local` | bed5210dc226 | 12-13 22:27 | 否,采集后重建 |
+| wetype | `pinshuo-backend-wetype:local` | 402e937eb0ea | 12-13 23:12 | 否,采集后重建 |
+
+- **能确认的只有**:采集日期 2026-12-13、语料种子 `20261213`、引擎优先级顺序、采集程序 `pinyin_eval` 首次提交在产品仓库 `ef17de7`(11:44 PST)。
+- **不能确认**:各引擎当时的软件版本(商业引擎的安装包版本、Rime 方案版本、libime 词库版本)、用户词库和云端画像状态。这些要从镜像里读,但镜像已经不是采集时的。
+- **之后的做法**:采集前后各运行一次 `scripts/engine_meta.sh`(README 第 9 节第 2b 步),两次镜像 ID 不同就说明中途换过镜像。商业引擎的软件版本还没有自动采集,需要在各适配器里增加版本查询,这是后续工作。
+
