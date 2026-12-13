@@ -59,8 +59,13 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 ### 部署状态(2026-12-06)
 
 - Worker `pinshuo-docs` 已创建,自定义域名 `pinshuo.hagicode.com` 已绑定(代理的 `AAAA 100::` 记录由绑定自动创建)。Worker 最初是用 `cf deploy` 从 `dist/` 的临时副本创建的,`cf` 配置里有 `domains: ["pinshuo.hagicode.com"]`。
-- Workers Builds 已连到本仓库:Cloudflare 的 GitHub App 已安装到组织 `Pinshuo-org`,触发器监听 `gh-pages`,部署命令 `npx wrangler deploy`,构建令牌与 `modsift-docs`、`superducky-docs` 相同,预览已开启。第一次手动触发的构建成功,workers.dev 地址和 `pinshuo.hagicode.com` 都返回 200。
-- 之后推送 `main` 会经 `docs-deploy-gh-pages.yml` 更新 `gh-pages`,再由 Workers Builds 自动部署。
+- Workers Builds 已连到本仓库:Cloudflare 的 GitHub App 已安装到组织 `Pinshuo-org`,构建令牌与 `modsift-docs`、`superducky-docs` 相同。
+- **Workers Builds 目前还不能部署**(2026-12-13 排查,下列都用 `cf builds ...` 核对过):
+  - 触发器创建时(2026-12-06)配置成监听 `main`、部署命令 `npx wrangler preview`,23 次构建全部失败(`wrangler preview` 要求配置里有 `previews` 块)。文档此前写的"监听 `gh-pages`、`npx wrangler deploy`、第一次构建成功"与实际不符。
+  - 2026-12-13 已把触发器改成监听 `gh-pages`、部署命令 `npx wrangler deploy`(`cf builds workers edit`)。重跑后新报错:`The name in your wrangler.jsonc file (pinshuo-docs) must match the name of your Worker`。
+  - 原因:触发器绑定的脚本标签(`external_script_id`)与 Worker `pinshuo-docs` 的 id 不是同一个,账号下也没有这个标签的 Worker。需要用 Worker 的真实 id 重建构建配置(`cf builds workers create`,先 `--dry-run`),再删除旧配置。
+  - `cf builds create` 在 `cf` 1.1.0 里请求路径有误(404),手动触发构建改用 `gh workflow run docs-deploy-gh-pages.yml`,它会重发 `gh-pages` 并触发构建。
+- 修好之后,推送 `main` 会经 `docs-deploy-gh-pages.yml` 更新 `gh-pages`,再由 Workers Builds 自动部署。验收:最近一次构建 `cf builds list --worker <script-tag>` 为 `success`,workers.dev 地址和 `pinshuo.hagicode.com` 返回 200。
 
 Cloudflare 一侧的操作用 `cf` 命令行完成,所有写操作先 `--dry-run` 再执行;账号 id、邮箱和令牌不要写进仓库。
 
