@@ -1,7 +1,7 @@
 ---
 // A Pinshuo mini diagram, always served as AVIF (Astro turns plain Markdown images into WebP).
 // The diagrams live in src/assets/mini/<name>.<zh|en>.avif and are copies of pinshuo-mini/docs/images/.
-import { Image, getImage } from "astro:assets"
+import { Image } from "astro:assets"
 
 interface Props {
   name: string
@@ -13,12 +13,11 @@ const { name, lang, alt } = Astro.props
 const images = import.meta.glob<{ default: ImageMetadata }>("../assets/mini/*.avif", { eager: true })
 const entry = images[`../assets/mini/${name}.${lang}.avif`]
 if (!entry) throw new Error(`MiniFigure: no image ../assets/mini/${name}.${lang}.avif`)
-const full = await getImage({ src: entry.default, format: "avif", quality: 72 })
 const hint = lang === "zh" ? "点击看大图" : "Click to enlarge"
 ---
 
 <figure class="mini-figure">
-  <a href={full.src} target="_blank" rel="noopener" title={hint}>
+  {/* No <a> wrapper: Hagilight's image lightbox skips images inside links and opens the full-size image itself. */}
   <Image
     src={entry.default}
     alt={alt}
@@ -28,7 +27,6 @@ const hint = lang === "zh" ? "点击看大图" : "Click to enlarge"
     sizes="(min-width: 50em) 46rem, 100vw"
     loading="lazy"
   />
-  </a>
   <figcaption>{hint}</figcaption>
 </figure>
 
