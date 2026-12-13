@@ -190,6 +190,9 @@ importers:
       '@hagicode/hagilight-core':
         specifier: 0.26.0
         version: 0.26.0(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))
+      '@hagicode/hagilight-starlight':
+        specifier: 0.26.0
+        version: 0.26.0(@astrojs/starlight@0.42.4(@astrojs/markdown-remark@7.3.1)(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))(typescript@6.0.3))(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))
       astro:
         specifier: ^7.3.8
         version: 7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1)
@@ -708,6 +711,12 @@ packages:
     peerDependenciesMeta:
       astro:
         optional: true
+
+  '@hagicode/hagilight-starlight@0.26.0':
+    resolution: {integrity: sha512-A/e9gtGhej0L4lrzzaIZGGOCTal9JPd4SsDCBh8KDT7E0Efw7of+hFfhH7fxQZG1faTqc3VpIJbt0Dr36bD/Ew==}
+    peerDependencies:
+      '@astrojs/starlight': ^0.42.4
+      astro: ^7.3.5
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -3661,6 +3670,12 @@ snapshots:
     dependencies:
       '@astrojs/rss': 4.0.19
     optionalDependencies:
+      astro: 7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1)
+
+  '@hagicode/hagilight-starlight@0.26.0(@astrojs/starlight@0.42.4(@astrojs/markdown-remark@7.3.1)(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))(typescript@6.0.3))(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))':
+    dependencies:
+      '@astrojs/starlight': 0.42.4(@astrojs/markdown-remark@7.3.1)(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))(typescript@6.0.3)
+      '@hagicode/hagilight-core': 0.26.0(astro@7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1))
       astro: 7.3.8(@astrojs/markdown-remark@7.3.1)(@types/node@24.19.0)(esbuild@0.27.7)(typescript@6.0.3)(yaml@2.9.1)
 
   '@img/colour@1.1.0': {}
