@@ -1,0 +1,150 @@
+# 多拼音引擎融合评测(fusion-eval)
+
+这个目录是拼说"多引擎混合"方案的**可重复评测**:固定语料、固定流程、固定统计方法,
+换引擎、换融合算法、换版本之后重跑一遍,就能得到可比的数字。
+
+- 方案(本文):要回答什么问题、怎么测、怎么算、哪里会错。
+- 结果和结论:[`results/REPORT.md`](results/REPORT.md)(每次重跑更新,并记录版本和日期)。
+- 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)。
+- 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集和融合程序在产品仓库
+  `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(它直接引入生产的 `pinyin_merge.rs`,所以测的就是线上那份排序代码)。
+
+## 1. 要回答的问题
+
+拼说同时问多个拼音输入法引擎,在 Gateway 里把候选融合起来(决策 0009、0018:覆盖度优先、多数一致、RRF、首位锚定)。
+这个方案到底有没有用?具体拆成四个可检验的假设:
+
+| 编号 | 假设 | 判据 |
+| --- | --- | --- |
+| H1 | 融合的**首选**不比最强的单个引擎差 | 融合 top1 − 最强单引擎 top1 的 95% 置信区间下界不低于 0 |
+| H2 | 融合的首选明显好于**随便挑一个**单引擎(不必事先知道哪个引擎在哪个场景最强) | 融合 top1 − 单引擎平均 top1 > 0,且逐场景不输给该场景最强者太多 |
+| H3 | 融合让正确答案更靠前:首页(5 项)和三页(15 项)里的召回更高 | top5、top15 高于任何单引擎 |
+| H4 | 参与的引擎越多越好,且独立的引擎(不同引擎族)比同族的更有价值 | top1 随路数上升;同族(Rime 系)叠加收益小 |
+
+"首选"指不翻页、不选词,用户敲完拼音后直接按空格上屏的那一项。
+
+## 2. 被测对象
+
+- **对照组(单引擎)**:每个后端单独,取它自己返回的第 1 项。
+- **实验组(融合)**:同一批后端的回答,经生产代码 `pinyin_merge::merge`(含 `normalize_consumed`、`letters_before`、前 3 页截断)融合,取第 1 项。
+  引擎顺序就是优先级,第一个是锚定引擎,与 Gateway 自动登记的顺序一致:
+  `doubao、wanxiang、rime-frost、rime-ice、qingjian、libime、sogou、qqpinyin、baidu`(讯飞、微信输入法本机当时不可用,没有参与)。
+- 融合不含决策 0022 的上下文重排(评测里没有上下文),也不含 0018 的读深(第 1 页已经决定首选)。
+
+## 3. 语料
+
+七个场景,每个场景 **5000 条**,固定种子 `20261213`,不放回抽样,全部来自公开数据集。
+生成脚本:`scripts/build_corpus.py`。语料文件 `corpus/corpus.jsonl` 把各场景**交错排列**(各场景第 1 条、各场景第 2 条……),
+所以只跑前 `7k` 条时每个场景恰好是前 `k` 条,样本仍然均衡;慢引擎因此可以只跑一部分而不引入场景偏差。
+
+| 场景 | 说明 | 来源 | 选取 |
+| --- | --- | --- | --- |
+| `chat` 对话 | 口语短句 | BelleGroup/multiturn_chat_0.8M 里 Human 一方的话 | 按标点切成 5 到 20 字的分句 |
+| `news` 新闻 | 书面新闻语体 | seamew/THUCNewsText(THUCNews) | 同上 |
+| `wiki` 百科 | 百科语体,专有名词多 | wikimedia/wikipedia 20231101.zh 第 0 分片,只留简体 | 同上 |
+| `poetry` 诗词 | 古诗词,非现代语法 | chinese-poetry 的全唐诗、宋诗,转简体 | 单句和对句各一半,5 到 7 字一句 |
+| `qa` 问答 | 网络社区问答 | wangrui6/Zhihu-KOL 第 0 分片 | 回答正文的分句 |
+| `word` 词语 | 日常词(2 到 4 字) | jieba 词典 | 按词频加权不放回抽样,贴近真实输入分布 |
+| `name` 人名地名 | 专名(2 到 4 字) | jieba 词典里词性 nr、ns 的词 | 均匀抽样 |
+
+规则:
+
+- 每条是**纯简体汉字**,5 到 20 字(词语和专名 2 到 4 字),拼音不超过 64 个字母(Gateway 一段最多 64 个字母,决策 0021)。
+- 标准拼音由 pypinyin(词典模式)生成,无声调,`ü` 写作 `v`,不带撇号。同一条语料的拼音对所有引擎一样,
+  所以 pypinyin 的多音字误读只会同等地拉低所有引擎(见"有效性威胁")。
+- 每个场景内去重。语料只含分句和词,不含整篇文章;来源和许可证见 `corpus/SOURCES.md`。
+
+## 4. 方法
+
+### 4.1 采集(`pinyin_eval collect`)
+
+直连各后端的 Unix socket(引擎协议 `protocol/engine/`),对每个输入:`PinyinReset` → 逐个字母 `PinyinKey`(`candidate_page_size = 5`)→
+记下最后一次返回的预编辑、候选表(前 30 项)和 `consumed_lens` → `PinyinReset`。每个后端、每个输入一条 JSONL 记录。
+
+- 失败(超时、后端不可用)的输入重试 2 次,仍失败就记一条失败记录;**失败算这个引擎没答对**(融合里则是这一路缺席,和线上丢路一样)。
+- 可以中断后续跑(`collect` 跳过已成功的记录)。
+- 单实例后端(搜狗、豆包、百度、QQ、万象)每个输入要几百毫秒到十几秒,所以慢引擎只跑语料的前一部分,见"5. 分层"。
+
+### 4.2 离线融合(`pinyin_eval fuse`)
+
+所有子集共用同一份后端回答,所以比较是**成对**的:同一个输入、同一批回答,只有"参与融合的引擎集合"不同。
+对每个输入、每个子集:
+
+1. 去掉本输入里没有候选、页大小不是 5、预编辑字母数与输入不符的那一路(与 `pinyin_multi::install` 的丢路条件一致)。
+2. 剩下的各路按优先级交给 `merge(lists, total, 15)`。
+3. 在融合结果里找"文字等于标准答案且消耗全部字母"的候选,记它的名次(1 起,没有为 0)。
+
+不经过真实 Gateway 的原因:(a) 一次采集可以回放任意子集(9 个引擎共 511 个子集);(b) 不受 Gateway 的限时丢路(150 毫秒,决策 0009)影响,
+量的是排序算法本身,延迟和丢路另作评测(`tools/pinshuo-latency`)。
+
+### 4.3 完整样本
+
+比较某个子集时,**只用参与它的所有后端都有记录的输入**("没跑到"不是失败,从比较里拿掉)。
+所以每个分层有各自的样本数,见结果表的"完整样本"。
+
+## 5. 分层(嵌套样本)
+
+引擎的速度差很多(几十毫秒到十几秒每条),全部跑满 35000 条不现实,所以分层:
+
+| 层 | 引擎 | 输入 |
+| --- | --- | --- |
+| F(快) | doubao、rime-frost、rime-ice、qingjian、libime | 尽量跑满 5000×7 |
+| S(商业) | F 层 + sogou、qqpinyin | 前 N_S 条(各场景各 N_S/7) |
+| W(万象) | S 层 + wanxiang | 前 N_W 条 |
+| B(百度) | W 层 + baidu | 前 N_B 条 |
+
+每层的 N 和结果见 `results/REPORT.md`。层与层之间的样本是嵌套的(都是交错语料的前缀),可以直接比较。
+
+## 6. 指标
+
+| 指标 | 定义 |
+| --- | --- |
+| top1 | 首选是整句答案(文字相同且消耗全部字母) |
+| top5 | 首页(前 5 项)里有整句答案 |
+| top15 | 融合保留的 3 页(15 项)里有整句答案 |
+| 首选字错误率 | 首选覆盖全部字母时,首选与答案的编辑距离除以答案字数;只覆盖一部分字母的另报"部分覆盖率" |
+| 首字正确 | 首选的第一个字等于答案的第一个字 |
+| 上限 | 任一单引擎的首选是答案(只看各路首选时,融合最多能到这里;更高只可能来自深页) |
+
+整句匹配是严格口径:同音异形的合理候选("在/再")也算错。它偏低估所有方案的绝对值,但对照公平。
+
+## 7. 统计
+
+- 每个输入一个 0/1 结果,所有比较都是**成对**的。
+- 差值的 95% 置信区间:成对自助法(10000 次重采样,种子 20261213)。
+- 显著性:McNemar 精确检验(双侧),只看"一方对、另一方错"的输入。
+- "最强单引擎"在同一份完整样本上按 top1 选(轻微乐观,对融合不利的方向是保守的)。
+- 引擎数曲线:同样路数的所有子集的 top1 平均、最小、最大。
+
+## 8. 有效性威胁
+
+1. **标准拼音有噪声。** pypinyin 的多音字误读会让所有引擎同时答错,拉低绝对值但不影响成对比较。
+2. **整句匹配过严。** 同音候选合理时仍算错;诗词场景尤其低(引擎按现代语言模型排序,古诗句不通顺)。
+3. **引擎不独立。** Rime 系(wanxiang、rime-ice、rime-frost)是同一个 librime 加不同方案,"多数一致"会被放大(决策 0031 已说明);
+   所以 H4 要看引擎族,不要把路数当成独立意见数。
+4. **个性化。** 各引擎可能带着用户本机已有的用户词库、云端画像,结果不是"出厂状态";采集本身不选词,不会写入新的学习。
+5. **引擎版本和时间。** 商业引擎(搜狗、豆包、QQ、百度)随版本和网络状态变化;报告记录采集日期和镜像标签。
+6. **语料不等于真实输入。** 分句来自公开文本,不是用户一口气敲的话;对话语料(Belle)是 ChatGPT 对话里的人类一方,偏书面;没有符号、数字、中英混输。
+7. **没有量延迟和丢路。** 线上有 150 毫秒限时,慢引擎常被丢,实际收益会低于这里的"理想融合"。
+8. **机器负载。** 采集期间机器上还有别的负载,只影响耗时,不影响候选内容。
+
+## 9. 复现
+
+```bash
+# 1. 语料(依赖:huggingface_hub pyarrow pypinyin zhconv numpy;数据集先下载到 ./dl,见 build_corpus.py 顶部)
+python scripts/build_corpus.py --cache ./dl --out corpus/corpus.jsonl
+
+# 2. 采集(产品仓库 Pinshuo-org/pinshuo;在没人使用输入法时跑,会占着单实例后端)
+cargo build --release -p pinshuo-gateway --example pinyin_eval
+pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/fast.jsonl --backends libime,qingjian,rime-ice,rime-frost,doubao
+pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/mid.jsonl  --backends sogou,qqpinyin --limit 7000
+pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/slow.jsonl --backends wanxiang --limit 2100
+
+# 3. 融合所有子集,再统计、出表
+python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt
+pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N
+python scripts/analyze.py --fused fused.json --full x --out results/tier
+python scripts/report.py results/tier.json > results/tier.md
+```
+
+采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步(原始回答不变)。
