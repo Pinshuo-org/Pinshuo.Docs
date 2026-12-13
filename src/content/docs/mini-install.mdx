@@ -18,6 +18,7 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 ## 先看这几点
 
 - 精简版还在开发中,请当作试用版。
+- 容器运行时:podman 6.2(rootless)和 docker 29.10(守护进程以 root 运行)在 Fedora 上都用一键脚本起过 Gateway 和后端,拼音能出候选。rootless docker、Debian 和 Ubuntu 上的 docker、docker 下的 `build` 命令都没有验证过。
 - 真实桌面里打过字的只有一套:Fedora 45(KDE Wayland、fcitx5),用内置真实万象数据的镜像和 DNF 装的 `pinshuo-mini-fcitx5`,输入拼音能出候选并上屏。IBus、Debian、Ubuntu、Windows 的前端、Gateway 和后端只在容器或 CI 里测过,没有在带桌面的环境里打过字。
 - fcitx5 前端要 fcitx5 **5.1.9 以上**。Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
 - RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测。Ubuntu 26.04 的 PPA 包由 Launchpad 构建,在干净容器里装过。Arch 的包还没有上线。Windows 只构建了 x86_64。
@@ -25,7 +26,12 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 ## Linux:一条命令
 
-需要 rootless podman(Fedora:`sudo dnf install podman`;Debian、Ubuntu:`sudo apt install podman`)。不需要 `podman.socket`,也不需要 `podman compose`。
+需要一个容器运行时,podman 和 docker 都行:
+
+- **podman**:rootless podman(Fedora:`sudo dnf install podman`;Debian、Ubuntu:`sudo apt install podman`)。
+- **docker**:守护进程在运行,当前用户不用 `sudo` 就能用(在 `docker` 组里,或者用 rootless docker)。安装方法见 Docker 官方文档。
+
+都不需要 `podman.socket`、`podman compose` 或 `docker compose`。两个都装了时脚本用 podman;想用 docker,在命令后加 `--runtime docker`(或设环境变量 `PINSHUO_RUNTIME=docker`),`install` 和 `update` 会把选择记下来。podman 和 docker 各有自己的容器和卷,**不共享用户词库**,也共用同一个 socket 目录,所以同一时间只用一个;要换运行时,先用旧的运行 `pinshuo-mini down`。
 
 <Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install`} />
 
@@ -33,10 +39,12 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 脚本按顺序做这几件事:
 
-1. 检查 podman。
+1. 检查容器运行时(podman 或 docker)。
 2. 拉取 Gateway 和万象后端的镜像并启动,等到拼音可用。万象数据已经在镜像里;第一次启动要部署方案,可能要一两分钟。
 3. 为你的系统装输入法前端(Fedora 走 COPR,Debian、Ubuntu 走 APT 仓库)。这一步用 `sudo`,每条命令执行前都会打印出来。
 4. 把自己装到 `~/.local/bin/pinshuo-mini`。
+
+<MiniFigure name="mini-install-flow" lang="zh" alt="一键安装脚本依次做的四件事,以及之后要你自己做的事" />
 
 要点:
 
@@ -44,8 +52,6 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 - 脚本**不会重启**你的输入法。装好后要自己让 fcitx5 或 IBus 重新加载,并把「Pinshuo mini」加进输入法列表,见[装好之后](#装好之后第一次打字)。
 - 常用命令:`pinshuo-mini status`、`doctor`(逐项检查并给出处理办法)、`logs wanxiang -f`、`down`、`update`、`autostart on`(登录后自动启动)、`uninstall`。`install --autostart` 一步打开自启动。
 - 用自己的万象数据(例如带个人 `*.custom.yaml` 补丁):`pinshuo-mini restart --wanxiang-dir <目录> --save`,它会盖住镜像里的数据。
-<MiniFigure name="mini-install-flow" lang="zh" alt="一键安装脚本依次做的四件事,以及之后要你自己做的事" />
-
 - 从源码构建镜像:在仓库里运行 `deploy/pinshuo-mini.sh build`,再 `deploy/pinshuo-mini.sh install --local`。
 
 选项和排查的细节见仓库里的 `deploy/README.md`(中文)。
@@ -60,11 +66,16 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 <Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install --frontend none`} />
 
-也可以用仓库里的 compose 编排,它需要 `podman.socket` 和你自己准备的万象数据(步骤见仓库里的 `deploy/README.md`):
+也可以用仓库里的 compose 编排。它默认按 podman 写,需要 `podman.socket` 和你自己准备的万象数据(步骤见仓库里的 `deploy/README.md`):
 
 <Code lang="bash" code={`git clone ${MINI_REPO_URL}.git
 cd pinshuo-mini
 podman compose -f deploy/compose.yaml up -d`} />
+
+用 docker 的话,先设置几个环境变量把 podman 专有的参数换掉,再用 `docker compose`(变量的含义和注意事项见仓库里 `deploy/README.md` 的「用 docker 跑 compose」):
+
+<Code lang="bash" code={`PINSHUO_USERNS_MODE= PINSHUO_USER="$(id -u):$(id -g)" PINSHUO_LOG_DRIVER=json-file PINSHUO_LOG_MAX_SIZE=10m \\
+  docker compose -f deploy/compose.yaml up -d`} />
 
 前端默认连 `$XDG_RUNTIME_DIR/pinshuo-mini/gateway.sock`(Linux)。要换地址,设环境变量 `PINSHUO_MINI_GATEWAY`,或写配置文件 `~/.config/pinshuo-mini/frontend.toml` 里的 `gateway` 键。
 
@@ -115,7 +126,7 @@ sudo apt install pinshuo-mini-ibus        # IBus
 
 - 安装包没有代码签名,系统可能弹出警告。
 - 语言列表里必须有 zh-CN,否则输入法不会加载。
-- Windows 前端默认连 `tcp:127.0.0.1:7001`。一键脚本不支持 Windows,Gateway 和万象后端要用仓库里的 `deploy/compose.tcp.yaml` 起,它会把端口只映射到本机回环。Windows 上 podman 的端口转发还没有验证过。详见仓库里的 `deploy/README.md` 和 `frontends/tsf/README.md`。
+- Windows 前端默认连 `tcp:127.0.0.1:7001`。一键脚本不支持 Windows,Gateway 和万象后端要用仓库里的 `deploy/compose.tcp.yaml` 起,它会把端口只映射到本机回环。Windows 上 podman 的端口转发还没有验证过(docker 也没有验证过)。详见仓库里的 `deploy/README.md` 和 `frontends/tsf/README.md`。
 
 ### 核对下载的文件
 
@@ -129,7 +140,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 一键脚本和手动安装都从这里继续。先确认后端在运行,再启用输入法。
 
-1. **确认后端就绪。** 运行 `pinshuo-mini doctor`。手动安装的话运行 `podman ps`,看 `pinshuo-mini-gateway` 和 `pinshuo-mini-wanxiang` 两个容器都在运行。看到「拼音可用」再继续。前端装了而后端没起时,能切到输入法,但不会出候选。
+1. **确认后端就绪。** 运行 `pinshuo-mini doctor`。手动安装的话运行 `podman ps`(docker 用 `docker ps`),看 `pinshuo-mini-gateway` 和 `pinshuo-mini-wanxiang` 两个容器都在运行。看到「拼音可用」再继续。前端装了而后端没起时,能切到输入法,但不会出候选。
 2. **让输入法加载新前端。**
    - fcitx5:新装或升级后,fcitx5 要重新加载插件。最稳的是注销再登录。KDE Wayland 上不要手动 `kill` fcitx5,否则整个桌面会丢失输入。其他桌面可以用 `fcitx5 -r`。
    - IBus:运行 `ibus restart`。
@@ -141,17 +152,6 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 **登录后自动启动。** Gateway 的 socket 在 `/run` 下,重启或重新登录后会消失,容器也不会自己回来。运行一次 `pinshuo-mini autostart on`(或安装时加 `--autostart`),之后每次登录都会自动起后端。
 
-## 换后端
-
-mini 一次只接一个拼音后端,默认是万象。仓库里还提供了雾凇、白霜(同一个后端镜像换一份数据)以及青简、libime 两个原型后端。雾凇和白霜用一键脚本的 `--wanxiang-dir` 加 `--schema` 就能换;青简和 libime 的镜像已经发布到 GHCR,但一键脚本不会起它们,要用 compose 换。步骤和许可证说明见仓库里的 `deploy/README.md` 的「换后端」一节。
-
-## 遇到问题
-
-- **选了拼说mini 但没有候选。** 运行 `pinshuo-mini doctor`,它会逐项检查并给出处理办法。最常见的原因是重启后后端没起来、自启动没开,运行 `pinshuo-mini up` 即可。
-- **输入法列表里没有「Pinshuo mini」。** 前端包没装上,或者 fcitx5、IBus 还没重新加载。用 `rpm -q pinshuo-mini-fcitx5`(Debian 系用 `dpkg -l pinshuo-mini-fcitx5`)确认包已安装,再注销重新登录。
-- **后端起来不久就退出,`podman ps -a` 显示 OOMKilled。** 内存上限太低。后端默认 2 GB(稳态约 0.8 GB,第一次部署的峰值约 1 GB)。如果你把 `PINSHUO_WANXIANG_MEMORY` 调小了,改回来。
-- **拉镜像失败。** 确认能访问 `ghcr.io`。镜像是公开的,不需要登录。
-- **第一次启动很慢。** 正在部署万象方案,要十几秒到一两分钟。`install` 和 `up` 会等到拼音可用,之后的启动很快。
 ## 它是怎么工作的
 
 从上往下是五层:应用、输入法框架、拼说mini 前端、Gateway 和万象后端。前端装在你的系统里;Gateway 和万象后端在后台以容器运行,平时不用管。
@@ -181,6 +181,17 @@ mini 一次只接一个拼音后端,默认是万象。仓库里还提供了雾�
 
 图的文字说明和 Mermaid 源在仓库的 `docs/architecture.md`。
 
+## 换后端
+
+mini 一次只接一个拼音后端,默认是万象。仓库里还提供了雾凇、白霜(同一个后端镜像换一份数据)以及青简、libime 两个原型后端。雾凇和白霜用一键脚本的 `--wanxiang-dir` 加 `--schema` 就能换;青简和 libime 的镜像已经发布到 GHCR,但一键脚本不会起它们,要用 compose 换。步骤和许可证说明见仓库里的 `deploy/README.md` 的「换后端」一节。
+
+## 遇到问题
+
+- **选了拼说mini 但没有候选。** 运行 `pinshuo-mini doctor`,它会逐项检查并给出处理办法。最常见的原因是重启后后端没起来、自启动没开,运行 `pinshuo-mini up` 即可。
+- **输入法列表里没有「Pinshuo mini」。** 前端包没装上,或者 fcitx5、IBus 还没重新加载。用 `rpm -q pinshuo-mini-fcitx5`(Debian 系用 `dpkg -l pinshuo-mini-fcitx5`)确认包已安装,再注销重新登录。
+- **后端起来不久就退出,`podman ps -a`(docker 用 `docker ps -a`)显示 OOMKilled。** 内存上限太低。后端默认 2 GB(稳态约 0.8 GB,第一次部署的峰值约 1 GB)。如果你把 `PINSHUO_WANXIANG_MEMORY` 调小了,改回来。
+- **拉镜像失败。** 确认能访问 `ghcr.io`。镜像是公开的,不需要登录。
+- **第一次启动很慢。** 正在部署万象方案,要十几秒到一两分钟。`install` 和 `up` 会等到拼音可用,之后的启动很快。
 - **和完整版拼说一起装。** 两者的 socket、容器、卷和输入法条目各自独立,可以共存,在输入法列表里分别选择。
 
 其他问题或想反馈,请到<a href={MINI_ISSUES_URL}>拼说mini 的 Issues</a>提出。
@@ -206,4 +217,4 @@ sudo dnf remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Fedora
 sudo apt remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Debian、Ubuntu
 ```
 
-手动用 compose 起的,用 `podman compose -f deploy/compose.yaml down` 停止并删除容器。
+手动用 compose 起的,用 `podman compose -f deploy/compose.yaml down`(docker 用 `docker compose -f deploy/compose.yaml down`)停止并删除容器。

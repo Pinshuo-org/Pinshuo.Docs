@@ -18,6 +18,7 @@ To type you need two parts: the **frontend** (the input method, installed from a
 ## Read this first
 
 - Pinshuo mini is under development. Treat it as a trial version.
+- Container runtimes: on Fedora, the one-command script started the Gateway and backend with podman 6.2 (rootless) and with docker 29.10 (daemon running as root), and pinyin produced candidates with both. Rootless docker, docker on Debian and Ubuntu, and the `build` command under docker have not been verified.
 - Typing has been tested on one real desktop only: Fedora 45 (KDE Wayland, fcitx5), with images that include real Wanxiang data and `pinshuo-mini-fcitx5` installed through DNF. Typing pinyin produces candidates and commits text. For IBus, Debian, Ubuntu and Windows, the frontend, Gateway and backend were tested only in containers or CI, not typed on a desktop.
 - The fcitx5 frontend needs fcitx5 **5.1.9 or newer**. Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
 - The RPMs are tested on Fedora 45 only and the debs on Debian 13 only. The Ubuntu 26.04 PPA package was built by Launchpad and installed in a clean container. The Arch packages are not published yet. Windows is built for x86_64 only.
@@ -25,7 +26,12 @@ To type you need two parts: the **frontend** (the input method, installed from a
 
 ## Linux: one command
 
-You need rootless podman (Fedora: `sudo dnf install podman`; Debian/Ubuntu: `sudo apt install podman`). `podman.socket` and `podman compose` are not needed.
+You need a container runtime. Either podman or docker works:
+
+- **podman**: rootless podman (Fedora: `sudo dnf install podman`; Debian/Ubuntu: `sudo apt install podman`).
+- **docker**: the daemon running, and your user allowed to use it without `sudo` (in the `docker` group, or rootless docker). See the Docker documentation for how to install it.
+
+`podman.socket`, `podman compose` and `docker compose` are not needed. If both are installed the script uses podman. To use docker, add `--runtime docker` to the command (or set `PINSHUO_RUNTIME=docker`); `install` and `update` remember the choice. podman and docker keep separate containers and volumes, so they **do not share your user dictionary**, and they use the same socket directory, so run only one at a time. To switch, run `pinshuo-mini down` with the old one first.
 
 <Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install`} />
 
@@ -33,10 +39,12 @@ To read the script first, download `pinshuo-mini.sh` and `SHA256SUMS` from the <
 
 The script does these things in order:
 
-1. Checks podman.
+1. Checks the container runtime (podman or docker).
 2. Pulls the Gateway and Wanxiang backend images and starts them, then waits until pinyin is available. The Wanxiang data is already in the image. The first start deploys the schema and can take a minute or two.
 3. Installs the input method frontend for your system (COPR on Fedora, an APT repository on Debian/Ubuntu). This uses `sudo`, and every command is printed before it runs.
 4. Installs itself to `~/.local/bin/pinshuo-mini`.
+
+<MiniFigure name="mini-install-flow" lang="en" alt="The four steps of the one-command install, and what you still do yourself" />
 
 Notes:
 
@@ -44,8 +52,6 @@ Notes:
 - The script does **not restart** your input method. After installing, reload fcitx5 or IBus yourself and add "Pinshuo mini" to the input method list. See [After installing](#after-installing-your-first-keystrokes).
 - Common commands: `pinshuo-mini status`, `doctor` (checks each item and suggests fixes), `logs wanxiang -f`, `down`, `update`, `autostart on` (start at login) and `uninstall`. `install --autostart` turns on autostart in one step.
 - To use your own Wanxiang data, for example with personal `*.custom.yaml` patches, run `pinshuo-mini restart --wanxiang-dir <dir> --save`. It overrides the data in the image.
-<MiniFigure name="mini-install-flow" lang="en" alt="The four steps of the one-command install, and what you still do yourself" />
-
 - To build the images from source, run `deploy/pinshuo-mini.sh build` in the repository, then `deploy/pinshuo-mini.sh install --local`.
 
 For options and troubleshooting, see `deploy/README.md` in the repository (in Chinese).
@@ -60,11 +66,16 @@ The easiest way is to let the script install only the backend:
 
 <Code lang="bash" code={`curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install --frontend none`} />
 
-You can also use the compose file in the repository. It needs `podman.socket` and Wanxiang data you prepare yourself (the steps are in `deploy/README.md`):
+You can also use the compose file in the repository. It is written for podman by default and needs `podman.socket` and Wanxiang data you prepare yourself (the steps are in `deploy/README.md`):
 
 <Code lang="bash" code={`git clone ${MINI_REPO_URL}.git
 cd pinshuo-mini
 podman compose -f deploy/compose.yaml up -d`} />
+
+With docker, set a few environment variables to replace the podman-specific options, then use `docker compose` (the variables and caveats are in the section "Running compose with docker" of `deploy/README.md` in the repository, in Chinese):
+
+<Code lang="bash" code={`PINSHUO_USERNS_MODE= PINSHUO_USER="$(id -u):$(id -g)" PINSHUO_LOG_DRIVER=json-file PINSHUO_LOG_MAX_SIZE=10m \\
+  docker compose -f deploy/compose.yaml up -d`} />
 
 The frontend connects to `$XDG_RUNTIME_DIR/pinshuo-mini/gateway.sock` by default (Linux). To change it, set the environment variable `PINSHUO_MINI_GATEWAY`, or put a `gateway` key in `~/.config/pinshuo-mini/frontend.toml`.
 
@@ -115,7 +126,7 @@ Download `pinshuo-mini-<version>-windows-x86_64-setup.exe` from the <a href={MIN
 
 - The installer is not code-signed, so the system may show a warning.
 - zh-CN must be in your language list, or the input method will not load.
-- The Windows frontend connects to `tcp:127.0.0.1:7001` by default. The one-command script does not support Windows: start the Gateway and the Wanxiang backend with `deploy/compose.tcp.yaml` from the repository, which maps the port to the local loopback only. Port forwarding from podman on Windows has not been verified. See `deploy/README.md` and `frontends/tsf/README.md` in the repository (both in Chinese).
+- The Windows frontend connects to `tcp:127.0.0.1:7001` by default. The one-command script does not support Windows: start the Gateway and the Wanxiang backend with `deploy/compose.tcp.yaml` from the repository, which maps the port to the local loopback only. Port forwarding from podman on Windows has not been verified (docker has not been verified either). See `deploy/README.md` and `frontends/tsf/README.md` in the repository (both in Chinese).
 
 ### Check what you downloaded
 
@@ -129,7 +140,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 
 Both the one-command script and the manual install continue here. Make sure the backend is running before you enable the input method.
 
-1. **Check that the backend is ready.** Run `pinshuo-mini doctor`. For a manual install, run `podman ps` and check that both `pinshuo-mini-gateway` and `pinshuo-mini-wanxiang` are running. Continue once you see "拼音可用" (pinyin is available). If the frontend is installed but the backend is not running, you can switch to the input method but no candidates appear.
+1. **Check that the backend is ready.** Run `pinshuo-mini doctor`. For a manual install, run `podman ps` (`docker ps` with docker) and check that both `pinshuo-mini-gateway` and `pinshuo-mini-wanxiang` are running. Continue once you see "拼音可用" (pinyin is available). If the frontend is installed but the backend is not running, you can switch to the input method but no candidates appear.
 2. **Make the input method load the new frontend.**
    - fcitx5: after a new install or an upgrade, fcitx5 must reload its plugins. The safest way is to log out and back in. On KDE Wayland, do not `kill` fcitx5 by hand, because the whole desktop loses input. On other desktops you can use `fcitx5 -r`.
    - IBus: run `ibus restart`.
@@ -141,17 +152,6 @@ Both the one-command script and the manual install continue here. Make sure the 
 
 **Start at login.** The Gateway socket lives under `/run`, which is cleared on reboot or re-login, and the containers do not come back by themselves. Run `pinshuo-mini autostart on` once (or install with `--autostart`), and the backend will start at every login.
 
-## Switching backends
-
-Pinshuo mini connects to one pinyin backend at a time, Wanxiang by default. The repository also provides Rime-ice (雾凇) and Rime-frost (白霜), which are the same backend image with different data, and two prototype backends, Qingjian and libime. For Rime-ice and Rime-frost, the one-command script's `--wanxiang-dir` and `--schema` are enough. The Qingjian and libime images are published to GHCR, but the script does not start them; switch to them with compose. The steps and the license notes are in the "换后端" (switching backends) section of `deploy/README.md` in the repository.
-
-## Troubleshooting
-
-- **Pinshuo mini is selected but no candidates appear.** Run `pinshuo-mini doctor`; it checks each item and suggests a fix. The usual cause is a backend that did not restart after a reboot because autostart is off. Run `pinshuo-mini up`.
-- **"Pinshuo mini" is not in the input method list.** The frontend package is not installed, or fcitx5/IBus has not reloaded. Confirm the package with `rpm -q pinshuo-mini-fcitx5` (on Debian-based systems, `dpkg -l pinshuo-mini-fcitx5`), then log out and back in.
-- **The backend exits soon after starting, and `podman ps -a` shows OOMKilled.** The memory limit is too low. The backend defaults to 2 GB (about 0.8 GB in steady state, about 1 GB at the peak of the first deployment). If you lowered `PINSHUO_WANXIANG_MEMORY`, set it back.
-- **Pulling the images fails.** Make sure `ghcr.io` is reachable. The images are public and need no login.
-- **The first start is slow.** The Wanxiang schema is being deployed, which takes from ten-odd seconds to a minute or two. `install` and `up` wait until pinyin is available. Later starts are quick.
 ## How it works
 
 Five layers from top to bottom: the app, the input method framework, the Pinshuo mini frontend, the Gateway and the Wanxiang backend. The frontend is installed in your system; the Gateway and the Wanxiang backend run as containers in the background, and you rarely need to touch them.
@@ -181,6 +181,17 @@ One keystroke path (type `ni`, then pick a word, page, or cancel):
 
 The text notes and the Mermaid sources are in `docs/architecture.md` in the repository.
 
+## Switching backends
+
+Pinshuo mini connects to one pinyin backend at a time, Wanxiang by default. The repository also provides Rime-ice (雾凇) and Rime-frost (白霜), which are the same backend image with different data, and two prototype backends, Qingjian and libime. For Rime-ice and Rime-frost, the one-command script's `--wanxiang-dir` and `--schema` are enough. The Qingjian and libime images are published to GHCR, but the script does not start them; switch to them with compose. The steps and the license notes are in the "换后端" (switching backends) section of `deploy/README.md` in the repository.
+
+## Troubleshooting
+
+- **Pinshuo mini is selected but no candidates appear.** Run `pinshuo-mini doctor`; it checks each item and suggests a fix. The usual cause is a backend that did not restart after a reboot because autostart is off. Run `pinshuo-mini up`.
+- **"Pinshuo mini" is not in the input method list.** The frontend package is not installed, or fcitx5/IBus has not reloaded. Confirm the package with `rpm -q pinshuo-mini-fcitx5` (on Debian-based systems, `dpkg -l pinshuo-mini-fcitx5`), then log out and back in.
+- **The backend exits soon after starting, and `podman ps -a` (`docker ps -a` with docker) shows OOMKilled.** The memory limit is too low. The backend defaults to 2 GB (about 0.8 GB in steady state, about 1 GB at the peak of the first deployment). If you lowered `PINSHUO_WANXIANG_MEMORY`, set it back.
+- **Pulling the images fails.** Make sure `ghcr.io` is reachable. The images are public and need no login.
+- **The first start is slow.** The Wanxiang schema is being deployed, which takes from ten-odd seconds to a minute or two. `install` and `up` wait until pinyin is available. Later starts are quick.
 - **Installing alongside the full Pinshuo.** The two use separate sockets, containers, volumes and input method entries, so they can coexist. Choose each one in the input method list.
 
 For anything else, or to give feedback, open an issue in <a href={MINI_ISSUES_URL}>the Pinshuo mini issues</a>.
@@ -206,4 +217,4 @@ sudo dnf remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Fedora
 sudo apt remove pinshuo-mini-fcitx5 pinshuo-mini-ibus     # Debian, Ubuntu
 ```
 
-If you started the containers with compose, stop and remove them with `podman compose -f deploy/compose.yaml down`.
+If you started the containers with compose, stop and remove them with `podman compose -f deploy/compose.yaml down` (`docker compose -f deploy/compose.yaml down` with docker).
