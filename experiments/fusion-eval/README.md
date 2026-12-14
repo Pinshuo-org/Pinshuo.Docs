@@ -5,14 +5,16 @@
 
 - 方案(本文):要回答什么问题、怎么测、怎么算、哪里会错。
 - 结果和结论:[`results/REPORT.md`](results/REPORT.md)(每次重跑更新,并记录版本和日期)。
+- 前三名加权评分(第 1 名 5 分、第 2 名 3 分、第 3 名 2 分)下,简单多数投票的融合是否好于各单引擎:[`results/top3_weighted.md`](results/top3_weighted.md)(用 `scripts/top3_weighted.py`,融合用 `fuse_vote.py`)。
 - 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)(`raw_20261213.jsonl.xz`,解压后即各引擎一行一条;分层结果见 [`results/`](results/),先读 `results/REPORT.md`)。
-- 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集和融合程序在产品仓库
-  `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(它直接引入生产的 `pinyin_merge.rs`,所以测的就是线上那份排序代码)。
+- 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集程序在产品仓库
+  `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(`collect`);融合是本目录的 `scripts/fuse_vote.py`(简单多数投票),不再用那个程序里的生产融合(`fuse`)。
 
 ## 1. 要回答的问题
 
-拼说同时问多个拼音输入法引擎,在 Gateway 里把候选融合起来(决策 0009、0018:覆盖度优先、多数一致、RRF、首位锚定)。
-这个方案到底有没有用?具体拆成三个可检验的假设:
+拼说同时问多个拼音输入法引擎,把它们的候选融合起来。**融合本身**有没有用?
+2026-12-14 起,本实验只研究"最简单的融合"——**简单多数投票**(见第 2 节)——是否好于单个引擎;
+**不考虑生产的优先级顺序和锚定引擎**(生产算法的结果取决于引擎排序,不是在回答"融合本身有没有用")。具体拆成三个可检验的假设:
 
 | 编号 | 假设 | 判据 |
 | --- | --- | --- |
@@ -27,10 +29,14 @@
 ## 2. 被测对象
 
 - **对照组(单引擎)**:每个后端单独,取它自己返回的第 1 项。
-- **实验组(融合)**:同一批后端的回答,经生产代码 `pinyin_merge::merge`(含 `normalize_consumed`、`letters_before`、前 3 页截断)融合,取第 1 项。
-  引擎顺序就是优先级,第一个是锚定引擎,与 Gateway 自动登记的顺序一致:
-  `doubao、wanxiang、rime-frost、rime-ice、qingjian、libime、sogou、xunfei、qqpinyin、baidu、wetype`(11 路;讯飞、百度、微信输入法的容器在采集当天一度不可用,2026-12-13 重启后恢复)。
-- 融合不含决策 0022 的上下文重排(评测里没有上下文),也不含 0018 的读深(第 1 页已经决定首选)。
+- **实验组(融合)**:同一批后端的回答,经**简单多数投票**(`scripts/fuse_vote.py`)融合,取第 1 项。规则:
+  - 候选的身份是(文字, 消耗的字母数);文字相同但消耗字母数不同的算两个候选。
+  - 每个参与的引擎给自己的第 1 个候选投 1 票;票数多者在前(相对多数,不要求过半)。
+  - 票数相同时,比各引擎名次倒数之和(Σ 1/名次,引擎没给这个候选就不加);仍然相同时按(文字, 消耗字母数)的字典序。
+  - 没有权重、没有优先级、没有锚定引擎:**引擎的顺序不影响结果**。只有 1 个引擎时,结果就是它自己的顺序(与生产代码对单引擎的结果逐条一致,已核对)。
+  - 名次只看融合结果的前 15 项(3 页)。
+- 融合不含生产融合的覆盖度优先、读深、上下文重排(评测里没有上下文)。参与规则与生产一致:这一路必须成功、有候选、页大小为 5、预编辑字母数等于输入字母数,否则这个输入上它不投票。
+- 引擎:`doubao、wanxiang、rime-frost、rime-ice、qingjian、libime、sogou、xunfei、qqpinyin、baidu`(10 路;微信输入法 wetype 不参与融合,见第 5 节)。
 
 ## 3. 语料
 
@@ -66,16 +72,16 @@
 - 可以中断后续跑(`collect` 跳过已成功的记录)。
 - 单实例后端(搜狗、豆包、百度、QQ、万象)每个输入要几百毫秒到十几秒,所以慢引擎只跑语料的前一部分,见"5. 分层"。
 
-### 4.2 离线融合(`pinyin_eval fuse`)
+### 4.2 离线融合(`scripts/fuse_vote.py`)
 
 所有子集共用同一份后端回答,所以比较是**成对**的:同一个输入、同一批回答,只有"参与融合的引擎集合"不同。
 对每个输入、每个子集:
 
 1. 去掉本输入里没有候选、页大小不是 5、预编辑字母数与输入不符的那一路(与 `pinyin_multi::install` 的丢路条件一致)。
-2. 剩下的各路按优先级交给 `merge(lists, total, 15)`。
+2. 剩下的各路按第 2 节的简单多数投票规则排序,保留前 15 项。
 3. 在融合结果里找"文字等于标准答案且消耗全部字母"的候选,记它的名次(1 起,没有为 0)。
 
-不经过真实 Gateway 的原因:(a) 一次采集可以回放任意子集(9 个引擎共 511 个子集);(b) 不受 Gateway 的限时丢路(150 毫秒,决策 0009)影响,
+不经过真实 Gateway 的原因:(a) 一次采集可以回放任意子集(10 个引擎共 1023 个子集);(b) 不受 Gateway 的限时丢路(150 毫秒,决策 0009)影响,
 量的是排序算法本身,延迟和丢路另作评测(`tools/pinshuo-latency`)。
 
 ### 4.3 完整样本
@@ -97,7 +103,7 @@
 微信输入法(wetype)同样采满 35000 条,但它在持续输入下会丢字母、桥接崩溃,不参与融合分析,只报可靠性(见 `results/REPORT.md` 第 6 节)。
 百度和搜狗的后端在采集中途出现过"重置失效"和"桥接断开",靠重启容器后续采补齐;原始数据只保留成功的记录,同一输入有成功和失败记录时取成功的。
 
-每层的 N 和结果见 `results/tier_F.md`、`tier_C.md`、`tier_W.md`(`results/REPORT.md` 的叙述仍基于 2026-12-13 的早期前缀数据,待按全量结果更新)。
+每层的 N 和结果见 `results/tier_F.md`、`tier_C.md`、`tier_W.md`;组合和路数的影响见 `results/subset_study_C.md`、`subset_study_W.md`;叙述见 `results/REPORT.md`。
 层与层之间的样本是嵌套的,可以直接比较。
 
 ## 6. 指标
@@ -125,11 +131,11 @@
 
 1. **标准拼音有噪声。** pypinyin 的多音字误读会让所有引擎同时答错,拉低绝对值但不影响成对比较。
 2. **整句匹配过严。** 同音候选合理时仍算错;诗词场景尤其低(引擎按现代语言模型排序,古诗句不通顺)。
-3. **引擎不独立。** Rime 系(wanxiang、rime-ice、rime-frost)是同一个 librime 加不同方案,"多数一致"会被放大(决策 0031 已说明)。
+3. **引擎不独立。** Rime 系(wanxiang、rime-ice、rime-frost)是同一个 librime 加不同方案,它们的票会同向,简单多数投票里相当于多算了几票。
 4. **个性化。** 各引擎可能带着用户本机已有的用户词库、云端画像,结果不是"出厂状态";采集本身不选词,不会写入新的学习。
 5. **引擎版本和时间。** 商业引擎(搜狗、豆包、QQ、百度)随版本和网络状态变化;采集当时用 `scripts/engine_meta.sh` 记下各引擎容器的镜像标签、镜像 ID、构建时间、启动时间,以及各引擎的软件版本(商业输入法的安装包版本、libime 的 rpm 包、Rime 系的 git 提交和方案指纹、青简词库指纹;见第 9 节第 2b 步)。2026-12-13 这批采集**没有当场记**,只有事后快照,不能当作采集时的版本(见 `results/REPORT.md` 第 7 节)。
 6. **语料不等于真实输入。** 分句来自公开文本,不是用户一口气敲的话;对话语料(Belle)是 ChatGPT 对话里的人类一方,偏书面;没有符号、数字、中英混输。
-7. **没有量延迟和丢路。** 线上有 150 毫秒限时,慢引擎常被丢,实际收益会低于这里的"理想融合"。
+7. **融合结果是"理想融合"。** 这里所有引擎都参与;线上有 150 毫秒限时,慢引擎(万象、搜狗)会被丢,延迟另见 `results/latency.md`。
 8. **机器负载。** 采集期间机器上还有别的负载,只影响耗时,不影响候选内容。
 
 ## 9. 复现
@@ -151,17 +157,24 @@ scripts/engine_meta.sh data/engine_meta_<日期>_end.json   <产品仓库> <适�
 # 追加写进 `<--out 文件>.software.jsonl`(每次采集每个引擎一行,后端没报告的字段是 null)。
 # 这是后端启动时从安装的程序、包数据库或方案文件里读的值,比事后查的快照更接近采集时的状态;需要后端用带这项功能的镜像(2026-12-13 的采集用的是旧镜像,没有)。
 
-# 3. 融合所有子集,再统计、出表
+# 3. 简单多数投票融合所有子集,再统计、出表(分层见第 5 节;不需要产品仓库的程序)
 python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt
-pinyin_eval fuse --corpus corpus/corpus.jsonl --raw raw/all.jsonl --subsets subsets.txt --out fused.json --limit N
+python scripts/fuse_vote.py --corpus corpus/corpus.jsonl --raw data/raw_20261213.jsonl.xz --subsets subsets.txt --out fused.json
 python scripts/analyze.py --fused fused.json --full x --out results/tier
 python scripts/report.py results/tier.json > results/tier.md
+# 一键跑三层:scripts/run_tiers.sh corpus/corpus.jsonl data/raw_20261213.jsonl.xz results
 
-# 4. 锚点(优先级)研究:把优先级换成按首选命中率降序,在留出集上评估
-python scripts/anchor_study.py --fused fused.json > results/anchor_study.md
+# 4. 路数和组合的影响(偶数序号输入上挑子集,奇数序号输入上评):
+python scripts/subset_study.py --fused fused.json > results/subset_study.md
+
+# 5. 前三名加权评分(第 1 名 5 分、第 2 名 3 分、第 3 名 2 分;融合仍用简单多数投票,与引擎顺序无关)
+python scripts/top3_weighted.py --emit-subsets > subsets_top3.txt      # 10 个单引擎 + F、C、W 三层的全部引擎
+python scripts/fuse_vote.py --corpus corpus/corpus.jsonl --raw data/raw_20261213.jsonl.xz --subsets subsets_top3.txt --out fused_top3.json
+python scripts/top3_weighted.py --fused fused_top3.json > results/top3_weighted_tables.md
+# results/top3_weighted.md = 人工写的结论 + 这份表格(第 1 节起)
 ```
 
-采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步(原始回答不变)。
+采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步及之后(原始回答不变)。
 
 ## 10. 落盘的数据:不只是首选
 
@@ -191,4 +204,4 @@ python scripts/anchor_study.py --fused fused.json > results/anchor_study.md
 
 各引擎实际能给出的候选数不同:libime、qingjian、rime-frost、rime-ice、doubao、wanxiang 平均约 27~29 个;搜狗、QQ、讯飞的桥接只暴露首页 5 个;百度 9 个。分析第 2、3 候选时以首页 5 个为准,各引擎都有。
 
-融合结果是派生的,不落盘:换算法或要看融合后的前三项时,用 `pinyin_eval fuse --dump <文件> --dump-top 3` 从原始回答现算。
+融合结果是派生的,不落盘:换算法或要看融合后的前三项时,用 `scripts/fuse_vote.py` 从原始回答现算(需要导出融合后的候选时在脚本里加,目前只输出名次、字错率和首字)。
