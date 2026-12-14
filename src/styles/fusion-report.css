@@ -4,7 +4,7 @@
    engine, brown-grey is everything else. The roles keep the same colour in every figure. Figures are build-time SVG and HTML,
    no script. Hairlines only, no shadows. */
 
-:root:has(.fr-plate) {
+:root:has(:is(.fr-plate, .ml)) {
   --fr-paper: var(--sl-color-bg);
   --fr-paper-2: var(--sl-color-gray-6);
   --fr-plate: var(--sl-color-bg);
@@ -19,7 +19,7 @@
   --fr-on-fill: #211c16;
   --fr-serif: inherit;
 }
-:root[data-theme="dark"]:has(.fr-plate) {
+:root[data-theme="dark"]:has(:is(.fr-plate, .ml)) {
   --fr-fusion: #fb923c;
   --fr-best: #2dd4bf;
   --fr-mute: #8f8068;
