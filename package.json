@@ -32,6 +32,7 @@
     "verify:built-residue": "node ./scripts/verify-built-residue.mjs",
     "verify:residue": "node ./scripts/verify-residue.mjs",
     "test:residue": "node --test ./tests/residue.test.mjs",
+    "test:fusion-method": "node --test ./tests/fusion-method.test.mjs",
     "test:blog-heading-validation": "node --test ./tests/blog-heading-validation.test.mjs",
     "test:blog-seo-description": "node --test ./tests/blog-seo-description.test.mjs",
     "test:blog-i18n-completeness": "node --test ./tests/blog-i18n-completeness.test.mjs",
