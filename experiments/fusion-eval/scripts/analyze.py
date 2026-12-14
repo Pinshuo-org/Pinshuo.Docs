@@ -42,13 +42,22 @@ def mcnemar_p(b: int, c: int) -> float:
 
 
 def boot_diff(a: np.ndarray, b: np.ndarray, rng) -> tuple[float, float, float]:
-    """成对自助:a、b 是同长度的 0/1 向量,返回 (mean(a)-mean(b), 下界, 上界)。"""
-    d = a.astype(np.float64) - b.astype(np.float64)
+    """成对自助:a、b 是同长度的 0/1 向量,返回 (mean(a)-mean(b), 下界, 上界)。
+
+    每个输入的差 d 只取 +1、0、-1,所以"有放回重采样 n 个输入再求均值"等价于:
+    从 Multinomial(n, [p(+1), p(0), p(-1)]) 抽一组计数,均值 = (c(+1) - c(-1)) / n。
+    这是同一个自助分布的精确抽样,不必为每次重采样展开 n 个下标,快几个数量级
+    (全量 35000 条、上千个子集时,逐下标重采样要几个小时)。
+    """
+    d = a.astype(np.int8) - b.astype(np.int8)
     n = len(d)
     if n == 0:
         return (float("nan"),) * 3
-    idx = rng.integers(0, n, size=(BOOT, n))
-    means = d[idx].mean(axis=1)
+    n_pos = int((d == 1).sum())
+    n_neg = int((d == -1).sum())
+    probs = np.array([n_pos, n - n_pos - n_neg, n_neg], dtype=np.float64) / n
+    counts = rng.multinomial(n, probs, size=BOOT)
+    means = (counts[:, 0] - counts[:, 2]) / n
     return float(d.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
