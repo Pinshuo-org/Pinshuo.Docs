@@ -96,12 +96,6 @@ def main():
     print("| --- | --- | --- |")
     for a in d["agreement"]:
         print(f"| {a['engines_correct']} | {a['n']} | {pct(a['fused_top1'])} |")
-    print()
-    print("**引擎数曲线(所有 k 路子集的 top1:平均 / 最小 / 最大)**\n")
-    print("| 路数 | 子集数 | 平均 | 最小 | 最大 |")
-    print("| --- | --- | --- | --- | --- |")
-    for c in d["size_curve"]:
-        print(f"| {c['k']} | {c['subsets']} | {pct(c['mean'])} | {pct(c['min'])} | {pct(c['max'])} |")
 
 
 if __name__ == "__main__":

@@ -5,13 +5,15 @@
 "降序优先级"= 在偶数序号输入上按单引擎首选命中率从高到低排序;在奇数序号输入(留出集)上评估,避免用同一批数据选序再打分。
 输出 Markdown 表。
 """
-import argparse, json, math, random
+import argparse, json, math
 from math import comb
+
+import numpy as np
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--fused", required=True)
-ap.add_argument("--prod", default="doubao,rime-frost,rime-ice,qingjian,libime,sogou,xunfei,qqpinyin,baidu")
-ap.add_argument("--order", default="qqpinyin,rime-frost,libime,sogou,doubao,rime-ice,baidu,qingjian,xunfei",
+ap.add_argument("--prod", default="doubao,wanxiang,rime-frost,rime-ice,qingjian,libime,sogou,xunfei,qqpinyin,baidu")
+ap.add_argument("--order", default="wanxiang,qqpinyin,libime,rime-frost,sogou,rime-ice,doubao,baidu,qingjian,xunfei",
                 help="降序优先级(要先用它生成子集再 fuse);脚本会核对它与偶数序号输入上的单引擎排序是否一致")
 ap.add_argument("--seed", type=int, default=20261213)
 ap.add_argument("--boot", type=int, default=10000)
@@ -36,11 +38,15 @@ def mcnemar(x, y, idx):
     return b, c, p
 
 def boot(x, y, idx):
-    rnd = random.Random(a.seed)
-    v = [int(hit(x, i)) - int(hit(y, i)) for i in idx]
+    """成对自助 95% CI(百分点)。每个输入的差只取 +1、0、-1,用 Multinomial 一次抽出计数,
+    与逐下标重采样是同一个自助分布,但快得多(同 analyze.py 的 boot_diff)。"""
+    v = np.array([int(hit(x, i)) - int(hit(y, i)) for i in idx], dtype=np.int8)
     m = len(v)
-    ds = sorted(100 * sum(v[rnd.randrange(m)] for _ in range(m)) / m for _ in range(a.boot))
-    return ds[int(0.025 * a.boot)], ds[int(0.975 * a.boot)]
+    n_pos, n_neg = int((v == 1).sum()), int((v == -1).sum())
+    probs = np.array([n_pos, m - n_pos - n_neg, n_neg], dtype=np.float64) / m
+    counts = np.random.default_rng(a.seed).multinomial(m, probs, size=a.boot)
+    ds = 100 * (counts[:, 0] - counts[:, 2]) / m
+    return float(np.percentile(ds, 2.5)), float(np.percentile(ds, 97.5))
 
 print(f"在留出集(奇数序号输入,{len(B)} 条)上评估。优先级顺序 `{','.join(order)}` 按单引擎首选命中率从高到低排;"
       f"在偶数序号输入({len(A)} 条)上重新排得到 `{','.join(derived)}`,前 4 位{'一致' if derived[:4] == order[:4] else '不一致'}。\n")

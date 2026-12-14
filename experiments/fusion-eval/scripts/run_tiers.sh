@@ -12,7 +12,7 @@
 # 每层枚举参与引擎的所有子集(2^k − 1 个),引擎顺序就是生产的优先级顺序。
 set -euo pipefail
 BIN=$1 CORPUS=$2 RAW=$3 OUT=$4
-NF=${5:-14000} NC=${6:-3500} NW=${7:-700}
+NF=${5:-35000} NC=${6:-35000} NW=${7:-35000}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PY=${PYTHON:-python3}
 mkdir -p "$OUT"

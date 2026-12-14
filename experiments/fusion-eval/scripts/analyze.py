@@ -184,23 +184,11 @@ def main():
                 }
             )
 
-    # 引擎数曲线:同样大小的所有子集(按生产优先级顺序)首选命中率的平均、最小、最大。
-    sizes = {}
-    for key, r in results.items():
-        if not set(r["subset"]) <= set(full_engines):
-            continue
-        sizes.setdefault(len(r["subset"]), []).append(float((np.array(r["rank"])[complete] == 1).mean()))
-    size_curve = [
-        {"k": k, "subsets": len(v), "mean": float(np.mean(v)), "min": float(np.min(v)), "max": float(np.max(v))}
-        for k, v in sorted(sizes.items())
-    ]
-
     out = {
         "agreement": agreement,
         "oracle_top1": oracle,
         "best_single": best_single,
         "by_length": by_length,
-        "size_curve": size_curve,
         "full_subset": full_engines,
         "complete": int(complete.sum()),
         "scenarios": scenarios,
