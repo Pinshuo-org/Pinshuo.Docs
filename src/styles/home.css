@@ -89,6 +89,14 @@
 :root:has(.pin-home) #_top {
   display: none;
 }
+/* Documentation-page furniture that Hagilight adds to the header of every page. The homepage is not a documentation page, so these are
+   hidden here only (the plugin's components are not overridden, and every other page keeps them): the content-width toggle, the
+   header's support link and the RSS icon. The footer is Hagilight's own, unchanged. */
+:root:has(.pin-home) .hagilight-content-width-toggle,
+:root:has(.pin-home) .header-links a[data-ga-label="support"],
+:root:has(.pin-home) .social-icons {
+  display: none;
+}
 
 .pin-home {
   --ph-pad: clamp(1.25rem, 4.5vw, 3.5rem);
