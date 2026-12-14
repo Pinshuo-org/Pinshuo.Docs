@@ -1,0 +1,93 @@
+---
+// Figure 7: the seven scenes. Per scene: fusion minus the strongest single engine of that scene, on Top 3 weighted (dot with 95% interval)
+// and on Top 1 (ring, computed from the per-scene table). Comparing with the best engine per scene is generous to the single engines.
+import Plate from "./Plate.astro"
+import { SCENES, ENGINES } from "../../data/fusion-eval"
+import { ci, engineName, f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const x0 = 196
+const x1 = 560
+const x = lin(-20, 8, x0, x1)
+const top = 74
+const rowH = 44
+const H = top + SCENES.length * rowH + 46
+const ticks = [-20, -16, -12, -8, -4, 0, 4, 8]
+const name = (id: string) => engineName(ENGINES.find((e) => e.id === id) ?? { zh: id, en: id }, locale)
+const rows = SCENES.map((s) => ({ ...s, top1Diff: Math.round((s.fusionTop1 - s.bestTop1) * 10) / 10 }))
+
+const heading = pick(locale, "Top 3 加权下七个场景有五个更高,词语持平,诗词低很多", "On Top 3 weighted: higher in five of seven scenes, level on words, far lower on poetry")
+const caption = pick(
+  locale,
+  "每个场景 5000 条输入,融合减去该场景里最强单引擎(百分点)。实心点是 Top 3 加权,横线是 95% 置信区间;空心圈是 Top 1。零线是该场景最强的单引擎。",
+  "5,000 inputs per scene; fusion minus the strongest single engine of that scene, in percentage points. The solid dot is Top 3 weighted with its 95% interval; the ring is Top 1. The zero line is the strongest single engine of the scene.",
+)
+const note = pick(
+  locale,
+  "每个场景都拿事后挑出来的最强引擎比,对融合不利。Top 1 的差由场景表计算,没有置信区间。诗词里只有 QQ拼音能整句命中(20.6%),其余引擎 0.5% 到 2.0%,一张票选不中它。",
+  "Each scene is compared with the best engine picked after the fact, which is hard on the fusion. The Top 1 differences are computed from the per-scene table and carry no interval. In poetry only QQ Pinyin can hit the whole sentence (20.6%); the other engines score 0.5% to 2.0%, and one vote cannot win.",
+)
+const table = {
+  head: pick(
+    locale,
+    ["场景", "融合 Top 1 (%)", "场景最强 Top 1 (%)", "Top 1 差(百分点)", "融合 加权 (%)", "场景最强 加权 (%)", "加权差(百分点)", "加权差 95% 置信区间"],
+    ["Scene", "Fusion Top 1 (%)", "Scene best Top 1 (%)", "Top 1 difference", "Fusion weighted (%)", "Scene best weighted (%)", "Weighted difference", "Weighted 95% CI"],
+  ),
+  rows: rows.map((s) => [
+    pick(locale, s.zh, s.en),
+    f1(s.fusionTop1),
+    `${f1(s.bestTop1)} (${name(s.bestTop1Id)})`,
+    sgn(s.top1Diff),
+    f1(s.fusionW),
+    `${f1(s.bestW)} (${name(s.bestWId)})`,
+    sgn(s.wDiff),
+    ci(s.wLo, s.wHi),
+  ]),
+}
+const aria = pick(
+  locale,
+  "点图:融合在 7 个场景中相对场景最强单引擎的差。Top 3 加权:问答 +6.6、新闻 +6.3、对话 +4.7、人名地名 +3.8、百科 +3.4、词语 −0.1、诗词 −15.8。",
+  "Dot plot of fusion minus the scene's strongest single engine in 7 scenes. Top 3 weighted: Q&A +6.6, news +6.3, chat +4.7, names +3.8, encyclopedia +3.4, words −0.1, poetry −15.8.",
+)
+---
+
+<Plate no={7} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    <g transform="translate(8 20)">
+      <circle class="fr-dot fr-fusion" cx="6" cy="0" r="5" />
+      <text x="18" y="4">{pick(locale, "Top 3 加权(含 95% 区间)", "Top 3 weighted (with 95% interval)")}</text>
+      <circle class="fr-ring" cx="262" cy="0" r="4.5" />
+      <text x="274" y="4">{pick(locale, "Top 1(计算值)", "Top 1 (computed)")}</text>
+    </g>
+    {ticks.map((t) => <line class="fr-grid" x1={x(t)} x2={x(t)} y1={top - 14} y2={H - 38} />)}
+    <line class="fr-zero" x1={x(0)} x2={x(0)} y1={top - 14} y2={H - 38} />
+    {ticks.map((t) => <text x={x(t)} y={H - 20} text-anchor="middle" class="fr-num">{t > 0 ? `+${t}` : t === 0 ? "0" : `−${Math.abs(t)}`}</text>)}
+    <text x={x1 + 22} y={top - 28} class="fr-t-strong">{pick(locale, "加权差 [95% 区间]", "Weighted diff [95% CI]")}</text>
+    <text x={x1 + 22} y={top - 10}>{pick(locale, "Top 1 差", "Top 1 diff")}</text>
+    {
+      rows.map((s, i) => {
+        const yy = top + i * rowH + rowH / 2 - 4
+        return (
+          <g class="fr-row fr-fusion">
+            <title>{`${pick(locale, s.zh, s.en)}: Top 3 ${sgn(s.wDiff)} ${ci(s.wLo, s.wHi)}; Top 1 ${sgn(s.top1Diff)}`}</title>
+            <text x={x0 - 22} y={yy + 4.2} text-anchor="end" class="fr-t-strong">{pick(locale, s.zh, s.en)}</text>
+            <text x={x0 - 22} y={yy + 19} text-anchor="end" class="fr-t-mute">{pick(locale, `场景最强:${name(s.bestWId)}`, `best: ${name(s.bestWId)}`)}</text>
+            <line class="fr-whisker" x1={x(s.wLo)} x2={x(s.wHi)} y1={yy} y2={yy} />
+            <circle class="fr-dot" cx={x(s.wDiff)} cy={yy} r="5.5" />
+            <circle class="fr-ring" cx={x(s.top1Diff)} cy={yy + 14} r="4.5" />
+            <text x={x1 + 22} y={yy + 4.2} class="fr-num fr-t-strong">{sgn(s.wDiff)}</text>
+            <text x={x1 + 62} y={yy + 4.2} class="fr-num">{ci(s.wLo, s.wHi)}</text>
+            <text x={x1 + 22} y={yy + 18.5} class="fr-num fr-t-mute">{sgn(s.top1Diff)}</text>
+          </g>
+        )
+      })
+    }
+  </svg>
+</Plate>

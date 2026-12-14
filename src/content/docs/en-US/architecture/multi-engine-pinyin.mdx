@@ -74,6 +74,7 @@ With several engines there is no single route for pinyin: all configured engines
 - Every key waits for each lane. A slow secondary engine drops out of the composition instead of slowing the first page. If a secondary engine keeps dropping out, raise `pinyin_lane_wait_ms`.
 - **Not built:** the part of decision 0018 where engines read deeper after a pause in typing and pages are integrated in the background. The ranking rules and the three-page cut are implemented, but no real engine declares the deep-read capability and nothing is pushed to the frontend as pages arrive.
 - **Verification status:** fusion, anchoring, dropping out and the replay after a pick have only been verified with fake engines and unit tests. It has not yet been tested end to end with two real pinyin engines.
+- **Offline evaluation:** whether "simple majority voting" helps at all was evaluated on 35,000 inputs and 10 real engines; see the [Fusion experiment report](/en-US/research/fusion-voting/). It tests the plainest voting, not the ordering rule above, so it is not the effect of this rule.
 
 ## Tunables
 

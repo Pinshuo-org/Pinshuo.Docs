@@ -1,0 +1,54 @@
+---
+// A numbered figure of the fusion report: the chart, a journal-style caption below it, and the numbers behind it as a table.
+// The chart goes in the default slot. It is drawn at build time (SVG or HTML), so the page needs no script.
+import "../../styles/fusion-report.css"
+import type { Locale } from "./chart"
+
+interface Props {
+  no: number
+  title: string
+  caption: string
+  locale: Locale
+  /** Extra line under the caption: what the marks mean, or what is computed rather than measured. */
+  note?: string
+  table?: { head: string[]; rows: string[][] }
+  /** Chart is a wide SVG that scrolls sideways on a phone: show the swipe hint. */
+  swipe?: boolean
+}
+
+const { no, title, caption, locale, note, table, swipe = true } = Astro.props
+const zh = locale === "zh-CN"
+const label = zh ? "图" : "Figure"
+const showData = zh ? "查看这张图的数据" : "Show the data behind this figure"
+---
+
+<figure class="fr-plate not-content" id={`fig-${no}`} aria-labelledby={`fig-${no}-cap`}>
+  {swipe && <p class="fr-swipe" aria-hidden="true">{zh ? "← 左右滑动看全图 →" : "← swipe to see the whole figure →"}</p>}
+  <div class="fr-plate-body"><slot /></div>
+  <figcaption id={`fig-${no}-cap`}>
+    <p class="fr-cap"><span class="fr-no">{label} {no}</span><strong>{title}</strong></p>
+    <p>{caption}</p>
+    {note && <p class="fr-note">{note}</p>}
+  </figcaption>
+  {
+    table && (
+      <details class="fr-data">
+        <summary>{showData}</summary>
+        <div class="fr-table-wrap">
+          <table>
+            <thead>
+              <tr>{table.head.map((h) => <th scope="col">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr>
+                  {row.map((cell, i) => (i === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    )
+  }
+</figure>

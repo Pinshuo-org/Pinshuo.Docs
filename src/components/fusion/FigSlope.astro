@@ -1,0 +1,109 @@
+---
+// Figure 1: the same 11 systems measured with two rulers. Left: Top 1. Right: Top 3 weighted. Both columns share one scale,
+// so a line that rises is a system that gains when the ruler counts positions 2 and 3.
+import Plate from "./Plate.astro"
+import { ENGINES, FUSION, BEST_ENGINE_ID } from "../../data/fusion-eval"
+import { engineName, f1, lin, pick, ranks, spread } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+const zh = locale === "zh-CN"
+
+const W = 720
+const H = 440
+const top = 92
+const bottom = 408
+const xL = 268
+const xR = 452
+const y = lin(34, 62, bottom, top)
+
+type Row = { id: string; label: string; a: number; b: number; role: "fusion" | "best" | "other" }
+const fusionLabel = pick(locale, "投票融合", "Vote fusion")
+const rows: Row[] = [
+  ...ENGINES.map((e) => ({
+    id: e.id,
+    label: engineName(e, locale),
+    a: e.top1,
+    b: e.weighted,
+    role: (e.id === BEST_ENGINE_ID ? "best" : "other") as Row["role"],
+  })),
+  { id: "fusion", label: fusionLabel, a: FUSION.top1, b: FUSION.weighted, role: "fusion" },
+]
+const rankA = ranks(rows.map((r) => r.a))
+const rankB = ranks(rows.map((r) => r.b))
+const fusionIdx = rows.length - 1
+const ya = rows.map((r) => y(r.a))
+const yb = rows.map((r) => y(r.b))
+const la = spread(ya, 15.5, top - 6, bottom + 6)
+const lb = spread(yb, 15.5, top - 6, bottom + 6)
+const draw = [...rows.keys()].sort((p, q) => (rows[p].role === "other" ? 0 : rows[p].role === "best" ? 1 : 2) - (rows[q].role === "other" ? 0 : rows[q].role === "best" ? 1 : 2))
+const rank = (n: number) => pick(locale, `第 ${n} 名`, `#${n}`)
+
+const heading = pick(locale, "换一把尺子,融合从第 3 名升到第 1 名", "Change the ruler and the fusion climbs from third to first")
+const caption = pick(
+  locale,
+  "同一批 35000 条输入、同一批回答,10 个单引擎和简单多数投票的融合各量两次。左列只看答案是不是第 1 项;右列把第 2、3 项也算分(第 1 项 5 分,第 2 项 3 分,第 3 项 2 分,再除以 5)。两列用同一把刻度,线往上走说明这个系统有答案排在第 2、3 项。",
+  "The same 35,000 inputs and the same answers, scored twice for each of the 10 single engines and for simple majority voting. The left column asks only whether the answer is the first candidate. The right column also scores positions 2 and 3 (5, 3 and 2 points, divided by 5). Both columns use one scale, so a line that rises belongs to a system that has the answer in position 2 or 3.",
+)
+const note = pick(
+  locale,
+  "橙色是融合,青色是最强单引擎(万象),灰褐色是其余 9 个单引擎。数值单位是百分点,每个引擎和融合都在同样的输入上量。",
+  "Orange is the fusion, teal is the strongest single engine (Wanxiang), and brown-grey is the other 9 engines. Values are percentages, measured on identical inputs.",
+)
+
+const table = {
+  head: pick(locale, ["系统", "Top 1 (%)", "Top 1 名次", "Top 3 加权 (%)", "Top 3 加权名次"], ["System", "Top 1 (%)", "Top 1 rank", "Top 3 weighted (%)", "Weighted rank"]),
+  rows: [...rows.keys()]
+    .sort((p, q) => rows[q].b - rows[p].b)
+    .map((i) => [rows[i].label, f1(rows[i].a), String(rankA[i]), f1(rows[i].b), String(rankB[i])]),
+}
+const aria = pick(
+  locale,
+  `斜率图:Top 1 与 Top 3 加权两把尺子下 11 个系统的得分。投票融合 Top 1 为 ${f1(FUSION.top1)}%,排第 ${rankA[fusionIdx]};Top 3 加权为 ${f1(FUSION.weighted)}%,排第 ${rankB[fusionIdx]}。`,
+  `Slope chart of 11 systems under two rulers. Vote fusion scores ${f1(FUSION.top1)}% on Top 1 (rank ${rankA[fusionIdx]}) and ${f1(FUSION.weighted)}% on Top 3 weighted (rank ${rankB[fusionIdx]}).`,
+)
+---
+
+<Plate no={1} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    {/* column heads */}
+    <text x={xL} y="30" text-anchor="middle" class="fr-t-strong fr-t-lg">{pick(locale, "首选命中 Top 1", "Top 1 hit")}</text>
+    <text x={xL} y="50" text-anchor="middle">{pick(locale, "只看第 1 项", "first candidate only")}</text>
+    <text x={xR} y="30" text-anchor="middle" class="fr-t-strong fr-t-lg">{pick(locale, "前三名加权 Top 3", "Top 3 weighted")}</text>
+    <text x={xR} y="50" text-anchor="middle">{pick(locale, "第 1/2/3 项得 5/3/2 分", "positions 1/2/3 earn 5/3/2")}</text>
+    <line class="fr-axis" x1={xL} x2={xL} y1={top - 14} y2={bottom + 14} />
+    <line class="fr-axis" x1={xR} x2={xR} y1={top - 14} y2={bottom + 14} />
+    {/* scale bar: 10 percentage points */}
+    <g>
+      <line class="fr-axis" x1="700" x2="700" y1={y(50)} y2={y(40)} />
+      <line class="fr-axis" x1="695" x2="705" y1={y(50)} y2={y(50)} />
+      <line class="fr-axis" x1="695" x2="705" y1={y(40)} y2={y(40)} />
+      <text x="690" y={(y(50) + y(40)) / 2} text-anchor="middle" transform={`rotate(-90 690 ${(y(50) + y(40)) / 2})`}>{pick(locale, "10 个百分点", "10 points")}</text>
+    </g>
+    {
+      draw.map((i) => {
+        const r = rows[i]
+        const cls = `fr-${r.role}`
+        const t = `${r.label}: ${f1(r.a)}% → ${f1(r.b)}%`
+        const leftText = r.role === "fusion" ? `${r.label} (${rank(rankA[i])})` : r.label
+        const rightText = r.role === "fusion" ? `${r.label} (${rank(rankB[i])})` : r.label
+        return (
+          <g class={`fr-row ${cls}`}>
+            <title>{t}</title>
+            <line class="fr-link" x1={xL} y1={ya[i]} x2={xR} y2={yb[i]} />
+            <circle class="fr-dot" cx={xL} cy={ya[i]} r={r.role === "fusion" ? 5.5 : 4} />
+            <circle class="fr-dot" cx={xR} cy={yb[i]} r={r.role === "fusion" ? 5.5 : 4} />
+            <line class="fr-leader" x1={xL - 7} y1={ya[i]} x2={xL - 15} y2={la[i]} />
+            <line class="fr-leader" x1={xR + 7} y1={yb[i]} x2={xR + 15} y2={lb[i]} />
+            <text class="fr-lab" x={xL - 20} y={la[i] + 4.2} text-anchor="end">{leftText}<tspan dx="8" class="fr-num">{f1(r.a)}</tspan></text>
+            <text class="fr-lab" x={xR + 20} y={lb[i] + 4.2}><tspan class="fr-num">{f1(r.b)}</tspan><tspan dx="8">{rightText}</tspan></text>
+          </g>
+        )
+      })
+    }
+  </svg>
+</Plate>

@@ -1,0 +1,98 @@
+---
+// Figure 4: fusion minus the strongest single engine, with 95% confidence intervals, for every ruler and every engine set.
+import Plate from "./Plate.astro"
+import { FOREST, ENGINES } from "../../data/fusion-eval"
+import { ci, engineName, f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const x0 = 214
+const x1 = 540
+const x = lin(-3, 14, x0, x1)
+const rowH = 25
+const gapH = 36
+const top = 70
+
+const groupLabel: Record<string, string> = {
+  top1: pick(locale, "Top 1(只看第 1 项)", "Top 1 (first candidate only)"),
+  w532: pick(locale, "Top 3 加权(5/3/2 分)", "Top 3 weighted (5/3/2 points)"),
+  w321: pick(locale, "Top 3 加权(3/2/1 分)", "Top 3 weighted (3/2/1 points)"),
+  hit3: pick(locale, "前三项命中(等权)", "Hit in first three (equal weight)"),
+  top5: pick(locale, "首页 Top 5 命中", "Hit in first page (Top 5)"),
+}
+const layerLabel = (layer: string, n: number) => pick(locale, `${layer} 层,${n} 路`, `Set ${layer}, ${n} engines`)
+const engName = (id: string) => engineName(ENGINES.find((e) => e.id === id) ?? { zh: id, en: id }, locale)
+
+type Placed = { kind: "head"; y: number; text: string } | { kind: "row"; y: number; label: string; d: (typeof FOREST)[number]["rows"][number]; group: string }
+const placed: Placed[] = []
+let y = top
+for (const g of FOREST) {
+  placed.push({ kind: "head", y, text: groupLabel[g.group] })
+  y += gapH - 6
+  for (const r of g.rows) {
+    placed.push({ kind: "row", y, label: layerLabel(r.layer, r.engines), d: r, group: g.group })
+    y += rowH
+  }
+  y += 10
+}
+const H = y + 34
+const ticks = [-2, 0, 2, 4, 6, 8, 10, 12, 14]
+const heading = pick(locale, "只看第 1 项时融合略低,把后面的位置算进去就一致更高", "Slightly lower on the first candidate alone, consistently higher once later positions count")
+const caption = pick(
+  locale,
+  "融合减去同一组引擎里最强单引擎的差(百分点),点是估计值,横线是 95% 置信区间(成对自助法)。零线上是最强单引擎本身。F、C、W 是三组引擎:5、9、10 路,逐层加入更多引擎。",
+  "Fusion minus the strongest single engine of the same engine set (percentage points). The dot is the estimate and the bar is the 95% confidence interval (paired bootstrap). The zero line is the strongest single engine itself. F, C and W are three engine sets of 5, 9 and 10 engines, each adding more engines.",
+)
+const note = pick(
+  locale,
+  "每一行的最强单引擎不同:F 层是 libime,C 层是 QQ拼音,W 层是万象(完整名单见数据表)。没有做多重比较校正。",
+  "The strongest single engine differs by set: libime in F, QQ Pinyin in C, Wanxiang in W (see the data table). No multiple-comparison correction was applied.",
+)
+const table = {
+  head: pick(
+    locale,
+    ["度量与引擎组", "融合 (%)", "最强单引擎", "最强单引擎 (%)", "差(百分点)", "95% 置信区间"],
+    ["Measure and engine set", "Fusion (%)", "Strongest single", "Strongest single (%)", "Difference (points)", "95% CI"],
+  ),
+  rows: FOREST.flatMap((g) => g.rows.map((r) => [`${groupLabel[g.group]} · ${layerLabel(r.layer, r.engines)}`, f1(r.fusion), engName(r.best), f1(r.bestValue), sgn(r.diff), ci(r.lo, r.hi)])),
+}
+const aria = pick(
+  locale,
+  "森林图:融合减最强单引擎的差。Top 1 在三组引擎上都略低于零(−0.5、−1.5、−0.6);Top 3 加权为 +3.9、+3.4、+4.4;Top 5 命中为 +9.3、+10.7、+12.0。",
+  "Forest plot of fusion minus the strongest single engine. Top 1 is slightly below zero in all three sets (−0.5, −1.5, −0.6). Top 3 weighted is +3.9, +3.4, +4.4. Top 5 hit is +9.3, +10.7, +12.0.",
+)
+---
+
+<Plate no={4} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    {ticks.map((t) => <line class="fr-grid" x1={x(t)} x2={x(t)} y1={top - 14} y2={H - 38} />)}
+    <line class="fr-zero" x1={x(0)} x2={x(0)} y1={top - 14} y2={H - 38} />
+    {ticks.map((t) => <text x={x(t)} y={H - 20} text-anchor="middle" class="fr-num">{t > 0 ? `+${t}` : t === 0 ? "0" : `−${Math.abs(t)}`}</text>)}
+    <text x={x0 - 4} y="24" text-anchor="start">{pick(locale, "← 融合更差", "← fusion worse")}</text>
+    <text x={x(0) + 8} y="24" text-anchor="start" class="fr-t-strong">{pick(locale, "= 最强单引擎", "= strongest single engine")}</text>
+    <text x={x(0) + 8} y="42" text-anchor="start">{pick(locale, "融合更好 →", "fusion better →")}</text>
+    <text x={x1 + 22} y="24" text-anchor="start" class="fr-t-strong">{pick(locale, "差(百分点)与 95% 区间", "Difference, 95% CI")}</text>
+    {
+      placed.map((p) =>
+        p.kind === "head" ? (
+          <text x="8" y={p.y + 4} class="fr-t-strong">{p.text}</text>
+        ) : (
+          <g class="fr-row fr-fusion">
+            <title>{`${p.label}: ${sgn(p.d.diff)} ${ci(p.d.lo, p.d.hi)}`}</title>
+            <text x={x0 - 18} y={p.y + 4.2} text-anchor="end">{p.label}</text>
+            <line class="fr-whisker" x1={x(p.d.lo)} x2={x(p.d.hi)} y1={p.y} y2={p.y} />
+            <circle class="fr-dot" cx={x(p.d.diff)} cy={p.y} r="4.5" />
+            <text x={x1 + 22} y={p.y + 4.2} class="fr-num fr-t-strong">{sgn(p.d.diff)}</text>
+            <text x={x1 + 70} y={p.y + 4.2} class="fr-num">{ci(p.d.lo, p.d.hi)}</text>
+          </g>
+        ),
+      )
+    }
+  </svg>
+</Plate>

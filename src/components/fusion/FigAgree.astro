@@ -1,0 +1,132 @@
+---
+// Figure 5: why voting helps. Left: how often the fused first candidate is right, given how many of the 10 engines are right.
+// Below it: how many inputs fall at each consensus level. Right: what the fusion wins or loses against picking one engine at random.
+import Plate from "./Plate.astro"
+import { AGREE, SAMPLE, ENGINE_COUNT, FUSION, MEAN_SINGLE, agreementZones } from "../../data/fusion-eval"
+import { f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const H = 410
+// left panel: categories n = 0 .. 5 and "6+"
+const cats = [0, 1, 2, 3, 4, 5, 6]
+const cx = lin(0, 6, 78, 378)
+const lineTop = 76
+const lineBot = 226
+const py = lin(0, 100, lineBot, lineTop)
+const histTop = 292
+const histBot = 364
+const hy = lin(0, 50, histBot, histTop)
+
+const zones = agreementZones()
+const ge6 = AGREE.filter((r) => r.n >= 6)
+const ge6Inputs = ge6.reduce((s, r) => s + r.inputs, 0)
+const share = (inputs: number) => (inputs / SAMPLE) * 100
+const fusionAt = (n: number) => (n >= 6 ? 100 : (AGREE.find((r) => r.n === n)?.fusionRate ?? 0))
+const randomAt = (n: number) => (n >= 6 ? zones[5].randomRate : (n / ENGINE_COUNT) * 100)
+const inputsAt = (n: number) => (n >= 6 ? ge6Inputs : (AGREE.find((r) => r.n === n)?.inputs ?? 0))
+const catLabel = (n: number) => (n >= 6 ? "6+" : String(n))
+
+const fusionPts = cats.map((n) => `${cx(n)},${py(fusionAt(n))}`).join(" ")
+const randomPts = cats.map((n) => `${cx(n)},${py(randomAt(n))}`).join(" ")
+
+// right panel: gain per consensus level, percentage points of all inputs
+const rx0 = 490
+const rx1 = 700
+const gx = lin(-1.5, 6.5, rx0, rx1)
+const gainRows = zones
+const total = zones.reduce((s, z) => s + z.gain, 0)
+
+const heading = pick(locale, "多数引擎答对时融合几乎必对;只有一两个引擎答对时,融合选不中", "When most engines are right the fusion is right; when only one or two are, it cannot pick them")
+const caption = pick(
+  locale,
+  "左:横轴是 10 个引擎里首选答对的个数,纵轴是融合首选答对的比例(橙线),虚线是随手挑一个引擎的期望命中率。下方柱是每一档有多少输入。右:同一批输入上,融合比随手挑一个引擎多答对的输入数,折算成占全部输入的百分点,六档加起来就是融合比单引擎平均高的 7.3 个百分点。",
+  "Left: the horizontal axis is how many of the 10 engines have the right first candidate; the vertical axis is how often the fused first candidate is right (orange line); the dashed line is the expected hit rate of picking one engine at random. Bars below show how many inputs fall at each level. Right: on the same inputs, how many more answers the fusion gets right than a randomly picked engine, as percentage points of all inputs. The six levels add up to the 7.3 points by which the fusion beats the average single engine.",
+)
+const note = pick(
+  locale,
+  `左下柱和右图的"随手挑一个"是计算值:答对的引擎有 n 个时,随机挑一个引擎答对的概率是 n/10。n=0 的输入占 ${f1(share(AGREE[0].inputs))}%,没有任何引擎首选对,任何投票规则都拿不到,所以融合首选的上限是 ${f1(FUSION.oracleTop1)}%。`,
+  `The dashed line and the right panel are computed: when n engines are right, a randomly picked engine is right with probability n/10. Inputs with n = 0 make up ${f1(share(AGREE[0].inputs))}% of the sample: no engine has the right first candidate, so no voting rule can win them, and the ceiling for the fused first candidate is ${f1(FUSION.oracleTop1)}%.`,
+)
+const table = {
+  head: pick(
+    locale,
+    ["首选答对的引擎数", "输入数", "占全部输入 (%)", "融合首选命中 (%)", "随手挑一个的期望命中 (%)", "融合 − 随手挑一个(百分点,占全部输入)"],
+    ["Engines with the right first candidate", "Inputs", "Share of all inputs (%)", "Fused first candidate hit (%)", "Random single engine, expected hit (%)", "Fusion − random pick (points of all inputs)"],
+  ),
+  rows: [
+    [catLabel(0), String(AGREE[0].inputs), f1(share(AGREE[0].inputs)), "0.0", "0.0", "0.0"],
+    ...zones.map((z) => [z.label, String(z.inputs), f1(share(z.inputs)), f1(z.fusionRate), f1(z.randomRate), sgn(z.gain)]),
+    [pick(locale, "合计", "Total"), String(SAMPLE), "100.0", f1(FUSION.top1), f1(MEAN_SINGLE.top1), sgn(total)],
+  ],
+}
+const aria = pick(
+  locale,
+  "组合图:融合首选命中率随首选答对的引擎数上升。1 个引擎答对时 0.2%,2 个 10.7%,3 个 37.0%,4 个 66.4%,5 个 93.5%,6 个及以上 100%。融合相对随手挑一个引擎,在 1、2 档损失,3 档起获益,合计 +7.3 个百分点。",
+  "Combined chart: the fused first-candidate hit rate rises with the number of engines that are right: 0.2% for 1 engine, 10.7% for 2, 37.0% for 3, 66.4% for 4, 93.5% for 5 and 100% for 6 or more. Against picking a random engine the fusion loses at levels 1 and 2, gains from level 3, and nets +7.3 points.",
+)
+---
+
+<Plate no={5} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    <text x="8" y="22" class="fr-t-strong fr-t-lg">{pick(locale, "融合首选命中率", "Fused first-candidate hit rate")}</text>
+    <text x="8" y="42">{pick(locale, "按首选答对的引擎数分档,%", "by how many engines are right, %")}</text>
+    {[0, 25, 50, 75, 100].map((v) => (
+      <g>
+        <line class="fr-grid" x1="64" x2="392" y1={py(v)} y2={py(v)} />
+        <text x="56" y={py(v) + 4} text-anchor="end" class="fr-num">{v}</text>
+      </g>
+    ))}
+    <polyline class="fr-ref-line" points={randomPts} fill="none" />
+    <polyline class="fr-fusion-line" points={fusionPts} fill="none" />
+    {cats.map((n) => (
+      <g>
+        <circle class="fr-ref-dot" cx={cx(n)} cy={py(randomAt(n))} r="3" />
+        <circle class="fr-dot fr-fusion" cx={cx(n)} cy={py(fusionAt(n))} r="5" />
+      </g>
+    ))}
+    {[1, 2, 3, 4, 5].map((n) => (
+      <text x={cx(n) + (n <= 2 ? 10 : -9)} y={py(fusionAt(n)) + (n <= 2 ? 19 : -9)} text-anchor={n <= 2 ? "start" : "end"} class="fr-num fr-t-fusion">{f1(fusionAt(n))}</text>
+    ))}
+    <text x={cx(6)} y={py(100) - 11} text-anchor="middle" class="fr-num fr-t-fusion">100.0</text>
+    <text x={cx(3) + 26} y={py(randomAt(3)) + 22} class="fr-t-mute">{pick(locale, "随手挑一个", "random pick")}</text>
+
+    <text x="8" y="266" class="fr-t-strong">{pick(locale, "各档输入占比,%", "Share of inputs at each level, %")}</text>
+    {cats.map((n) => {
+      const v = share(inputsAt(n))
+      return (
+        <g>
+          <rect class="fr-hist" x={cx(n) - 16} y={hy(v)} width="32" height={histBot - hy(v)} />
+          <text x={cx(n)} y={hy(v) - 5} text-anchor="middle" class="fr-num">{f1(v)}</text>
+          <text x={cx(n)} y={histBot + 17} text-anchor="middle" class="fr-num fr-t-strong">{catLabel(n)}</text>
+        </g>
+      )
+    })}
+    <text x="8" y="402">{pick(locale, "首选答对的引擎数(共 10 个)", "engines with the right first candidate (of 10)")}</text>
+    <line class="fr-axis" x1="62" x2="394" y1={histBot} y2={histBot} />
+
+    <text x={rx0 - 12} y="22" class="fr-t-strong fr-t-lg">{pick(locale, "融合比随手挑一个多答对", "Fusion vs. a random engine")}</text>
+    <text x={rx0 - 12} y="42">{pick(locale, "占全部输入的百分点", "percentage points of all inputs")}</text>
+    <line class="fr-zero" x1={gx(0)} x2={gx(0)} y1="62" y2="270" />
+    {gainRows.map((z, i) => {
+      const yy = 92 + i * 32
+      return (
+        <g>
+          <text x={rx0 - 12} y={yy + 4.2} text-anchor="end" class="fr-num">{pick(locale, `${z.label} 个对`, `${z.label} right`)}</text>
+          <rect class={z.gain >= 0 ? "fr-gain" : "fr-loss"} x={Math.min(gx(0), gx(z.gain))} y={yy - 10} width={Math.abs(gx(z.gain) - gx(0))} height="20" />
+          <text x={z.gain >= 0 ? gx(z.gain) + 6 : gx(0) + 6} y={yy + 4.2} text-anchor="start" class="fr-num fr-t-strong">{sgn(z.gain)}</text>
+        </g>
+      )
+    })}
+    <line class="fr-axis" x1={rx0 - 4} x2={rx1} y1="284" y2="284" />
+    <text x={rx0 - 12} y="306" text-anchor="end" class="fr-t-strong">{pick(locale, "合计", "Total")}</text>
+    <text x={rx0 + 6} y="306" class="fr-num fr-t-fusion">{sgn(total)}</text>
+    <text x={rx0 + 52} y="306">{pick(locale, `= ${f1(FUSION.top1)} − ${f1(MEAN_SINGLE.top1)}`, `= ${f1(FUSION.top1)} − ${f1(MEAN_SINGLE.top1)}`)}</text>
+  </svg>
+</Plate>

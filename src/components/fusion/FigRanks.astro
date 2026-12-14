@@ -1,0 +1,93 @@
+---
+// Figure 3: where the answer sits in the list, for the fusion and for two single engines (HTML bars, so text keeps its size on phones).
+import Plate from "./Plate.astro"
+import { DIST, FUSION, ENGINES } from "../../data/fusion-eval"
+import { f1, pick } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const wanx = ENGINES.find((e) => e.id === "wanxiang")!
+const doubao = ENGINES.find((e) => e.id === "doubao")!
+const rowsData = [
+  {
+    role: "fusion",
+    name: pick(locale, "投票融合(10 路)", "Vote fusion (10 engines)"),
+    d: { r1: FUSION.top1, r2: FUSION.r2, r3: FUSION.r3, r4to15: FUSION.r4to15, none: FUSION.none },
+    weighted: FUSION.weighted,
+  },
+  { role: "best", name: pick(locale, "万象(最强单引擎)", "Wanxiang (strongest single)"), d: DIST.wanxiang, weighted: wanx.weighted },
+  { role: "other", name: pick(locale, "豆包(第 2、3 项最多的单引擎)", "Doubao (most 2nd/3rd hits among singles)"), d: DIST.doubao, weighted: doubao.weighted },
+]
+const slots = [
+  { key: "r1", label: pick(locale, "第 1 项", "Position 1") },
+  { key: "r2", label: pick(locale, "第 2 项", "Position 2") },
+  { key: "r3", label: pick(locale, "第 3 项", "Position 3") },
+  { key: "r4to15", label: pick(locale, "第 4 到 15 项", "Positions 4–15") },
+  { key: "none", label: pick(locale, "前 15 项里没有", "Not in the first 15") },
+] as const
+
+const heading = pick(locale, "答案排在第 2、3 项的占比,融合 12.6%,最强单引擎 3.4%", "Answer in position 2 or 3: 12.6% for the fusion, 3.4% for the strongest single engine")
+const caption = pick(
+  locale,
+  "答案在融合列表里的位置,占全部 35000 条输入的比例。第 1 项的占比与最强单引擎相当(53.5% 对 54.1%),差别在第 2、3 项:融合 12.6%,万象 3.4%,所以前三项命中 66.2% 对 57.5%。",
+  "Where the answer sits in the list, as a share of all 35,000 inputs. Position 1 is on par with the strongest single engine (53.5% against 54.1%). The difference is in positions 2 and 3: 12.6% for the fusion and 3.4% for Wanxiang, so the first three positions hit 66.2% against 57.5%.",
+)
+const note = pick(
+  locale,
+  "每个答案只在它出现的第一个位置计一次。条的颜色深浅表示位置:越靠前越深。",
+  "Each answer counts once, at the first position where it appears. Darker segments are earlier positions.",
+)
+const table = {
+  head: [pick(locale, "系统", "System"), ...slots.map((s) => s.label + " (%)"), pick(locale, "前三项命中 (%)", "First three (%)"), pick(locale, "Top 3 加权 (%)", "Top 3 weighted (%)")],
+  rows: rowsData.map((r) => [
+    r.name,
+    ...slots.map((s) => f1(r.d[s.key])),
+    f1(r.d.r1 + r.d.r2 + r.d.r3),
+    f1(r.weighted),
+  ]),
+}
+---
+
+<Plate no={3} title={heading} caption={caption} note={note} locale={locale} table={table} swipe={false}>
+  <div class="fr-ranks">
+    <ul class="fr-legend" aria-hidden="true">
+      {slots.map((s, i) => <li><i class={`fr-sw fr-seg-${i + 1}`}></i>{s.label}</li>)}
+    </ul>
+    {
+      rowsData.map((r) => {
+        const second = r.d.r2 + r.d.r3
+        const aria = pick(
+          locale,
+          `${r.name}:第 1 项 ${f1(r.d.r1)}%,第 2 项 ${f1(r.d.r2)}%,第 3 项 ${f1(r.d.r3)}%,第 4 到 15 项 ${f1(r.d.r4to15)}%,前 15 项里没有 ${f1(r.d.none)}%`,
+          `${r.name}: position 1 ${f1(r.d.r1)}%, position 2 ${f1(r.d.r2)}%, position 3 ${f1(r.d.r3)}%, positions 4 to 15 ${f1(r.d.r4to15)}%, not in the first 15 ${f1(r.d.none)}%`,
+        )
+        return (
+          <div class={`fr-rrow fr-role-${r.role}`}>
+            <div class="fr-rname">{r.name}</div>
+            <div class="fr-rbar" role="img" aria-label={aria}>
+              {slots.map((s, i) => (
+                <span class={`fr-seg fr-seg-${i + 1}`} style={`flex-basis:${r.d[s.key]}%`}>
+                  {r.d[s.key] >= 9 && <b>{f1(r.d[s.key])}</b>}
+                </span>
+              ))}
+            </div>
+            <dl class="fr-rnum">
+              <div>
+                <dt>{pick(locale, "第 2、3 项", "Positions 2–3")}</dt>
+                <dd>{f1(second)}%</dd>
+              </div>
+              <div>
+                <dt>{pick(locale, "Top 3 加权", "Top 3 weighted")}</dt>
+                <dd>{f1(r.weighted)}%</dd>
+              </div>
+            </dl>
+          </div>
+        )
+      })
+    }
+  </div>
+</Plate>

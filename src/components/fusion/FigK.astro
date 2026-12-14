@@ -1,0 +1,126 @@
+---
+// Figure 6: how many engines vote. Left: Top 1. Right: Top 5 (first page). Band and mean come from all 1023 engine subsets;
+// the diamonds are the honest check: subsets chosen on one half of the inputs, scored on the other half.
+import Plate from "./Plate.astro"
+import { K_ALL, HOLDOUT } from "../../data/fusion-eval"
+import { f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const H = 392
+const pTop = 122
+const pBot = 304
+const A = { x0: 56, x1: 328 }
+const B = { x0: 416, x1: 688 }
+const ax = lin(1, 10, A.x0, A.x1)
+const bx = lin(1, 10, B.x0, B.x1)
+const ay = lin(34, 58, pBot, pTop)
+const by = lin(48, 72, pBot, pTop)
+const ks = K_ALL.map((r) => r.k)
+
+const hold = [{ k: 1, top1: HOLDOUT.bestTop1, top5: HOLDOUT.bestTop5 }, ...HOLDOUT.rows]
+const band = [...K_ALL.map((r) => `${ax(r.k)},${ay(r.max)}`), ...[...K_ALL].reverse().map((r) => `${ax(r.k)},${ay(r.min)}`)].join(" ")
+const meanA = K_ALL.map((r) => `${ax(r.k)},${ay(r.mean)}`).join(" ")
+const meanB = K_ALL.map((r) => `${bx(r.k)},${by(r.top5Mean)}`).join(" ")
+const holdA = hold.map((r) => `${ax(r.k)},${ay(r.top1)}`).join(" ")
+const holdB = hold.map((r) => `${bx(r.k)},${by(r.top5)}`).join(" ")
+const diamond = (cx: number, cy: number, r = 5.5) => `M ${cx} ${cy - r} L ${cx + r} ${cy} L ${cx} ${cy + r} L ${cx - r} ${cy} Z`
+
+const heading = pick(locale, "挑出最强的 3、4 个引擎投票,首选超过最强单引擎;10 路全加反而回落", "Voting among the 3–4 strongest engines beats the best single engine on Top 1; all 10 fall back")
+const caption = pick(
+  locale,
+  "横轴是参与投票的引擎数 k(1 到 10)。灰带是同一 k 下全部子集的最低到最高,线是平均,都用全部 35000 条输入。菱形是留出验证:在偶数序号输入上挑出每个 k 里最好的子集,在奇数序号输入(17500 条)上评分;虚线是留出集上最强的单引擎(万象)。",
+  "The horizontal axis is the number of voting engines k (1 to 10). The grey band is the lowest to highest of all subsets of that size and the line is their mean, both over all 35,000 inputs. Diamonds are the hold-out check: the best subset of each size is chosen on the even-numbered inputs and scored on the odd-numbered inputs (17,500). The dashed line is the strongest single engine (Wanxiang) on the hold-out half.",
+)
+const note = pick(
+  locale,
+  "灰带最高处是事后挑的,偏乐观;菱形是公平的比较。留出集是同一份语料的另一半,不是新语料。每个 k 只检验一个组合,共 9 次,没有多重比较校正。",
+  "The top of the band is picked after the fact and is optimistic; the diamonds are the fair comparison. The hold-out half is the other half of the same corpus, not a new corpus. Each k tests one subset, 9 tests in all, with no multiple-comparison correction.",
+)
+const table = {
+  head: pick(
+    locale,
+    ["引擎数 k", "全部子集 Top 1 平均 (%)", "最低 (%)", "最高 (%)", "全部子集 Top 5 平均 (%)", "留出 Top 1 (%)", "留出 Top 5 (%)", "留出 Top 1 − 最强单引擎", "95% 置信区间"],
+    ["Engines k", "All subsets, mean Top 1 (%)", "Lowest (%)", "Highest (%)", "All subsets, mean Top 5 (%)", "Hold-out Top 1 (%)", "Hold-out Top 5 (%)", "Hold-out Top 1 − best single", "95% CI"],
+  ),
+  rows: K_ALL.map((r) => {
+    const h = HOLDOUT.rows.find((x) => x.k === r.k)
+    return [
+      String(r.k),
+      f1(r.mean),
+      f1(r.min),
+      f1(r.max),
+      f1(r.top5Mean),
+      h ? f1(h.top1) : f1(HOLDOUT.bestTop1),
+      h ? f1(h.top5) : f1(HOLDOUT.bestTop5),
+      h ? sgn(h.diff) : "—",
+      h ? `[${sgn(h.lo)}, ${sgn(h.hi)}]` : "—",
+    ]
+  }),
+}
+const aria = pick(
+  locale,
+  "两张折线图:引擎数从 1 到 10 时的 Top 1 和 Top 5。留出验证里,3 路和 4 路的 Top 1 为 55.8% 和 56.1%,比最强单引擎 53.8% 高 2.0 和 2.3 个百分点;10 路回落到 53.2%。Top 5 随引擎数上升到约 70%。",
+  "Two line charts of Top 1 and Top 5 for 1 to 10 voting engines. In the hold-out check, 3 and 4 engines score 55.8% and 56.1% on Top 1, which is 2.0 and 2.3 points above the best single engine at 53.8%; 10 engines fall back to 53.2%. Top 5 rises to about 70%.",
+)
+const top1Hold = (k: number) => hold.find((r) => r.k === k)!.top1
+const top5Hold = (k: number) => hold.find((r) => r.k === k)!.top5
+---
+
+<Plate no={6} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    {/* legend */}
+    <g transform="translate(8 20)">
+      <rect class="fr-band" x="0" y="-9" width="22" height="12" />
+      <text x="30" y="1">{pick(locale, "全部子集的最低到最高(全部输入)", "all subsets, lowest to highest (all inputs)")}</text>
+      <line class="fr-mean" x1="0" x2="22" y1="24" y2="24" />
+      <text x="30" y="28">{pick(locale, "全部子集的平均", "mean of all subsets")}</text>
+      <path class="fr-hold" d={diamond(11, 49, 5)} />
+      <text x="30" y="53">{pick(locale, "留出验证:偶数集挑、奇数集评", "hold-out: picked on even, scored on odd")}</text>
+      <line class="fr-bestline" x1="360" x2="382" y1="24" y2="24" />
+      <text x="390" y="28">{pick(locale, "最强单引擎(留出集)", "strongest single (hold-out)")}</text>
+    </g>
+
+    {/* panel A */}
+    <text x={A.x0 - 48} y={pTop - 12} class="fr-t-strong fr-t-lg">Top 1 (%)</text>
+    {[36, 40, 44, 48, 52, 56].map((v) => (
+      <g>
+        <line class="fr-grid" x1={A.x0 - 6} x2={A.x1 + 6} y1={ay(v)} y2={ay(v)} />
+        <text x={A.x0 - 12} y={ay(v) + 4} text-anchor="end" class="fr-num">{v}</text>
+      </g>
+    ))}
+    <polygon class="fr-band" points={band} />
+    <line class="fr-bestline" x1={A.x0 - 6} x2={A.x1 + 6} y1={ay(HOLDOUT.bestTop1)} y2={ay(HOLDOUT.bestTop1)} />
+    <polyline class="fr-mean" points={meanA} fill="none" />
+    <polyline class="fr-hold-line" points={holdA} fill="none" />
+    {hold.map((r) => <path class="fr-hold" d={diamond(ax(r.k), ay(r.top1))} />)}
+    {ks.map((k) => <text x={ax(k)} y={pBot + 20} text-anchor="middle" class="fr-num">{k}</text>)}
+    <text x={ax(3) - 4} y={ay(top1Hold(3)) - 12} text-anchor="end" class="fr-num fr-t-fusion">{f1(top1Hold(3))}</text>
+    <text x={ax(4) + 2} y={ay(top1Hold(4)) - 12} text-anchor="middle" class="fr-num fr-t-fusion">{f1(top1Hold(4))}</text>
+    <text x={ax(10)} y={ay(top1Hold(10)) + 22} text-anchor="end" class="fr-num fr-t-fusion">{f1(top1Hold(10))}</text>
+    <text x={(A.x0 + A.x1) / 2} y={pBot + 44} text-anchor="middle">{pick(locale, "参与投票的引擎数 k", "voting engines k")}</text>
+
+    {/* panel B */}
+    <text x={B.x0 - 48} y={pTop - 12} class="fr-t-strong fr-t-lg">Top 5 (%)</text>
+    {[50, 55, 60, 65, 70].map((v) => (
+      <g>
+        <line class="fr-grid" x1={B.x0 - 6} x2={B.x1 + 6} y1={by(v)} y2={by(v)} />
+        <text x={B.x0 - 12} y={by(v) + 4} text-anchor="end" class="fr-num">{v}</text>
+      </g>
+    ))}
+    <line class="fr-bestline" x1={B.x0 - 6} x2={B.x1 + 6} y1={by(HOLDOUT.bestTop5)} y2={by(HOLDOUT.bestTop5)} />
+    <polyline class="fr-mean" points={meanB} fill="none" />
+    <polyline class="fr-hold-line" points={holdB} fill="none" />
+    {hold.map((r) => <path class="fr-hold" d={diamond(bx(r.k), by(r.top5))} />)}
+    {ks.map((k) => <text x={bx(k)} y={pBot + 20} text-anchor="middle" class="fr-num">{k}</text>)}
+    <text x={bx(10)} y={by(top5Hold(10)) - 12} text-anchor="end" class="fr-num fr-t-fusion">{f1(top5Hold(10))}</text>
+    <text x={bx(8)} y={by(HOLDOUT.bestTop5) + 17} text-anchor="middle" class="fr-num fr-t-best">{pick(locale, `最强单引擎 ${f1(HOLDOUT.bestTop5)}`, `strongest single ${f1(HOLDOUT.bestTop5)}`)}</text>
+    <text x={(B.x0 + B.x1) / 2} y={pBot + 44} text-anchor="middle">{pick(locale, "参与投票的引擎数 k", "voting engines k")}</text>
+  </svg>
+</Plate>

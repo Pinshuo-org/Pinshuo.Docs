@@ -1,0 +1,617 @@
+/* Fusion experiment report (src/content/docs/research/fusion-voting.mdx, figures in src/components/fusion/).
+   An academic report set on the same paper and two inks as the homepage: orange is the fusion, teal is the strongest single engine,
+   brown-grey is everything else. The three roles keep the same colour in every figure. Figures are printed plates: build-time SVG and
+   HTML, no script. Hairlines only, no shadows. */
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/newsreader-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/newsreader-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* The page takes the paper tone only where a report figure is present. */
+:root:has(.fr-plate) {
+  --fr-paper: #fbf4e6;
+  --fr-paper-2: #f3e8d1;
+  --fr-plate: #fffbf2;
+  --fr-ink: #211c16;
+  --fr-ink-2: #5a4e40;
+  --fr-rule: #d8c8a8;
+  --fr-grid: #e9dec7;
+  --fr-fusion: #c2410c;
+  --fr-fusion-fill: #f97316;
+  --fr-best: #0f766e;
+  --fr-mute: #8c7d68;
+  --fr-on-fill: #211c16;
+  --fr-serif: "Newsreader", "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --sl-color-bg: var(--fr-paper);
+  --sl-color-bg-nav: var(--fr-paper);
+  --sl-color-bg-sidebar: var(--fr-paper);
+  --sl-color-hairline-shade: var(--fr-rule);
+  --sl-color-hairline: var(--fr-rule);
+  --sl-color-text: var(--fr-ink);
+  --sl-color-white: var(--fr-ink);
+  --sl-color-text-accent: var(--fr-fusion);
+  --sl-color-accent: var(--fr-fusion);
+  --sl-color-accent-high: var(--fr-fusion);
+  --sl-color-accent-low: var(--fr-paper-2);
+  color-scheme: light;
+}
+:root[data-theme="dark"]:has(.fr-plate) {
+  --fr-paper: #17130f;
+  --fr-paper-2: #211b15;
+  --fr-plate: #1d1812;
+  --fr-ink: #f4ebdb;
+  --fr-ink-2: #c2b39b;
+  --fr-rule: #3b3228;
+  --fr-grid: #2d261e;
+  --fr-fusion: #fb923c;
+  --fr-fusion-fill: #f97316;
+  --fr-best: #2dd4bf;
+  --fr-mute: #8f8068;
+  --fr-on-fill: #1a0f06;
+  color-scheme: dark;
+}
+:root:not([data-theme]):has(.fr-plate) {
+  color-scheme: light dark;
+}
+:root:has(.fr-plate) ::selection {
+  background: color-mix(in srgb, var(--fr-fusion-fill) 38%, transparent);
+  color: var(--fr-ink);
+}
+:root:has(.fr-plate) {
+  scrollbar-color: var(--fr-rule) var(--fr-paper);
+}
+
+/* Report typography: serif headings and the figure numbers; the body keeps the documentation sans.
+   Starlight wraps every heading in .sl-heading-wrapper, so the section rule goes on the wrapper to span the column. */
+:root:has(.fr-plate) .sl-markdown-content :is(h2, h3) {
+  font-family: var(--fr-serif);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+:root:has(.fr-plate) .sl-markdown-content .sl-heading-wrapper.level-h2 {
+  margin-top: 3.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--fr-rule);
+}
+:root:has(.fr-plate) .sl-markdown-content .sl-heading-wrapper.level-h2 h2 {
+  margin-top: 0;
+}
+:root:has(.fr-plate) .sl-markdown-content :is(p, li) {
+  max-width: 68ch;
+}
+:root:has(.fr-plate) .sl-markdown-content :is(strong) {
+  font-weight: 650;
+}
+:root:has(.fr-plate) .sl-markdown-content a:focus-visible,
+.fr-plate summary:focus-visible,
+.fr-table-wrap:focus-visible {
+  outline: 2px solid var(--fr-fusion);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+/* Tables in the prose: tabular numerals, hairlines, no zebra. */
+:root:has(.fr-plate) .sl-markdown-content table {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+}
+:root:has(.fr-plate) .sl-markdown-content :is(th, td) {
+  border-color: var(--fr-rule);
+}
+:root:has(.fr-plate) .sl-markdown-content thead th {
+  font-weight: 650;
+  border-bottom: 1px solid var(--fr-ink-2);
+}
+:root:has(.fr-plate) .sl-markdown-content tbody tr:nth-child(2n) {
+  background: transparent;
+}
+
+/* ---------- plate ---------- */
+.fr-plate {
+  margin: 2.25rem 0 2.5rem;
+  background: var(--fr-plate);
+  border: 1px solid var(--fr-rule);
+  border-radius: 4px;
+  color: var(--fr-ink);
+  font-variant-numeric: tabular-nums;
+}
+.fr-plate-body {
+  padding: 1rem 1rem 0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.fr-plate-body:focus-visible {
+  outline: 2px solid var(--fr-fusion);
+  outline-offset: -2px;
+}
+.fr-plate figcaption {
+  padding: 0.875rem 1.25rem 1rem;
+  border-top: 1px solid var(--fr-rule);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--fr-ink-2);
+}
+.fr-plate figcaption p {
+  margin: 0;
+  max-width: 68ch;
+}
+.fr-plate figcaption p + p {
+  margin-top: 0.5rem;
+}
+.fr-plate .fr-cap {
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--fr-ink);
+  text-wrap: balance;
+}
+.fr-plate .fr-cap strong {
+  font-family: var(--fr-serif);
+  font-weight: 650;
+}
+.fr-plate .fr-no {
+  display: inline-block;
+  margin-right: 0.75rem;
+  font-family: var(--fr-serif);
+  font-weight: 700;
+  color: var(--fr-fusion);
+  white-space: nowrap;
+}
+.fr-plate .fr-note {
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.fr-swipe {
+  display: none;
+  margin: 0;
+  padding: 0.5rem 1rem 0;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--fr-ink-2);
+}
+@media (max-width: 40rem) {
+  .fr-swipe {
+    display: block;
+  }
+  /* Wide report tables scroll sideways instead of crushing their columns. */
+  :root:has(.fr-plate) .sl-markdown-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  :root:has(.fr-plate) .sl-markdown-content :is(th, td) {
+    min-width: 5.5rem;
+  }
+}
+
+/* the numbers behind the figure */
+.fr-data {
+  border-top: 1px solid var(--fr-rule);
+  font-size: 0.8125rem;
+}
+.fr-data summary {
+  padding: 0.625rem 1.25rem;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--fr-ink-2);
+  list-style: none;
+}
+.fr-data summary::-webkit-details-marker {
+  display: none;
+}
+.fr-data summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.625rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.fr-data[open] summary::before {
+  transform: rotate(45deg);
+}
+.fr-data summary:hover {
+  color: var(--fr-fusion);
+}
+.fr-table-wrap {
+  overflow-x: auto;
+  padding: 0 1.25rem 1.125rem;
+}
+.fr-data table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.fr-data :is(th, td) {
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-bottom: 1px solid var(--fr-rule);
+  text-align: right;
+  vertical-align: top;
+  color: var(--fr-ink-2);
+}
+.fr-data thead th {
+  color: var(--fr-ink);
+  font-weight: 650;
+  border-bottom: 1px solid var(--fr-ink-2);
+  line-height: 1.35;
+}
+.fr-data tbody th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--fr-ink);
+}
+.fr-data thead th:first-child {
+  text-align: left;
+}
+.fr-data tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-data summary::before {
+    transition: none;
+  }
+}
+
+/* ---------- SVG figures ---------- */
+.fr-svg {
+  display: block;
+  width: 100%;
+  min-width: 36rem;
+  height: auto;
+  overflow: visible;
+}
+.fr-svg text {
+  font-family: var(--sl-font-system);
+  font-size: 12.5px;
+  fill: var(--fr-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.fr-svg .fr-t-lg {
+  font-size: 14px;
+}
+.fr-svg .fr-t-strong {
+  fill: var(--fr-ink);
+  font-weight: 650;
+}
+.fr-svg .fr-t-fusion {
+  fill: var(--fr-fusion);
+  font-weight: 700;
+}
+.fr-svg .fr-t-best {
+  fill: var(--fr-best);
+  font-weight: 650;
+}
+.fr-svg .fr-t-mute {
+  fill: var(--fr-ink-2);
+  opacity: 0.85;
+}
+.fr-grid {
+  stroke: var(--fr-grid);
+  stroke-width: 1;
+}
+.fr-axis {
+  stroke: var(--fr-ink-2);
+  stroke-width: 1;
+}
+.fr-zero {
+  stroke: var(--fr-ink);
+  stroke-width: 1.25;
+}
+.fr-arrow {
+  fill: none;
+  stroke: var(--fr-ink-2);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the three roles */
+.fr-row.fr-fusion .fr-link,
+.fr-row.fr-fusion .fr-leader {
+  stroke: var(--fr-fusion-fill);
+}
+.fr-row.fr-best .fr-link,
+.fr-row.fr-best .fr-leader {
+  stroke: var(--fr-best);
+}
+.fr-row.fr-other .fr-link,
+.fr-row.fr-other .fr-leader {
+  stroke: var(--fr-mute);
+}
+.fr-link {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.fr-row.fr-fusion .fr-link {
+  stroke-width: 3.5;
+}
+.fr-row.fr-best .fr-link {
+  stroke-width: 2.5;
+}
+.fr-leader {
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.fr-row.fr-fusion .fr-dot,
+.fr-dot.fr-fusion {
+  fill: var(--fr-fusion-fill);
+}
+.fr-row.fr-best .fr-dot {
+  fill: var(--fr-best);
+}
+.fr-row.fr-other .fr-dot {
+  fill: var(--fr-mute);
+}
+.fr-row.fr-fusion .fr-lab {
+  fill: var(--fr-fusion);
+  font-weight: 700;
+}
+.fr-row.fr-fusion .fr-lab .fr-num {
+  font-weight: 700;
+}
+.fr-row.fr-best .fr-lab {
+  fill: var(--fr-best);
+  font-weight: 650;
+}
+.fr-whisker {
+  stroke: var(--fr-fusion-fill);
+  stroke-width: 3.5;
+  opacity: 0.55;
+  stroke-linecap: round;
+}
+.fr-ring {
+  fill: var(--fr-plate);
+  stroke: var(--fr-fusion-fill);
+  stroke-width: 2;
+}
+
+/* ballot (figure 2) */
+.fr-ballot {
+  fill: var(--fr-paper-2);
+  stroke: var(--fr-ink-2);
+  stroke-width: 1.25;
+}
+.fr-votebar {
+  fill: var(--fr-mute);
+}
+.fr-slot {
+  stroke: none;
+}
+.fr-slot-1 {
+  fill: var(--fr-fusion-fill);
+}
+.fr-slot-2 {
+  fill: color-mix(in srgb, var(--fr-fusion-fill) 62%, var(--fr-plate));
+}
+.fr-slot-3 {
+  fill: color-mix(in srgb, var(--fr-fusion-fill) 36%, var(--fr-plate));
+}
+.fr-svg .fr-slot-text {
+  fill: var(--fr-on-fill);
+  font-weight: 650;
+  font-size: 14px;
+}
+:root[data-theme="dark"] .fr-slot-3 + .fr-slot-text,
+:root[data-theme="dark"] .fr-slot-2 + .fr-slot-text {
+  fill: var(--fr-ink);
+}
+:root[data-theme="dark"] .fr-slot-3 + .fr-slot-text + .fr-slot-text,
+:root[data-theme="dark"] .fr-slot-2 + .fr-slot-text + .fr-slot-text {
+  fill: var(--fr-ink);
+}
+
+/* agreement and gains (figure 5) */
+.fr-fusion-line {
+  stroke: var(--fr-fusion-fill);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.fr-ref-line {
+  stroke: var(--fr-mute);
+  stroke-width: 1.75;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.fr-ref-dot {
+  fill: var(--fr-plate);
+  stroke: var(--fr-mute);
+  stroke-width: 1.5;
+}
+.fr-hist {
+  fill: var(--fr-mute);
+  opacity: 0.55;
+}
+.fr-gain {
+  fill: var(--fr-fusion-fill);
+}
+.fr-loss {
+  fill: var(--fr-mute);
+}
+
+/* engine counts (figure 6) */
+.fr-band {
+  fill: var(--fr-mute);
+  opacity: 0.2;
+}
+.fr-mean {
+  stroke: var(--fr-ink-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill: none;
+}
+.fr-bestline {
+  stroke: var(--fr-best);
+  stroke-width: 1.75;
+  stroke-dasharray: 6 4;
+}
+.fr-hold-line {
+  stroke: var(--fr-fusion-fill);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.fr-hold {
+  fill: var(--fr-fusion-fill);
+  stroke: var(--fr-plate);
+  stroke-width: 1.25;
+}
+
+/* ---------- rank bars (figure 3, HTML) ---------- */
+.fr-ranks {
+  display: grid;
+  gap: 1.375rem;
+  padding: 0.25rem 0.25rem 0.75rem;
+}
+.fr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--fr-ink-2);
+}
+.fr-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  max-width: none;
+}
+.fr-sw {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 2px;
+}
+.fr-rrow {
+  --row: var(--fr-mute);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  grid-template-areas: "name name" "bar num";
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+}
+.fr-role-fusion {
+  --row: var(--fr-fusion-fill);
+}
+.fr-role-best {
+  --row: var(--fr-best);
+}
+.fr-rname {
+  grid-area: name;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.fr-role-fusion .fr-rname {
+  color: var(--fr-fusion);
+}
+.fr-role-best .fr-rname {
+  color: var(--fr-best);
+}
+.fr-rbar {
+  grid-area: bar;
+  display: flex;
+  height: 2.25rem;
+  border: 1px solid var(--fr-rule);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.fr-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  flex-grow: 0;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--fr-on-fill);
+}
+.fr-seg b {
+  font-weight: 650;
+}
+.fr-seg-1 {
+  background: var(--row);
+}
+.fr-seg-2 {
+  background: color-mix(in srgb, var(--row) 68%, var(--fr-plate));
+}
+.fr-seg-3 {
+  background: color-mix(in srgb, var(--row) 42%, var(--fr-plate));
+}
+.fr-seg-4 {
+  background: color-mix(in srgb, var(--row) 22%, var(--fr-plate));
+}
+.fr-seg-5 {
+  background: transparent;
+}
+.fr-role-best .fr-seg-1 b,
+.fr-role-other .fr-seg-1 b {
+  color: #fff;
+}
+.fr-role-best .fr-seg-1 b {
+  color: var(--fr-plate);
+}
+.fr-legend .fr-seg-1,
+.fr-legend .fr-seg-2,
+.fr-legend .fr-seg-3,
+.fr-legend .fr-seg-4 {
+  --row: var(--fr-ink-2);
+}
+.fr-legend .fr-seg-5 {
+  border: 1px solid var(--fr-rule);
+}
+.fr-rnum {
+  grid-area: num;
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+}
+.fr-rnum div {
+  display: grid;
+  margin: 0;
+}
+.fr-rnum dt {
+  font-size: 0.75rem;
+  color: var(--fr-ink-2);
+}
+.fr-rnum dd {
+  margin: 0;
+  font-family: var(--fr-serif);
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--fr-ink);
+}
+.fr-role-fusion .fr-rnum dd {
+  color: var(--fr-fusion);
+}
+@media (max-width: 36rem) {
+  .fr-rrow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name" "bar" "num";
+  }
+}

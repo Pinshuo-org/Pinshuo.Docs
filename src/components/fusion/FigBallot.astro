@@ -1,0 +1,71 @@
+---
+// Figure 2: how the vote and the two rulers work, on an invented ballot (A, B, C are placeholders, not real inputs).
+import Plate from "./Plate.astro"
+import { pick } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const H = 276
+const rowsY = [104, 174, 244]
+const picks = [
+  { letter: "A", votes: 5 },
+  { letter: "B", votes: 3 },
+  { letter: "C", votes: 2 },
+]
+const points = [5, 3, 2]
+const heading = pick(locale, "投票与评分:第 2、3 项也有分", "Voting and scoring: positions 2 and 3 count too")
+const caption = pick(
+  locale,
+  "示意:10 个引擎各给自己的第 1 个候选投一票(A、B、C 是占位符,不是真实输入)。票数从高到低排成融合列表。Top 1 只看第 1 格;Top 3 加权按格给分,答案在哪一格只算一次。",
+  "Illustration: each of the 10 engines casts one vote for its own first candidate (A, B and C are placeholders, not real inputs). Candidates are listed by vote count. Top 1 looks at slot 1 only; Top 3 weighted gives a score per slot, counted once wherever the answer sits.",
+)
+const note = pick(
+  locale,
+  "票数相同的,比各引擎名次倒数之和,再相同按文字排序。没有权重、优先级,也没有锚定引擎。",
+  "Ties are broken by the sum of 1/rank across engines, then by text order. There are no weights, priorities or anchor engine.",
+)
+const table = {
+  head: pick(locale, ["候选", "票数", "融合名次", "Top 3 加权得分(分)"], ["Candidate", "Votes", "Fused position", "Top 3 weighted score (points)"]),
+  rows: picks.map((p, i) => [p.letter, String(p.votes), String(i + 1), String(points[i])]),
+}
+const aria = pick(
+  locale,
+  "示意图:10 个引擎里 5 个投 A、3 个投 B、2 个投 C;融合列表依次为 A、B、C,答案在第 1、2、3 格分别得 5、3、2 分。",
+  "Illustration: of 10 engines, 5 vote A, 3 vote B and 2 vote C. The fused list is A, B, C; an answer in slot 1, 2 or 3 scores 5, 3 or 2 points.",
+)
+---
+
+<Plate no={2} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    <text x="24" y="30" class="fr-t-strong fr-t-lg">{pick(locale, "10 个引擎,各投一票", "One vote per engine")}</text>
+    <text x="24" y="50">{pick(locale, "圆圈里是它首选的候选", "the letter is the engine's first candidate")}</text>
+    <text x="226" y="30" class="fr-t-strong fr-t-lg">{pick(locale, "数票", "Count")}</text>
+    <text x="430" y="30" class="fr-t-strong fr-t-lg">{pick(locale, "融合列表的前三格", "First three slots of the fused list")}</text>
+    <text x="430" y="50">{pick(locale, "右侧是这一格的得分", "right: points for an answer in that slot")}</text>
+    {
+      picks.map((p, i) => (
+        <g>
+          {Array.from({ length: p.votes }).map((_, c) => (
+            <g>
+              <circle class="fr-ballot" cx={36 + c * 32} cy={rowsY[i]} r="12" />
+              <text class="fr-t-strong" x={36 + c * 32} y={rowsY[i] + 4.5} text-anchor="middle">{p.letter}</text>
+            </g>
+          ))}
+          <path class="fr-arrow" d={`M 184 ${rowsY[i]} h 14 m -5 -5 l 5 5 l -5 5`} />
+          <rect class="fr-votebar" x="226" y={rowsY[i] - 13} width={p.votes * 22} height="26" rx="2" />
+          <text x={226 + p.votes * 22 + 8} y={rowsY[i] + 4.5} class="fr-num">{pick(locale, `${p.votes} 票`, `${p.votes} votes`)}</text>
+          <path class="fr-arrow" d={`M 396 ${rowsY[i]} h 14 m -5 -5 l 5 5 l -5 5`} />
+          <rect class={`fr-slot fr-slot-${i + 1}`} x="430" y={rowsY[i] - 25} width="270" height="50" rx="3" />
+          <text class="fr-slot-text" x="446" y={rowsY[i] + 5} >{pick(locale, `第 ${i + 1} 格`, `Slot ${i + 1}`)}  ·  {p.letter}</text>
+          <text class="fr-slot-text fr-num" x="684" y={rowsY[i] + 5} text-anchor="end">{pick(locale, `${points[i]} 分`, `${points[i]} pts`)}</text>
+        </g>
+      ))
+    }
+  </svg>
+</Plate>
