@@ -144,6 +144,9 @@ pinyin_eval collect --corpus corpus/corpus.jsonl --out raw/slow.jsonl --backends
 # 2b. 采集开始前和结束后各记一次引擎元数据(镜像 ID 前后不一致说明采集中途换过镜像,结果要分开看)
 scripts/engine_meta.sh data/engine_meta_<日期>_start.json <产品仓库> <适配仓库>
 scripts/engine_meta.sh data/engine_meta_<日期>_end.json   <产品仓库> <适配仓库>
+# `pinyin_eval collect` 本身也会在开始前读各后端自己报告的输入法软件版本(能力声明的 `software.pinshuo.dev/*`),
+# 追加写进 `<--out 文件>.software.jsonl`(每次采集每个引擎一行,后端没报告的字段是 null)。
+# 这是后端启动时从安装的程序、包数据库或方案文件里读的值,比事后查的快照更接近采集时的状态;需要后端用带这项功能的镜像(2026-12-13 的采集用的是旧镜像,没有)。
 
 # 3. 融合所有子集,再统计、出表
 python scripts/gen_subsets.py doubao,rime-frost,rime-ice,qingjian,libime > subsets.txt
@@ -171,6 +174,17 @@ python scripts/anchor_study.py --fused fused.json > results/anchor_study.md
 | `texts[]` | 该引擎给出的前 30 个候选(按引擎自己的顺序),首页就是前 5 个 |
 | `consumed[]` | 与 `texts` 对应的消耗字母数(只有部分引擎提供,没有时按整句处理) |
 | `ms` | 打完这个输入花的毫秒数 |
+
+**软件版本 `raw/*.jsonl.software.jsonl`(每次采集每个引擎一行)**
+
+| 字段 | 含义 |
+| --- | --- |
+| `recorded_unix`、`engine`、`engine_id` | 记录时刻(Unix 秒)、采集用的后端名、后端自己报的引擎标识 |
+| `engine_version` | 适配程序自己的版本(crate 版本),不是输入法的版本 |
+| `software_version` | 输入法软件的版本;后端没报告是 null |
+| `software_data_version` | 输入法所用数据(Rime 方案、词库)的版本;没有是 null |
+| `software_source` | 版本是怎么取得的(`pe-version-info:…`、`dpkg:…`、`librime-api,schema-yaml`、`rpm-at-image-build`、`build-ref,file-stamp`),用来判断可信度 |
+| `error` | 连不上或读声明失败时的原因(此时没有上面几项) |
 
 各引擎实际能给出的候选数不同:libime、qingjian、rime-frost、rime-ice、doubao、wanxiang 平均约 27~29 个;搜狗、QQ、讯飞的桥接只暴露首页 5 个;百度 9 个。分析第 2、3 候选时以首页 5 个为准,各引擎都有。
 
