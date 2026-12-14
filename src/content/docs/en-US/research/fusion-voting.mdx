@@ -13,22 +13,23 @@ import FigForest from "../../../../components/fusion/FigForest.astro"
 import FigAgree from "../../../../components/fusion/FigAgree.astro"
 import FigK from "../../../../components/fusion/FigK.astro"
 import FigScenes from "../../../../components/fusion/FigScenes.astro"
+import MethodLab from "../../../../components/fusion/MethodLab.astro"
 
-Collected on 2026-12-13, topped up to the full 35,000 inputs and recomputed on 2026-12-14. Every number comes from `experiments/fusion-eval/` in the repository and can be recomputed from the raw answers.
+The data was collected on 2026-12-13 and topped up to the full 35,000 inputs on 2026-12-14, when everything was recomputed. Every number comes from `experiments/fusion-eval/` in the repository, and the raw answers there are enough to recompute it.
 
 ## Abstract
 
-Pinshuo asks several pinyin engines at once and merges their candidates into one list. This report asks one question: **does the simplest way of merging, simple majority voting, help at all?** The rule is that each engine casts one vote for its own first candidate and the candidate with the most votes comes first. There are no weights, no priorities and no anchor engine.
+Pinshuo asks several pinyin engines at once and merges their candidates into one list. This report asks one question: **does the simplest way of merging, simple majority voting, help at all?** The rule is that each engine casts one vote for its own first candidate and the candidate with the most votes comes first, with no weights, priorities or anchor engine.
 
-The experiment uses a fixed corpus of 35,000 inputs (7 scenes, 5,000 each) and 10 engines. The inputs and the answers are the same for every system, so every comparison is paired. Two rulers are used: **Top 1** (is the answer the first candidate, the one a space key commits) and **Top 3 weighted** (an answer in position 1, 2 or 3 earns 5, 3 or 2 points, divided by 5).
+The experiment uses a fixed corpus of 35,000 inputs (7 scenes, 5,000 each) and 10 engines. The inputs and the answers are the same for every system, so every comparison is paired. Two rulers measure the results: **Top 1** (whether the answer is the first candidate, the one the space key commits) and **Top 3 weighted** (an answer in position 1, 2 or 3 earns 5, 3 or 2 points, divided by 5).
 
 There are three findings:
 
 - **Far steadier than picking an engine at random.** On Top 1 the fusion scores 53.5%, 7.3 points above the average of the 10 single engines and significantly above 8 of the 10.
-- **Strongest in the first three positions.** On Top 3 weighted the fusion scores 60.4% and ranks first, 4.4 points above the strongest single engine, Wanxiang (56.0%). On the first page (5 candidates) it hits 12.0 points more often. Three different engine sets agree on the direction.
-- **The first candidate is not more accurate than the best engine's.** On Top 1 the fusion scores 53.5% against Wanxiang's 54.1%, a difference of −0.6, third place. The fusion's advantage comes from positions 2 and 3: it puts the candidates that the engines' first choices disagree on into the first three.
+- **Strongest in the first three positions.** On Top 3 weighted the fusion scores 60.4% and ranks first, 4.4 points above the strongest single engine, Wanxiang (56.0%). On the first page (5 candidates) its hit rate is 12.0 points higher. The direction is the same in all three engine sets.
+- **The first candidate is not more accurate than the best engine's.** On Top 1 the fusion scores 53.5% against Wanxiang's 54.1%, a difference of −0.6, which puts it third. The advantage comes from positions 2 and 3: when the engines' first choices disagree, the fusion puts those candidates in the first three.
 
-In addition, **voting among only the 3 or 4 strongest engines** beats the strongest single engine's first candidate by 2.0 to 2.3 points in a hold-out check, but that requires knowing in advance which engines are strongest.
+In addition, **letting only the 3 or 4 strongest engines vote** beats the strongest single engine's first candidate by 2.0 to 2.3 points in a hold-out check, provided you know in advance which engines are strongest.
 
 | Measure | Fusion | Strongest single (Wanxiang) | Fusion − strongest single (95% CI) | Fusion − average single |
 | --- | --- | --- | --- | --- |
@@ -41,7 +42,7 @@ In addition, **voting among only the 3 or 4 strongest engines** beats the strong
 
 ## Research questions
 
-The question is not whether the production ordering rule is good. It is more basic: **is there value in letting several engines each cast a vote?** So the experiment deliberately uses the plainest rule, without the priorities, anchor engine and coverage ranking of the production ordering; engine order does not affect the result. It breaks down into three testable hypotheses:
+This experiment does not judge the production ordering rule. It asks something more basic: **is there value in letting several engines each cast a vote?** So it deliberately uses the plainest rule, without the priorities, anchor engine and coverage ranking of the production ordering, and engine order does not affect the result. That gives three testable hypotheses:
 
 | Hypothesis | Criterion | Outcome |
 | --- | --- | --- |
@@ -49,17 +50,21 @@ The question is not whether the production ordering rule is good. It is more bas
 | H2 The fusion's first candidate is clearly better than a randomly picked engine | Fusion − average single > 0 | **Supported**: 6.3 to 7.3 points higher |
 | H3 The fusion puts the right answer nearer the top | First-page (Top 5) hit rate higher than any single engine | **Supported**: 9.3 to 12.0 points higher |
 
-Why look at Top 3 as well as Top 1? The first three candidates are the ones a user can see without turning the page and pick directly with a number key. Measuring Top 1 alone assumes the user always presses space; counting positions 2 and 3 measures whether the candidate bar the user sees is good. Both rulers are reported, and so is where the result holds and where it does not.
+Why look at Top 3 as well as Top 1? The first three candidates are the ones a user can see without turning the page and pick directly with a number key. Measuring Top 1 alone assumes the user always presses space; counting positions 2 and 3 measures whether the candidate bar the user sees is good. Both rulers are reported, with a note on where the result holds and where it does not.
 
 ## Method
 
-**Fusion rule.** A candidate is identified by its text and the number of letters it consumes. Each taking-part engine casts one vote for its own first candidate, and the candidate with the most votes comes first (plurality, no majority required). Ties are broken by the sum of 1/rank across engines, then by text order. With one engine the result is that engine's own order.
+First, the experiment run by hand on four real inputs: how the data is drawn, asked, voted, scored and compared. The formal definitions follow the walkthrough.
+
+<MethodLab locale="en-US" />
+
+**Fusion rule.** A candidate is identified by its text and the number of letters it consumes. Each participating engine casts one vote, for its own first candidate, and the candidate with the most votes comes first (plurality; a majority is not required). Ties are broken by the sum of 1/rank across engines, then by text order. With one engine, the result is that engine's own order.
 
 <FigBallot locale="en-US" />
 
-**Scoring.** Top 1 is the share of inputs whose answer is in position 1. Top 3 weighted gives 5, 3 or 2 points for an answer in position 1, 2 or 3, at most once per input, divides the total by 5 and writes it as a percentage: all answers in position 1 is 100%, the same scale as Top 1. Hit in the first three (equal weight) and Top 5 hit on the first page are given as references. A position counts only if its text equals the reference answer and it consumes all the letters; a homophone with the wrong characters is wrong.
+**Scoring.** Top 1 is the share of inputs whose answer is in position 1. Top 3 weighted gives 5, 3 or 2 points when the answer is in position 1, 2 or 3, counted at most once per input. The total is divided by 5 and shown as a percentage, so all answers in position 1 gives 100%, the same scale as Top 1. Two references are also reported: hit in the first three (equal weight) and Top 5 hit on the first page. A position counts only if its text equals the reference answer and it consumes all the letters, so a homophone written with the wrong characters is wrong.
 
-**Corpus and engines.** 7 scenes (chat, news, encyclopedia, poetry, Q&A, words, names), 5,000 inputs each, fixed seed, sampled without replacement, all from public datasets. 10 engines: Wanxiang, QQ Pinyin, libime, rime-frost, Sogou, Doubao, rime-ice, Baidu, Qingjian and Xunfei. To see whether the conclusion depends on particular engines, two smaller sets are used as well:
+**Corpus and engines.** The corpus has 7 scenes (chat, news, encyclopedia, poetry, Q&A, words, names) with 5,000 inputs each, drawn from public datasets with a fixed seed and sampled without replacement. There are 10 engines: Wanxiang, QQ Pinyin, libime, rime-frost, Sogou, Doubao, rime-ice, Baidu, Qingjian and Xunfei. To check whether the conclusion depends on particular engines, two smaller sets are used as well:
 
 | Engine set | Members | Engines | Strongest single (Top 1) |
 | --- | --- | --- | --- |
@@ -67,7 +72,7 @@ Why look at Top 3 as well as Top 1? The first three candidates are the ones a us
 | C | F plus Sogou, Xunfei, QQ Pinyin, Baidu | 9 | QQ Pinyin 53.7% |
 | W | C plus Wanxiang | 10 | Wanxiang 54.1% |
 
-**Statistics.** The same inputs and the same answers are used throughout, so comparisons are paired. Confidence intervals come from a paired bootstrap (10,000 resamples, seed 20261213). The fusion rule is fixed in advance and has no tunable parameter, so the main results need no hold-out; only the section on choosing engines does, and it splits the inputs in two. No multiple-comparison correction was applied.
+**Statistics.** All comparisons are paired: they use the same inputs and the same answers throughout. Confidence intervals come from a paired bootstrap (10,000 resamples, seed 20261213). The fusion rule is fixed in advance and has no tunable parameter, so the main results need no hold-out. Only the section on choosing engines does, and it splits the inputs in two. No multiple-comparison correction was applied.
 
 ## Result 1: the first candidate (Top 1)
 
@@ -86,17 +91,17 @@ The left column of figure 1 is Top 1. The fusion scores 53.5% and is third of 11
 | Qingjian | 37.2% | +16.4 | 39.9% | +20.5 [+20.1, +20.9] |
 | Xunfei | 35.7% | +17.8 | 37.5% | +22.9 [+22.5, +23.4] |
 
-- The fusion's first candidate is **better than 8 of the 10 single engines**, 1.1 points above libime as well; against QQ Pinyin there is no significant difference (p = 0.51); only against Wanxiang is it slightly lower, by 0.6 points (95% CI [−1.0, −0.2]).
+- The fusion's first candidate is **better than 8 of the 10 single engines**, including libime (1.1 points higher); against QQ Pinyin there is no significant difference (p = 0.51), and only against Wanxiang is it slightly lower, by 0.6 points (95% CI [−1.0, −0.2]).
 - The fusion does not need to know in advance who is strongest: in the sets of 5, 9 and 10 engines its first candidate beats the average single engine by 6.3, 6.8 and 7.3 points.
-- On this measure the fusion **does not** beat the strongest single engine. That is stated here so the advantage below has an honest reference.
+- On this measure the fusion **does not** beat the strongest single engine, and the advantages below should be read against that.
 
 ## Result 2: the first three positions (Top 3)
 
-Switch to Top 3 weighted and the fusion rises to first place in the right column of figure 1: 60.4% against Wanxiang's 56.0%, a difference of +4.4 points (95% CI [+4.1, +4.7]), and **significantly higher than every single engine**.
+On Top 3 weighted the fusion rises to first place in the right column of figure 1: 60.4% against Wanxiang's 56.0%, a difference of +4.4 points (95% CI [+4.1, +4.7]), and **significantly higher than every single engine**.
 
 <FigRanks locale="en-US" />
 
-Figure 3 shows where the gap comes from. The fusion's first candidate hits 53.5%, level with Wanxiang, but it puts the answer in position 2 or 3 for 12.6% of inputs (9.1% plus 3.5%) against Wanxiang's 3.4%. When the engines' first choices differ, the candidate with the most votes goes first and the other voted candidates follow, so even when one engine's own first candidate is wrong, the answer is often still in the fusion's first three. Hit in the first three is 66.2% against 57.5%, 8.7 points higher.
+Figure 3 shows where the gap comes from. The fusion's first candidate hits 53.5%, level with Wanxiang, but it puts the answer in position 2 or 3 for 12.6% of inputs (9.1% plus 3.5%) against Wanxiang's 3.4%. When the engines' first choices differ, the candidate with the most votes goes first and the other voted candidates follow, so even when one engine's own first candidate is wrong, the answer is often still in the fusion's first three. Hit in the first three is 66.2% against Wanxiang's 57.5%, 8.7 points higher.
 
 <FigForest locale="en-US" />
 
@@ -106,17 +111,17 @@ Figure 4 checks whether this depends on the setup. Changing the engine set (5, 9
 
 <FigAgree locale="en-US" />
 
-Figure 5 takes the fusion's first candidate apart. The 35,000 inputs are grouped by how many of the 10 engines have the right first candidate:
+Figure 5 breaks down the fusion's first candidate. The 35,000 inputs are grouped by how many of the 10 engines have the right first candidate:
 
 - **No engine has the right first candidate** for 29.6% of inputs. No voting rule can win those, so the ceiling for the fused first candidate is 70.4%. The fusion currently reaches 53.5%.
-- **When most engines are right, the fusion is right.** With 6 or more engines right the fused first candidate is right 100% of the time; with 5 right, 93.5%. Inputs with 6 or more right make up 45.2% of the sample, and voting removes the risk of "happening to pick an engine that is wrong". Picking one engine at random is right only 87.7% of the time on those inputs.
+- **When most engines are right, the fusion is right.** With 6 or more engines right the fused first candidate is right 100% of the time; with 5 right, 93.5%. Inputs with 6 or more right make up 45.2% of the sample, and voting removes the risk of happening to pick a wrong engine. Picking one engine at random is right only 87.7% of the time on those inputs.
 - **When only one or two engines are right, voting cannot pick them.** With 1 engine right the fusion hits 0.2%, with 2 right 10.7%, worse than picking an engine at random. This is the cost, and the reason scenes like poetry, where only a few engines can do it, lose points.
 
-Converted by level, the inputs the fusion gets right beyond a randomly picked engine are +7.3 points of all inputs: levels 1 and 2 lose 1.3 points, level 3 onward is a net gain, and the level with 6 or more engines right contributes most (+5.6 points).
+By level, the inputs the fusion gets right beyond a randomly picked engine come to 7.3 points of all inputs: levels 1 and 2 lose 1.3 points, level 3 onward is a net gain, and the level with 6 or more engines right contributes most (+5.6 points).
 
 ## Choosing engines: the voters have to be picked
 
-The 10 engines have 1,023 subsets in all. Figure 6 looks at the number of voting engines k. On average, the larger k is, the higher Top 1 and Top 5 are, but the gain on Top 1 is small (only 1.0 point from 6 to 10 engines); the best subsets appear at 3 to 4 engines. A subset cannot be both chosen and scored on the same data, so the hold-out check splits the inputs in two: the best subset of each size is chosen on the even-numbered inputs and scored on the odd-numbered inputs.
+The 10 engines have 1,023 non-empty subsets. Figure 6 groups the results by the number of voting engines, k. On average, the larger k is, the higher Top 1 and Top 5 are, but the gain on Top 1 is small (only 1.0 point from 6 to 10 engines); the best subsets appear at 3 to 4 engines. A subset cannot be both chosen and scored on the same data, so the hold-out check splits the inputs in two: the best subset of each size is chosen on the even-numbered inputs and scored on the odd-numbered inputs.
 
 <FigK locale="en-US" />
 
@@ -139,7 +144,7 @@ The 10 engines have 1,023 subsets in all. Figure 6 looks at the number of voting
 
 Figure 7 puts the 10-engine fusion into the 7 scenes. On Top 3 weighted, Q&A, news, chat, names and encyclopedia are all above the strongest single engine of the scene (+3.4 to +6.6 points), words are level (−0.1, interval includes 0) and poetry is 15.8 points lower.
 
-Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), the other engines score only 0.5% to 2.0%, and it has just 1 of 10 votes, so it cannot win. "Voting cannot pick it when one or two engines are right" from the previous section shows up here as a large loss in one scene. The fusion is neither best in every scene nor worst in every scene.
+Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), the other engines score only 0.5% to 2.0%, and it has just 1 of 10 votes, so its answer cannot win. This is the previous section's "voting cannot pick the answer when one or two engines are right", showing up as a large loss in one scene.
 
 ## Conclusion: what can and cannot be said
 
@@ -160,7 +165,7 @@ Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), 
 ## Limits
 
 - The 5/3/2 weights of Top 3 weighted are set by hand; with 3/2/1 the difference is +4.7 and the direction does not change. If the user only presses space to commit the first candidate, the fusion brings no gain over the strongest single engine.
-- This fusion is an ideal fusion: no latency drops and no context reranking. Wanxiang, rime-ice and rime-frost are all built on the same librime, so their votes tend to point the same way and are amplified in the vote.
+- This is an idealized fusion: no latency drops and no context reranking. Wanxiang, rime-ice and rime-frost are all built on the same librime, so their votes tend to point the same way and are amplified in the vote.
 - The Sogou, QQ Pinyin and Xunfei bridges expose only the first 5 candidates, so deeper-candidate measures (for example the first 15) are unfair to them.
 - Engines may carry a local user dictionary and a cloud profile. Engine versions are a snapshot read after collection and cannot be tied strictly to the version that answered; Wanxiang's configuration at collection time was not verified either.
 - The WeChat input method does not take part in the fusion (its bridge drops letters under continuous typing). Baidu and Sogou had faults during the top-up and were restarted automatically. Only successful records are kept.
