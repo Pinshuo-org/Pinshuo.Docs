@@ -13,48 +13,52 @@ import FigForest from "../../../../components/fusion/FigForest.astro"
 import FigAgree from "../../../../components/fusion/FigAgree.astro"
 import FigK from "../../../../components/fusion/FigK.astro"
 import FigScenes from "../../../../components/fusion/FigScenes.astro"
+import FigDrop from "../../../../components/fusion/FigDrop.astro"
+import FigChoice from "../../../../components/fusion/FigChoice.astro"
 import MethodLab from "../../../../components/fusion/MethodLab.astro"
 
 The data was collected on 2026-12-13 and topped up to the full 35,000 inputs on 2026-12-14, when everything was recomputed. Every number comes from `experiments/fusion-eval/` in the repository, and the raw answers there are enough to recompute it.
 
 ## Abstract
 
-Pinshuo asks several pinyin engines at once and merges their candidates into one list. This report asks one question: **does the simplest way of merging, simple majority voting, help at all?** The rule is that each engine casts one vote for its own first candidate and the candidate with the most votes comes first, with no weights, priorities or anchor engine.
+Pinshuo asks several pinyin engines at once and merges their candidates into one list. This report tests whether the simplest way of merging, simple majority voting, helps at all. Each engine casts one vote for its own first candidate and the candidate with the most votes comes first, with no weights, priorities or anchor engine.
 
-The experiment uses a fixed corpus of 35,000 inputs (7 scenes, 5,000 each) and 10 engines. The inputs and the answers are the same for every system, so every comparison is paired. Two rulers measure the results: **Top 1** (whether the answer is the first candidate, the one the space key commits) and **Top 3 weighted** (an answer in position 1, 2 or 3 earns 5, 3 or 2 points, divided by 5).
+The experiment uses a fixed corpus of 35,000 inputs (7 scenes, 5,000 each) and 10 engines. The inputs and the answers are the same for every system, so every comparison is paired. Two measures are used: Top 1 (whether the answer is the first candidate, the one the space key commits) and Top 3 weighted (an answer in position 1, 2 or 3 earns 5, 3 or 2 points, divided by 5).
 
-There are three findings:
+Three findings:
 
-- **Far steadier than picking an engine at random.** On Top 1 the fusion scores 53.5%, 7.3 points above the average of the 10 single engines and significantly above 8 of the 10.
-- **Strongest in the first three positions.** On Top 3 weighted the fusion scores 60.4% and ranks first, 4.4 points above the strongest single engine, Wanxiang (56.0%). On the first page (5 candidates) its hit rate is 12.0 points higher. The direction is the same in all three engine sets.
-- **The first candidate is not more accurate than the best engine's.** On Top 1 the fusion scores 53.5% against Wanxiang's 54.1%, a difference of −0.6, which puts it third. The advantage comes from positions 2 and 3: when the engines' first choices disagree, the fusion puts those candidates in the first three.
+- Better than picking an engine at random. On Top 1 the fusion scores 53.5%, 7.3 points above the average of the 10 single engines and significantly above 8 of the 10.
+- Strongest in the first three positions. On Top 3 weighted the fusion scores 60.4% and ranks first, 4.4 points above the strongest single engine, Wanxiang (56.0%). On the first page (5 candidates) its hit rate is 12.0 points higher. The direction is the same in all three engine sets.
+- The first candidate is not more accurate than the best engine's. On Top 1 the fusion scores 53.5% against Wanxiang's 54.1%, a difference of −0.6, which puts it third. The advantage comes from positions 2 and 3: when the engines' first choices disagree, the fusion puts those candidates in the first three.
 
-In addition, **letting only the 3 or 4 strongest engines vote** beats the strongest single engine's first candidate by 2.0 to 2.3 points in a hold-out check, provided you know in advance which engines are strongest.
+In addition, letting only the 3 or 4 strongest engines vote beats the strongest single engine's first candidate by 2.0 to 2.3 points in a hold-out check, provided you know in advance which engines are strongest.
+
+You do not need all 10 engines. Dropping Doubao, Xunfei, Sogou, Qingjian or Baidu from the 10 raises both measures slightly. Without cost, 2 to 4 engines are enough to be no worse than the full 10, depending on which measure is the second criterion. With the live 150 ms limit counted, Wanxiang would have some keys dropped, so we choose to start only 3 engines by default: Rime-frost, libime and QQ Pinyin, voting by simple majority. Top 1 is 1.4 points above the full 10, Top 3 weighted is 1.0 points above, and the slowest lane's per-key p99 is only 26 ms. The reasons, the costs and the conditions that would change the choice are in the section "Our choice".
 
 | Measure | Fusion | Strongest single (Wanxiang) | Fusion − strongest single (95% CI) | Fusion − average single |
 | --- | --- | --- | --- | --- |
 | Top 1 hit rate | 53.5% | 54.1% | −0.6 [−1.0, −0.2] | **+7.3** |
-| Top 3 weighted score | 60.4% | 56.0% | **+4.4** [+4.1, +4.7] | **+12.2** |
-| Hit in first three (equal weight) | 66.2% | 57.5% | **+8.7** [+8.4, +9.1] | — |
-| Top 5 hit (first page) | 70.0% | 58.0% | **+12.0** [+11.6, +12.3] | **+19.4** |
+| Top 3 weighted score | 60.4% | 56.0% | **+4.4** [+4.1, +4.7] | +12.2 |
+| Hit in first three (equal weight) | 66.2% | 57.5% | +8.7 [+8.4, +9.1] | — |
+| Top 5 hit (first page) | 70.0% | 58.0% | **+12.0** [+11.6, +12.3] | +19.4 |
 
 <FigSlope locale="en-US" />
 
 ## Research questions
 
-This experiment does not judge the production ordering rule. It asks something more basic: **is there value in letting several engines each cast a vote?** So it deliberately uses the plainest rule, without the priorities, anchor engine and coverage ranking of the production ordering, and engine order does not affect the result. That gives three testable hypotheses:
+This experiment does not judge the production ordering rule. It tests whether letting several engines each cast a vote has any value, so it uses the plainest rule, without the priorities, anchor engine and coverage ranking of the production ordering, and engine order does not affect the result. That gives three testable hypotheses:
 
 | Hypothesis | Criterion | Outcome |
 | --- | --- | --- |
-| H1 The fusion's first candidate is not worse than the strongest single engine's | Lower bound of the 95% CI of fusion − strongest single is not below 0 | **Not supported, but the gap is small**: slightly lower in all three engine sets (−0.5 to −1.5) |
-| H2 The fusion's first candidate is clearly better than a randomly picked engine | Fusion − average single > 0 | **Supported**: 6.3 to 7.3 points higher |
-| H3 The fusion puts the right answer nearer the top | First-page (Top 5) hit rate higher than any single engine | **Supported**: 9.3 to 12.0 points higher |
+| H1 The fusion's first candidate is not worse than the strongest single engine's | Lower bound of the 95% CI of fusion − strongest single is not below 0 | Not supported, but the gap is small: slightly lower in all three engine sets (−0.5 to −1.5) |
+| H2 The fusion's first candidate is clearly better than a randomly picked engine | Fusion − average single > 0 | Supported: 6.3 to 7.3 points higher |
+| H3 The fusion puts the right answer nearer the top | First-page (Top 5) hit rate higher than any single engine | Supported: 9.3 to 12.0 points higher |
 
-Why look at Top 3 as well as Top 1? The first three candidates are the ones a user can see without turning the page and pick directly with a number key. Measuring Top 1 alone assumes the user always presses space; counting positions 2 and 3 measures whether the candidate bar the user sees is good. Both rulers are reported, with a note on where the result holds and where it does not.
+Top 3 is reported alongside Top 1 because the first three candidates are the ones a user can see without turning the page and pick directly with a number key. Measuring Top 1 alone assumes the user always presses space. Both measures are reported, with a note on which one each result holds under.
 
 ## Method
 
-First, the experiment run by hand on four real inputs: how the data is drawn, asked, voted, scored and compared. The formal definitions follow the walkthrough.
+Here is the experiment run by hand on four real inputs: drawing the data, asking the engines, voting, scoring and comparing. The formal definitions follow the walkthrough.
 
 <MethodLab locale="en-US" />
 
@@ -62,7 +66,11 @@ First, the experiment run by hand on four real inputs: how the data is drawn, as
 
 <FigBallot locale="en-US" />
 
-**Scoring.** Top 1 is the share of inputs whose answer is in position 1. Top 3 weighted gives 5, 3 or 2 points when the answer is in position 1, 2 or 3, counted at most once per input. The total is divided by 5 and shown as a percentage, so all answers in position 1 gives 100%, the same scale as Top 1. Two references are also reported: hit in the first three (equal weight) and Top 5 hit on the first page. A position counts only if its text equals the reference answer and it consumes all the letters, so a homophone written with the wrong characters is wrong.
+**Scoring.** Top 1 is the share of inputs whose answer is in position 1. Top 3 weighted scores by the position of the answer: 5, 3 or 2 points for position 1, 2 or 3, and 0 from position 4 on or when it is missing. The total is divided by 5 and shown as a percentage, so all answers in position 1 gives 100%, the same scale as Top 1.
+
+Each input is scored once. The reference answer appears only once in the fused list, and its position decides the score: an answer in position 2 scores 3 points, with no 5 added for position 1 or 2 for position 3. The vote itself is not weighted: each engine casts one vote, for its own first candidate.
+
+Two references are also reported: hit in the first three (equal weight, only whether the answer is in the first three) and Top 5 hit on the first page. A position counts only if its text equals the reference answer and it consumes all the letters, so a homophone written with the wrong characters is wrong.
 
 **Corpus and engines.** The corpus has 7 scenes (chat, news, encyclopedia, poetry, Q&A, words, names) with 5,000 inputs each, drawn from public datasets with a fixed seed and sampled without replacement. There are 10 engines: Wanxiang, QQ Pinyin, libime, rime-frost, Sogou, Doubao, rime-ice, Baidu, Qingjian and Xunfei. To check whether the conclusion depends on particular engines, two smaller sets are used as well:
 
@@ -91,21 +99,21 @@ The left column of figure 1 is Top 1. The fusion scores 53.5% and is third of 11
 | Qingjian | 37.2% | +16.4 | 39.9% | +20.5 [+20.1, +20.9] |
 | Xunfei | 35.7% | +17.8 | 37.5% | +22.9 [+22.5, +23.4] |
 
-- The fusion's first candidate is **better than 8 of the 10 single engines**, including libime (1.1 points higher); against QQ Pinyin there is no significant difference (p = 0.51), and only against Wanxiang is it slightly lower, by 0.6 points (95% CI [−1.0, −0.2]).
+- The fusion's first candidate is better than 8 of the 10 single engines, including libime (1.1 points higher); against QQ Pinyin there is no significant difference (p = 0.51), and only against Wanxiang is it slightly lower, by 0.6 points (95% CI [−1.0, −0.2]).
 - The fusion does not need to know in advance who is strongest: in the sets of 5, 9 and 10 engines its first candidate beats the average single engine by 6.3, 6.8 and 7.3 points.
-- On this measure the fusion **does not** beat the strongest single engine, and the advantages below should be read against that.
+- On this measure the fusion does not beat the strongest single engine, and the advantages below should be read against that.
 
 ## Result 2: the first three positions (Top 3)
 
-On Top 3 weighted the fusion rises to first place in the right column of figure 1: 60.4% against Wanxiang's 56.0%, a difference of +4.4 points (95% CI [+4.1, +4.7]), and **significantly higher than every single engine**.
+On Top 3 weighted the fusion rises to first place in the right column of figure 1: 60.4% against Wanxiang's 56.0%, a difference of +4.4 points (95% CI [+4.1, +4.7]), and significantly higher than every single engine.
 
 <FigRanks locale="en-US" />
 
-Figure 3 shows where the gap comes from. The fusion's first candidate hits 53.5%, level with Wanxiang, but it puts the answer in position 2 or 3 for 12.6% of inputs (9.1% plus 3.5%) against Wanxiang's 3.4%. When the engines' first choices differ, the candidate with the most votes goes first and the other voted candidates follow, so even when one engine's own first candidate is wrong, the answer is often still in the fusion's first three. Hit in the first three is 66.2% against Wanxiang's 57.5%, 8.7 points higher.
+The gap comes from positions 2 and 3 (figure 3). The fusion's first candidate hits 53.5%, level with Wanxiang, but it puts the answer in position 2 or 3 for 12.6% of inputs (9.1% plus 3.5%) against Wanxiang's 3.4%. When the engines' first choices differ, the candidate with the most votes goes first and the other voted candidates follow, so even when one engine's own first candidate is wrong, the answer is often still in the fusion's first three. Hit in the first three is 66.2% against Wanxiang's 57.5%, 8.7 points higher.
 
 <FigForest locale="en-US" />
 
-Figure 4 checks whether this depends on the setup. Changing the engine set (5, 9, 10 engines), the weights (5/3/2 or 3/2/1), counting three positions equally or looking only at the first page, the fusion stays 3.4 to 12.0 points above the strongest single engine; only the Top 1 rows are left of zero. So **whether the fusion is "better" depends on the ruler: on the first candidate alone it is level with or slightly below the strongest single engine; as soon as later positions count it is consistently higher.**
+Figure 4 checks whether this depends on the setup. Changing the engine set (5, 9, 10 engines), the weights (5/3/2 or 3/2/1), counting three positions equally or looking only at the first page, the fusion stays 3.4 to 12.0 points above the strongest single engine; only the Top 1 rows are left of zero.
 
 ## Why voting helps
 
@@ -113,13 +121,13 @@ Figure 4 checks whether this depends on the setup. Changing the engine set (5, 9
 
 Figure 5 breaks down the fusion's first candidate. The 35,000 inputs are grouped by how many of the 10 engines have the right first candidate:
 
-- **No engine has the right first candidate** for 29.6% of inputs. No voting rule can win those, so the ceiling for the fused first candidate is 70.4%. The fusion currently reaches 53.5%.
-- **When most engines are right, the fusion is right.** With 6 or more engines right the fused first candidate is right 100% of the time; with 5 right, 93.5%. Inputs with 6 or more right make up 45.2% of the sample, and voting removes the risk of happening to pick a wrong engine. Picking one engine at random is right only 87.7% of the time on those inputs.
-- **When only one or two engines are right, voting cannot pick them.** With 1 engine right the fusion hits 0.2%, with 2 right 10.7%, worse than picking an engine at random. This is the cost, and the reason scenes like poetry, where only a few engines can do it, lose points.
+- No engine has the right first candidate for 29.6% of inputs. No voting rule can win those, so the ceiling for the fused first candidate is 70.4%. The fusion currently reaches 53.5%.
+- With 6 or more engines right, the fused first candidate is right 100% of the time; with 5 right, 93.5%. Such inputs make up 45.2% of the sample, and voting removes the risk of happening to pick a wrong engine: picking one engine at random is right only 87.7% of the time on them.
+- When only one or two engines are right, voting cannot pick them: with 1 engine right the fusion hits 0.2%, with 2 right 10.7%, worse than picking an engine at random. This is why scenes like poetry, where only a few engines can do it, lose points.
 
 By level, the inputs the fusion gets right beyond a randomly picked engine come to 7.3 points of all inputs: levels 1 and 2 lose 1.3 points, level 3 onward is a net gain, and the level with 6 or more engines right contributes most (+5.6 points).
 
-## Choosing engines: the voters have to be picked
+## Choosing engines
 
 The 10 engines have 1,023 non-empty subsets. Figure 6 groups the results by the number of voting engines, k. On average, the larger k is, the higher Top 1 and Top 5 are, but the gain on Top 1 is small (only 1.0 point from 6 to 10 engines); the best subsets appear at 3 to 4 engines. A subset cannot be both chosen and scored on the same data, so the hold-out check splits the inputs in two: the best subset of each size is chosen on the even-numbered inputs and scored on the odd-numbered inputs.
 
@@ -133,10 +141,10 @@ The 10 engines have 1,023 non-empty subsets. Figure 6 groups the results by the 
 | 8 | plus Qingjian, Sogou, Baidu | 54.4% | +0.6 | [+0.1, +1.1] |
 | 10 | all | 53.2% | −0.6 | [−1.1, −0.1] |
 
-- **Simple majority among the 3 or 4 strongest engines beats the strongest single engine on Top 1 significantly.** With too many engines the votes of weak engines dilute the strong ones, and the result goes back to level or slightly below.
-- **Two engines are almost the same as one**: each votes for its own first candidate, neither has a majority, and the tie falls to the sum of 1/rank. Simple majority needs at least 3 engines to mean anything.
-- **The gain depends on there being strong engines to pick.** In set C, without Wanxiang, a 3-engine subset is 1.4 points above QQ Pinyin; in set F, with only 5 engines and without Wanxiang or QQ Pinyin, the chosen subsets are not significantly above the strongest, libime.
-- **You have to know in advance which engines are strongest, and the strongest engines change with the corpus and the user.** This is a hold-out check, but the hold-out half is the other half of the same corpus, not a new corpus.
+- Simple majority among the 3 or 4 strongest engines beats the strongest single engine on Top 1 significantly. With too many engines the votes of weak engines dilute the strong ones, and the result goes back to level or slightly below.
+- Two engines are almost the same as one. Each votes for its own first candidate, neither has a majority, and the tie falls to the sum of 1/rank. Simple majority needs at least 3 engines to mean anything.
+- The gain depends on there being strong engines to pick. In set C, without Wanxiang, a 3-engine subset is 1.4 points above QQ Pinyin; in set F, with only 5 engines and without Wanxiang or QQ Pinyin, the chosen subsets are not significantly above the strongest, libime.
+- You have to know in advance which engines are strongest, and the strongest engines change with the corpus and the user. This is a hold-out check, but the hold-out half is the other half of the same corpus, not a new corpus.
 
 ## Scenes
 
@@ -144,7 +152,127 @@ The 10 engines have 1,023 non-empty subsets. Figure 6 groups the results by the 
 
 Figure 7 puts the 10-engine fusion into the 7 scenes. On Top 3 weighted, Q&A, news, chat, names and encyclopedia are all above the strongest single engine of the scene (+3.4 to +6.6 points), words are level (−0.1, interval includes 0) and poetry is 15.8 points lower.
 
-Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), the other engines score only 0.5% to 2.0%, and it has just 1 of 10 votes, so its answer cannot win. This is the previous section's "voting cannot pick the answer when one or two engines are right", showing up as a large loss in one scene.
+Poetry is the clearest example: only QQ Pinyin can hit the whole sentence (20.6%), the other engines score only 0.5% to 2.0%, and it has just 1 of 10 votes, so its answer cannot win. This is the previous section's "voting cannot pick the answer when one or two engines are right", showing up as a large loss in one scene.
+
+## Which engines can be dropped
+
+"Choosing engines" asked how many and which engines are best. Users more often face the reverse: everything is on, so which one costs least to switch off? Figure 8 starts from the 10-engine fusion, removes one engine at a time, and shows the change in Top 1 and Top 3 weighted against the full 10.
+
+<FigDrop locale="en-US" />
+
+- Removing any one of Doubao, Xunfei, Sogou, Qingjian or Baidu makes both measures better, not worse: Top 1 rises by 0.2 to 0.6 points and Top 3 weighted by 0.2 to 0.5. On average their votes dilute the strong engines' votes: across the 511 combinations without Xunfei, adding Xunfei lowers Top 1 in 498 (97%).
+- The biggest losses are Wanxiang (Top 1 −1.4, Top 3 weighted −1.5), libime (−1.0, −0.9), QQ Pinyin (−0.7, −1.0) and Rime-frost (−0.6, −0.5). Adding Wanxiang or QQ Pinyin to any combination never lowers Top 1 (0 of 511 each).
+- Rime-ice is in between: removing it gives Top 1 −0.4 and Top 3 weighted −0.2, while first-page Top 5 is +0.2.
+- Backward elimination (each step removes the engine that leaves the pick half's Top 1 highest, evaluated on the other half) goes Doubao, Xunfei, Sogou, Qingjian, Baidu, Rime-ice, Rime-frost, libime, QQ Pinyin, leaving Wanxiang. From 10 engines down to 4 the hold-out Top 1 rises at every step (53.2% to 56.1%); 4 is the peak, and it falls below that.
+
+## The smallest set of engines, ignoring cost
+
+This section looks for the fewest engines that are no worse than the full 10. The criterion is fixed in advance: the lower bound of the 95% interval of the difference from the full 10 must be above −0.5 points, on Top 1 and on a second measure. The set is picked on one half of the inputs and evaluated on the other, and must pass in both directions. The second measure can be taken two ways, and the report gives both: Top 3 weighted (this report's main measure) and first-page Top 5.
+
+| Second measure | Smallest set | Engines | Hold-out Top 1 difference | Hold-out second-measure difference |
+| --- | --- | --- | --- | --- |
+| Top 3 weighted | Wanxiang, QQ Pinyin | 2 | +0.6 [+0.1, +1.1] | +0.6 [+0.2, +0.9] |
+| First-page Top 5 | Wanxiang, Rime-frost, libime, QQ Pinyin | 4 | +2.9 [+2.5, +3.3] | +0.3 [+0.0, +0.6] |
+
+- The full 10 is not the best set (previous section), so "no worse than the full 10" is a lenient bar. With Top 3 weighted as the second measure, 2 engines, Wanxiang and QQ Pinyin, pass, but their first candidate only matches the strongest single engine, Wanxiang (hold-out 53.8% against 53.8%). With 3 engines (Wanxiang, libime, QQ Pinyin) the hold-out Top 1 is 55.8%, and with 4 it is 56.1%, clearly above Wanxiang alone at 53.8%.
+- With first-page Top 5 as the second measure, 3 engines are 1.1 points below the full 10 on Top 5 and fail, so 4 are needed. Those 4 pass on both measures: on the full sample Top 1 is 56.4%, Top 3 weighted 63.1% and Top 5 70.4%.
+- With the margin at 0.25, 0.5 or 1 point, the smallest set is 2 engines under the Top 3 weighted criterion and 4 under the Top 5 criterion; at a margin of 2 points the latter becomes 3.
+
+## Adding cost
+
+Online, the engines are queried concurrently, and a secondary engine that has not answered within 150 ms (`pinyin_lane_wait_ms`) leaves the merge for that segment; the first backend is not subject to the limit, but every key waits for it ([Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/)). Cost is recorded as three items and not combined into one number, because how to weigh them is not something the data can decide:
+
+- Latency: the per-key p99 of the slowest engine in the set. Concurrent queries wait for the slowest lane, not the sum.
+- Bridges: the number of engines driven through an external bridge. These are commercial input methods run behind a bridge process; they have to be installed and maintained and depend on their own versions.
+- Engine count: the number of backend instances to start.
+
+| Engine | Per-key p50 (ms) | Per-key p99 (ms) | Kind |
+| --- | --- | --- | --- |
+| libime | 0.7 | 2.9 | Local, in-process |
+| Qingjian | 1.4 | 6.1 | Local, in-process |
+| Rime-ice | 2.0 | 9.4 | Local, in-process |
+| Rime-frost | 2.3 | 11.4 | Local, in-process |
+| Doubao | 6.8 | 11.9 | External bridge |
+| Baidu | 14.6 | 20.3 | External bridge |
+| QQ Pinyin | 17.9 | 26.0 | External bridge |
+| Xunfei | 24.7 | 27.8 | External bridge |
+| Sogou | 37.0 | 65.5 | External bridge |
+| Wanxiang | 65.4 | 169.3 | Local, in-process (Lua filter) |
+
+The numbers come from the latency report (2026-12-14: each engine typed the first 70 inputs of the corpus, 1,620 keys, connected directly to the backend and not through the Gateway, with ordinary load on the machine). They were not measured when these answers were collected. Wanxiang's p99 is 169 ms, over the 150 ms limit, and 11% of its keys take more than 100 ms; under heavier load it is worse (at a load average near 22 its p50 reached 126 ms). The other 9 engines are all under 66 ms. As a secondary engine, Wanxiang has some keys dropped; as the first backend it is not dropped, but every key waits for it. So the effect of the full 10 cannot be relied on online; what can be relied on is the 9 without Wanxiang (Top 1 52.1%, Top 3 weighted 58.9%, Top 5 68.5%).
+
+Grouping the engines into pools by "slowest p99 within a budget" and running the same hold-out check in each, with Top 3 weighted as the second measure:
+
+| Latency budget | Pool | Smallest set no worse than the full 10 | Smallest set no worse than the pool's own full set |
+| --- | --- | --- | --- |
+| ≤ 12 ms | Doubao, Rime-frost, Rime-ice, Qingjian, libime (5) | None | 3: Doubao, Rime-frost, libime |
+| ≤ 30 ms | plus Baidu, QQ Pinyin, Xunfei (8) | 3: Rime-frost, libime, QQ Pinyin | 2: libime, QQ Pinyin |
+| ≤ 150 ms | plus Sogou (9) | 3: Rime-frost, libime, QQ Pinyin | 2: libime, QQ Pinyin |
+| No limit | plus Wanxiang (10) | 2: Wanxiang, QQ Pinyin | same |
+
+The last column is a low bar: a pool's own full set is below the full 10 (by 1.7 and 2.7 for the ≤ 12 ms pool, by 1.4 and 1.5 for the ≤ 150 ms pool, on Top 1 and Top 3 weighted).
+
+<FigChoice locale="en-US" />
+
+- Without Wanxiang, the 3 engines Rime-frost, libime and QQ Pinyin are the smallest set no worse than the full 10: Top 1 54.9% (+1.4 [+1.1, +1.7]), Top 3 weighted 61.4% (+1.0 [+0.8, +1.2]), slowest lane p99 26 ms, and only one external bridge, QQ Pinyin. They pass the hold-out check in both directions. The cost is on the first page: Top 5 is 67.4%, 2.6 below the full 10 and 1.1 below the 9.
+- If first-page Top 5 is the second criterion, no combination without Wanxiang reaches the full 10 (none), and against the 9 it takes 5 engines, for example Rime-frost, Rime-ice, Qingjian, libime and QQ Pinyin (Top 5 68.6%, but Top 1 53.6% and Top 3 weighted 60.2%, both below the 3 engines).
+- The 2 engines libime and QQ Pinyin are no worse than the 9, but they bring no first-candidate gain: Top 1 is 0.5 below QQ Pinyin alone [−0.8, −0.2]. Simple majority only makes sense with at least 3 engines, which agrees with "Choosing engines".
+- The fast engines alone (p99 ≤ 12 ms) cannot build an equivalent set: the best 4 in that pool (Doubao, Rime-frost, Rime-ice, libime) score Top 1 52.3% and Top 3 weighted 57.9%, 1.3 and 2.5 below the full 10. Sets above the full 10 appear only after relaxing to 30 ms and adding QQ Pinyin.
+- What Wanxiang buys and what it costs: the 4 engines with Wanxiang beat the 3 without it by 1.5 [+1.2, +1.7] on Top 1, 1.7 [+1.6, +1.9] on Top 3 weighted and 3.0 [+2.8, +3.2] on Top 5, while the slowest lane's p99 goes from 26 ms to 169 ms.
+
+## Our choice
+
+The smallest set under each setting, where "none" means no combination passes under that setting:
+
+| Setting | Reference | Second measure | Smallest set |
+| --- | --- | --- | --- |
+| Ignoring cost | Full 10 | Top 3 weighted | 2: Wanxiang, QQ Pinyin |
+| Ignoring cost | Full 10 | First-page Top 5 | 4: Wanxiang, Rime-frost, libime, QQ Pinyin |
+| Counting cost (p99 ≤ 150 ms) | Full 10 | Top 3 weighted | 3: Rime-frost, libime, QQ Pinyin |
+| Counting cost (p99 ≤ 150 ms) | Full 10 | First-page Top 5 | None |
+| Counting cost (p99 ≤ 150 ms) | The 9 without Wanxiang | Top 3 weighted | 2: libime, QQ Pinyin |
+| Counting cost (p99 ≤ 150 ms) | The 9 without Wanxiang | First-page Top 5 | 5: Rime-frost, Rime-ice, Qingjian, libime, QQ Pinyin |
+
+The smallest set changes with the setting, so the basis for the choice has to be stated first. There are two parts. The main measures of this report are Top 1 and Top 3 weighted, and first-page Top 5 is only a reference. On cost, no engine may be dropped for latency online (slowest lane p99 ≤ 150 ms); within that, fewer bridges and fewer engines are better.
+
+Our choice: start only 3 engines by default, Rime-frost, libime and QQ Pinyin, voting by simple majority. This is the choice of the default combination, not a configuration that is already live.
+
+Reasons:
+
+1. Both main measures are above the full 10: Top 1 54.9% (+1.4) and Top 3 weighted 61.4% (+1.0), passing the hold-out check in both directions. They are also clearly above QQ Pinyin, the strongest engine usable online (Top 1 +1.3 [+0.9, +1.6], Top 3 weighted +5.9 [+5.6, +6.2]).
+2. The cost is low: 3 instances, the slowest lane at p99 26 ms so nothing is dropped by the time limit, and only one external bridge, QQ Pinyin; Rime-frost and libime run in-process. The full 10 is 10 instances and 5 external bridges, and includes Wanxiang, which is over the limit.
+3. It is the smallest set without Wanxiang that is no worse than the full 10. The 2-engine set brings no first-candidate gain (previous section), so 3 is the floor.
+
+Why the others are not the default:
+
+| Alternative | Why it is not the default |
+| --- | --- |
+| All 10 | 1.4 lower on Top 1 and 1.0 lower on Top 3 weighted than the chosen 3, and it needs 10 instances and 5 bridges, including the over-limit Wanxiang |
+| 5: Rime-frost, Rime-ice, Qingjian, libime, QQ Pinyin | 1.3 higher on first-page Top 5 [+1.1, +1.4], but 1.3 lower on Top 1 and 1.2 lower on Top 3 weighted, with 2 more engines |
+| 4 with Wanxiang: Wanxiang, Rime-frost, libime, QQ Pinyin | Higher on every measure (against the chosen 3: Top 1 +1.5, Top 3 weighted +1.7, Top 5 +3.0), but Wanxiang's p99 is 169 ms, over the 150 ms limit, so keys would be dropped online, and this idealized fusion would overstate it |
+| 2: libime, QQ Pinyin | No first-candidate gain |
+| Only fast engines, p99 ≤ 12 ms | Cannot build a set that is no worse than the full 10 |
+
+The choice is not better in every scene. The table below compares the chosen 3 with the full 10 in the 7 scenes (5,000 inputs each); the last column is the difference in Top 3 weighted with its 95% interval:
+
+| Scene | Full 10, Top 1 / Top 3 weighted | Chosen 3, Top 1 / Top 3 weighted | Top 3 weighted difference |
+| --- | --- | --- | --- |
+| Poetry | 1.9% / 4.8% | 7.4% / 14.7% | **+9.9** [+9.3, +10.6] |
+| Encyclopedia | 45.4% / 52.7% | 47.7% / 53.6% | +0.9 [+0.3, +1.5] |
+| Words | 78.3% / 87.0% | 79.5% / 87.7% | +0.6 [+0.4, +0.9] |
+| News | 61.8% / 69.8% | 63.7% / 70.0% | +0.2 [−0.4, +0.7] |
+| Names | 37.4% / 46.7% | 37.8% / 46.0% | −0.6 [−1.2, −0.1] |
+| Q&A | 65.2% / 71.9% | 64.4% / 70.1% | −1.8 [−2.4, −1.3] |
+| Chat | 84.7% / 90.0% | 83.8% / 87.9% | −2.1 [−2.6, −1.7] |
+
+The overall lead comes mainly from poetry: only QQ Pinyin can hit a whole poem line, and it has 1 vote of 10 in the full fusion but 1 vote of 3 here, so it is more often picked. Without poetry, the average Top 3 weighted difference over the other 6 scenes is −0.5; in chat and Q&A the 3 engines are about 2 points below the full 10. The corpus weights the scenes equally (5,000 each), which is not the distribution of real use; if real input is mostly chat and Q&A, the gain will be smaller than the overall number, or even negative.
+
+What would change the choice:
+
+- If Wanxiang's per-key p99 falls under 150 ms (including under machine load), or it is placed where the time limit does not apply: switch to the 4 engines with Wanxiang. It is higher than the full 10 in all 7 scenes, with Top 1 56.4% and Top 3 weighted 63.1%.
+- If the product cares more about the first page (5 candidates) than about the first candidate and the first three: switch to the 5 engines.
+- If no external bridge is wanted at all: for now the only option is the 3 with Wanxiang (Wanxiang, Rime-frost, libime; Top 1 55.0%, Top 3 weighted 60.8%), which has the same Wanxiang latency problem.
+- If engine versions or the corpus change, recompute with the commands in "Reproduce" and check the numbers in this section again.
 
 ## Conclusion: what can and cannot be said
 
@@ -154,6 +282,8 @@ Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), 
 | In the first three positions the fusion hits more often than any single engine | Figures 1 and 3; Top 3 weighted +4.4 over the strongest single engine, hit in first three +8.7 |
 | The first page (5 candidates) hits 9 to 12 points more often and almost reaches the ceiling of "any engine's first candidate is right" (70.0% against 70.4%) | Figures 4 and 5 |
 | Voting among only the 3 or 4 strongest engines gives a first candidate about 2 points above the strongest single engine | Figure 6; hold-out check, p < 1e-17 |
+| Dropping any one of Doubao, Xunfei, Sogou, Qingjian or Baidu does not hurt | Figure 8; both main measures rise by 0.2 to 0.6 points |
+| The 3 engines without Wanxiang (Rime-frost, libime, QQ Pinyin) beat the full 10 on both Top 1 and Top 3 weighted | Figure 9; +1.4 and +1.0, intervals above 0, hold-out check passed in both directions |
 
 | Cannot say | Why |
 | --- | --- |
@@ -161,6 +291,9 @@ Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), 
 | This is the effect of the production ordering rule | The experiment tests simple majority voting, without the priorities, anchor engine, coverage ranking and depth reading of the production rule |
 | Real use will see this gain | The corpus comes from public datasets, with no symbols, digits or mixed Chinese and English; online there is a 150 ms limit and slow engines are dropped, so the real gain is lower |
 | You get the 3 or 4 engine gain without picking engines | That subset was chosen in advance on half the data and depends on knowing which engines are strongest |
+| The 4 engines with Wanxiang get +2.8 and +2.7 online | Wanxiang's per-key p99 is 169 ms, over the 150 ms limit; the idealized fusion has no dropped lanes and overstates it |
+| The chosen 3 engines beat the full 10 in every scene | In the 7 scenes, 3 are significantly higher and 3 significantly lower (chat, Q&A, names); the overall lead comes mainly from poetry |
+| 3 engines is the only reasonable set | The smallest set changes with the setting (from 2 to 5 engines, or none), see "Our choice"; 3 is the choice under the criteria set in this report |
 
 ## Limits
 
@@ -168,6 +301,9 @@ Poetry is the clearest case: only QQ Pinyin can hit the whole sentence (20.6%), 
 - This is an idealized fusion: no latency drops and no context reranking. Wanxiang, rime-ice and rime-frost are all built on the same librime, so their votes tend to point the same way and are amplified in the vote.
 - The Sogou, QQ Pinyin and Xunfei bridges expose only the first 5 candidates, so deeper-candidate measures (for example the first 15) are unfair to them.
 - Engines may carry a local user dictionary and a cloud profile. Engine versions are a snapshot read after collection and cannot be tied strictly to the version that answered; Wanxiang's configuration at collection time was not verified either.
+- Dropping and cost: latency comes from one separate measurement (70 inputs per engine, 1,620 keys, with ordinary load on the machine), not from the collection run, and Wanxiang is the most sensitive to load. "Bridge" counts engines by kind and does not quantify install and maintenance cost; the three cost items are not combined into one number.
+- The smallest sets were screened on the same corpus (pick on one half, evaluate on the other, pass in both directions); they are not a prediction for new data. They depend on which second measure is used and on the reference: the full 10 is not strong (Wanxiang alone has a higher Top 1), so "no worse than the full set" is a lenient bar, and the differences from the strongest single engine are given as well.
+- The 7 scenes are equally weighted in the corpus (5,000 each), which is not the real mix of use; the chosen 3 engines are below the full 10 in chat and Q&A, so the gain shrinks if real input is mostly those.
 - The WeChat input method does not take part in the fusion (its bridge drops letters under continuous typing). Baidu and Sogou had faults during the top-up and were restarted automatically. Only successful records are kept.
 - p-values carry no multiple-comparison correction; the hold-out half is not a new corpus.
 
@@ -178,6 +314,8 @@ The plan, corpus, scripts, raw answers and all results are in the docs repositor
 - Plan and metric definitions: `README.md`.
 - Per-set statistics and conclusions: `results/REPORT.md`, `results/tier_W.md`. Top 3 weighted: `results/top3_weighted.md`. Engine counts and subsets: `results/subset_study_W.md`.
 - Raw answers: `data/raw_20261213.jsonl.xz`. Fusion: `scripts/fuse_vote.py`. Recompute: `scripts/run_tiers.sh`.
+- Dropping and smallest sets (figure 8): `results/minimal_subset.md`, script `scripts/minimal_subset.py` (`--metric2 w532` uses Top 3 weighted as the second measure; the default is first-page Top 5).
+- Cost and choice (figure 9): `results/cost_subset.md`, script `scripts/cost_subset.py`; per-engine latency and kind are in `data/engine_cost_20261214.json` (copied from `results/latency.md`). Both scripts read the fused results of all 1,023 subsets; step 6 and 7 of `README.md` show how to generate them.
 
 Every number in a figure can be found in these result files, and "Show the data behind this figure" under each figure lists the values it was drawn from. The "random pick" series in figure 5 is computed from the table above it (when n engines are right, the chance that a randomly picked one is right is n/10).
 
