@@ -1,0 +1,95 @@
+---
+// Figure 8: remove one engine from the 10-engine fusion. Difference to the full 10-engine fusion, Top 1 and Top 3 weighted, 95% CI.
+import Plate from "./Plate.astro"
+import { DROP_ONE, ENGINES } from "../../data/fusion-eval"
+import { ci, engineName, f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const x0 = 190
+const x1 = 520
+const x = lin(-2, 1, x0, x1)
+const rowH = 25
+const gapH = 36
+const top = 72
+const eng = (id: string) => ENGINES.find((e) => e.id === id) ?? { zh: id, en: id }
+
+const groups = [
+  { key: "top1" as const, label: "Top 1" },
+  { key: "w" as const, label: pick(locale, "Top 3 加权", "Top 3 weighted") },
+]
+type Placed = { kind: "head"; y: number; text: string } | { kind: "row"; y: number; id: string; e: { diff: number; lo: number; hi: number } }
+const placed: Placed[] = []
+let y = top
+for (const g of groups) {
+  placed.push({ kind: "head", y, text: g.label })
+  y += gapH - 6
+  for (const r of DROP_ONE) {
+    placed.push({ kind: "row", y, id: r.id, e: r[g.key] })
+    y += rowH
+  }
+  y += 10
+}
+const H = y + 34
+const ticks = [-2, -1.5, -1, -0.5, 0, 0.5, 1]
+const tick = (t: number) => (t === 0 ? "0" : t > 0 ? `+${t}` : `−${Math.abs(t)}`)
+
+const heading = pick(locale, "去掉豆包、讯飞、搜狗、青简或百度,效果不降反升;去掉万象、libime、QQ拼音损失最大", "Dropping Doubao, Xunfei, Sogou, Qingjian or Baidu does not hurt; dropping Wanxiang, libime or QQ Pinyin hurts most")
+const caption = pick(
+  locale,
+  "从 10 路简单多数投票里每次去掉一个引擎,剩下 9 路与 10 路全集的差(百分点)。点是估计值,横线是 95% 置信区间(Top 1 用成对自助法,Top 3 加权用正态近似)。零线是 10 路全集本身。全部 35000 条输入。",
+  "Each time one engine is removed from the 10-engine majority vote, the remaining 9 compared with the full 10 (percentage points). The dot is the estimate and the bar the 95% confidence interval (paired bootstrap for Top 1, normal approximation for the weighted score). The zero line is the full 10-engine fusion. All 35,000 inputs.",
+)
+const note = pick(
+  locale,
+  "右侧为正表示去掉这个引擎反而更好。这是每个引擎在 10 路里的去留,不是它在所有搭配里的平均作用;后者见数据表之后的正文。没有做多重比较校正。",
+  "A positive value means the engine's removal helps. This is each engine's removal from the 10-engine vote, not its average effect over all combinations. No multiple-comparison correction was applied.",
+)
+const table = {
+  head: pick(
+    locale,
+    ["去掉的引擎", "Top 1 差", "95% 置信区间", "Top 3 加权差", "95% 置信区间", "首页 Top 5 差", "95% 置信区间"],
+    ["Engine removed", "Top 1 diff", "95% CI", "Top 3 weighted diff", "95% CI", "Top 5 (first page) diff", "95% CI"],
+  ),
+  rows: DROP_ONE.map((r) => [engineName(eng(r.id), locale), sgn(r.top1.diff), ci(r.top1.lo, r.top1.hi), sgn(r.w.diff), ci(r.w.lo, r.w.hi), sgn(r.top5.diff), ci(r.top5.lo, r.top5.hi)]),
+}
+const aria = pick(
+  locale,
+  "森林图:从 10 路融合里去掉一个引擎的变化。去掉豆包、讯飞、搜狗、青简、百度,Top 1 变化 +0.6 到 +0.2,Top 3 加权 +0.5 到 +0.2;去掉万象最差,Top 1 −1.4、Top 3 加权 −1.5。",
+  "Forest plot of removing one engine from the 10-engine fusion. Removing Doubao, Xunfei, Sogou, Qingjian or Baidu changes Top 1 by +0.6 to +0.2 and the weighted score by +0.5 to +0.2; removing Wanxiang is worst, −1.4 on Top 1 and −1.5 on the weighted score.",
+)
+---
+
+<Plate no={8} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    {ticks.map((t) => <line class="fr-grid" x1={x(t)} x2={x(t)} y1={top - 14} y2={H - 38} />)}
+    <line class="fr-zero" x1={x(0)} x2={x(0)} y1={top - 14} y2={H - 38} />
+    {ticks.map((t) => <text x={x(t)} y={H - 20} text-anchor="middle" class="fr-num">{tick(t)}</text>)}
+    <text x={x0 - 4} y="24" text-anchor="start">{pick(locale, "← 去掉后更差", "← worse without it")}</text>
+    <text x={x(0) + 8} y="24" text-anchor="start" class="fr-t-strong">{pick(locale, "= 10 路全集", "= full 10 engines")}</text>
+    <text x={x(0) + 8} y="42" text-anchor="start">{pick(locale, "去掉后更好 →", "better without it →")}</text>
+    <text x={x1 + 22} y="24" text-anchor="start" class="fr-t-strong">{pick(locale, "差(百分点)与 95% 区间", "Difference, 95% CI")}</text>
+    {
+      placed.map((p) =>
+        p.kind === "head" ? (
+          <text x="8" y={p.y + 4} class="fr-t-strong">{p.text}</text>
+        ) : (
+          <g class="fr-row fr-fusion">
+            <title>{`${engineName(eng(p.id), locale)}: ${sgn(p.e.diff)} ${ci(p.e.lo, p.e.hi)}`}</title>
+            <text x={x0 - 18} y={p.y + 4.2} text-anchor="end">{engineName(eng(p.id), locale)}</text>
+            <line class="fr-whisker" x1={x(p.e.lo)} x2={x(p.e.hi)} y1={p.y} y2={p.y} />
+            <circle class="fr-dot" cx={x(p.e.diff)} cy={p.y} r="4.5" />
+            <text x={x1 + 22} y={p.y + 4.2} class="fr-num fr-t-strong">{sgn(p.e.diff)}</text>
+            <text x={x1 + 70} y={p.y + 4.2} class="fr-num">{ci(p.e.lo, p.e.hi)}</text>
+          </g>
+        ),
+      )
+    }
+  </svg>
+</Plate>

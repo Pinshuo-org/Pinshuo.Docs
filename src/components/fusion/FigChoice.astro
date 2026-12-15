@@ -1,0 +1,136 @@
+---
+// Figure 9: candidate engine combinations against the full 10-engine fusion, with the cost of each (slowest engine's p99, bridges).
+import Plate from "./Plate.astro"
+import { CHOICES, ENGINES, LIMIT_MS } from "../../data/fusion-eval"
+import { ci, engineName, f1, lin, pick, sgn } from "./chart"
+import type { Locale } from "./chart"
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+
+const W = 720
+const x0 = 262
+const x1 = 540
+const rowH = 38
+const gapH = 36
+const top = 74
+const eng = (id: string) => ENGINES.find((e) => e.id === id) ?? { zh: id, en: id }
+const names = (ids: string[]) => ids.map((i) => engineName(eng(i), locale)).join(pick(locale, "、", ", "))
+
+const label: Record<string, string> = {
+  w4: names(CHOICES[0].engines),
+  pick3: names(CHOICES[1].engines),
+  five: pick(locale, "5 路:选择加雾凇、青简", "5: the choice plus rime-ice, Qingjian"),
+  nine: pick(locale, "9 路:10 路去掉万象", "9: the 10 without Wanxiang"),
+  fast4: names(CHOICES[4].engines),
+  wanxiang: pick(locale, "万象单用", "Wanxiang alone"),
+}
+const costLine = (c: (typeof CHOICES)[number]) =>
+  pick(
+    locale,
+    `${c.engines.length} 路 · 最慢一路 p99 ${c.p99} 毫秒${c.p99 > LIMIT_MS ? "(超限)" : ""} · ${c.bridges} 个桥接`,
+    `${c.engines.length} engine${c.engines.length > 1 ? "s" : ""} · slowest p99 ${c.p99} ms${c.p99 > LIMIT_MS ? " (over limit)" : ""} · ${c.bridges} bridge${c.bridges === 1 ? "" : "s"}`,
+  )
+
+const groups = [
+  { key: "top1" as const, label: "Top 1", d0: -5, d1: 4, ticks: [-4, -2, 0, 2, 4] },
+  { key: "w" as const, label: pick(locale, "Top 3 加权", "Top 3 weighted"), d0: -5, d1: 4, ticks: [-4, -2, 0, 2, 4] },
+  { key: "top5" as const, label: pick(locale, "首页 Top 5(参照)", "First page, Top 5 (reference)"), d0: -13, d1: 2, ticks: [-12, -9, -6, -3, 0] },
+]
+type Placed = { kind: "head"; y: number; g: (typeof groups)[number] } | { kind: "row"; y: number; c: (typeof CHOICES)[number]; g: (typeof groups)[number] }
+const placed: Placed[] = []
+let y = top
+for (const g of groups) {
+  placed.push({ kind: "head", y, g })
+  y += gapH - 4
+  for (const c of CHOICES) {
+    placed.push({ kind: "row", y, c, g })
+    y += rowH
+  }
+  y += 14
+}
+const H = y + 12
+const tick = (t: number) => (t === 0 ? "0" : t > 0 ? `+${t}` : `−${Math.abs(t)}`)
+const scale = (g: (typeof groups)[number]) => lin(g.d0, g.d1, x0, x1)
+
+const heading = pick(locale, "不含万象的 3 路在两个主指标上都高于 10 路全集;含万象的 4 路更高,但万象的延迟超过线上 150 毫秒限时", "The 3 engines without Wanxiang beat the full 10 on both main measures; adding Wanxiang is higher still, but its latency is over the live 150 ms limit")
+const caption = pick(
+  locale,
+  "每个组合减去 10 路全集的差(百分点),点是估计值,横线是 95% 置信区间,全部 35000 条输入。每行下面一行小字是成本:组合里的引擎数、最慢一路的单键 p99、要经外部桥接的引擎个数。橙色是融合,青色是最强单引擎,灰褐是其余。首页 Top 5 单独一个刻度。",
+  "Each combination minus the full 10-engine fusion (percentage points). The dot is the estimate and the bar the 95% confidence interval, over all 35,000 inputs. The small line under each row is its cost: number of engines, the slowest engine's per-key p99, and how many engines run behind an external bridge. Orange is fusion, teal the strongest single engine, brown-grey the rest. Top 5 has its own scale.",
+)
+const note = pick(
+  locale,
+  `线上限时是 ${LIMIT_MS} 毫秒:万象单键 p99 为 169 毫秒,会被丢掉一部分键,而这里的融合是理想化的,所以含万象的两行(4 路和万象单用)的效果在线上会更低。单键耗时取自另一次测量(见延迟报告),不是采集这批回答时测的。`,
+  `The live limit is ${LIMIT_MS} ms. Wanxiang's per-key p99 is 169 ms, so some of its keys are dropped; this fusion is idealised, so the two rows that contain Wanxiang (4 engines and Wanxiang alone) will be lower live. Per-key times come from a separate measurement (see the latency report), not from the run that collected these answers.`,
+)
+const table = {
+  head: pick(
+    locale,
+    ["组合", "引擎", "最慢一路 p99(毫秒)", "桥接数", "Top 1 (%)", "Top 1 差 [95% CI]", "Top 3 加权 (%)", "Top 3 加权差 [95% CI]", "Top 5 (%)", "Top 5 差 [95% CI]"],
+    ["Combination", "Engines", "Slowest p99 (ms)", "Bridges", "Top 1 (%)", "Top 1 diff [95% CI]", "Top 3 weighted (%)", "Weighted diff [95% CI]", "Top 5 (%)", "Top 5 diff [95% CI]"],
+  ),
+  rows: CHOICES.map((c) => [
+    label[c.id],
+    names(c.engines),
+    String(c.p99),
+    String(c.bridges),
+    f1(c.top1.v),
+    `${sgn(c.top1.diff)} ${ci(c.top1.lo, c.top1.hi)}`,
+    f1(c.w.v),
+    `${sgn(c.w.diff)} ${ci(c.w.lo, c.w.hi)}`,
+    f1(c.top5.v),
+    `${sgn(c.top5.diff)} ${ci(c.top5.lo, c.top5.hi)}`,
+  ]),
+}
+const aria = pick(
+  locale,
+  "森林图:六个引擎组合相对 10 路全集的差。白霜、libime、QQ拼音 3 路:Top 1 +1.4、Top 3 加权 +1.0、首页 Top 5 −2.6,最慢一路 p99 26 毫秒。含万象的 4 路:+2.8、+2.7、+0.4,但 p99 为 169 毫秒,超出 150 毫秒限时。",
+  "Forest plot of six engine combinations against the full 10-engine fusion. The 3 engines Rime-frost, libime and QQ Pinyin: Top 1 +1.4, weighted +1.0, first-page Top 5 −2.6, slowest p99 26 ms. The 4 engines with Wanxiang: +2.8, +2.7, +0.4, but p99 is 169 ms, over the 150 ms limit.",
+)
+---
+
+<Plate no={9} title={heading} caption={caption} note={note} locale={locale} table={table}>
+  <svg class="fr-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria}>
+    <title>{heading}</title>
+    <text x={x0 - 4} y="24" text-anchor="start">{pick(locale, "← 比 10 路全集差", "← worse than all 10")}</text>
+    <text x={x1 + 22} y="24" text-anchor="start" class="fr-t-strong">{pick(locale, "差(百分点)与 95% 区间", "Difference, 95% CI")}</text>
+    {
+      groups.map((g) => {
+        const sx = scale(g)
+        const rows = placed.filter((p): p is Extract<Placed, { kind: "row" }> => p.kind === "row" && p.g === g)
+        const head = placed.find((p) => p.kind === "head" && p.g === g)!
+        const yTop = head.y + 4
+        const yBot = rows[rows.length - 1].y + 16
+        return (
+          <g>
+            {g.ticks.map((t) => <line class="fr-grid" x1={sx(t)} x2={sx(t)} y1={yTop} y2={yBot} />)}
+            <line class="fr-zero" x1={sx(0)} x2={sx(0)} y1={yTop} y2={yBot} />
+            {g.ticks.map((t) => <text x={sx(t)} y={yBot + 12} text-anchor="middle" class="fr-num">{tick(t)}</text>)}
+          </g>
+        )
+      })
+    }
+    {
+      placed.map((p) => {
+        if (p.kind === "head") return <text x="8" y={p.y} class="fr-t-strong">{p.g.label}</text>
+        const sx = scale(p.g)
+        const e = p.c[p.g.key]
+        const chosen = p.c.id === "pick3"
+        return (
+          <g class={`fr-row fr-${p.c.role}`}>
+            <title>{`${label[p.c.id]}: ${sgn(e.diff)} ${ci(e.lo, e.hi)}`}</title>
+            <text x={x0 - 18} y={p.y - 1} text-anchor="end" class={chosen ? "fr-t-strong" : ""}>{label[p.c.id]}</text>
+            <text x={x0 - 18} y={p.y + 13} text-anchor="end" class="fr-num">{costLine(p.c)}</text>
+            <line class="fr-whisker" x1={sx(Math.max(e.lo, p.g.d0))} x2={sx(e.hi)} y1={p.y} y2={p.y} />
+            <circle class="fr-dot" cx={sx(e.diff)} cy={p.y} r={chosen ? 6 : 4.5} />
+            <text x={x1 + 22} y={p.y + 4.2} class="fr-num fr-t-strong">{sgn(e.diff)}</text>
+            <text x={x1 + 62} y={p.y + 4.2} class="fr-num">{ci(e.lo, e.hi)}</text>
+          </g>
+        )
+      })
+    }
+  </svg>
+</Plate>

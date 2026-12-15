@@ -232,3 +232,84 @@ export const SCENES: Scene[] = [
   { id: "word", zh: "词语", en: "Words", fusionTop1: 78.3, bestTop1: 79.5, bestTop1Id: "libime", fusionW: 87.0, bestW: 87.1, bestWId: "libime", wDiff: -0.1, wLo: -0.6, wHi: 0.4 },
   { id: "poetry", zh: "诗词", en: "Poetry", fusionTop1: 1.9, bestTop1: 20.6, bestTop1Id: "qqpinyin", fusionW: 4.8, bestW: 20.7, bestWId: "qqpinyin", wDiff: -15.8, wLo: -16.9, wHi: -14.9 },
 ]
+
+// ---- Dropping engines, minimal subsets and cost (figures 8 and 9) ----
+
+export interface Est {
+  diff: number
+  lo: number
+  hi: number
+}
+
+// Fusion of all 10 engines with one engine removed, minus the full 10-engine fusion, whole sample, percentage points with 95% CI.
+// Source: minimal_subset.md section 1, run with --metric2 top5 (top5) and --metric2 w532 (w). Sorted by Top 1 difference.
+export const DROP_ONE: { id: string; top1: Est; w: Est; top5: Est }[] = [
+  { id: "doubao", top1: { diff: 0.6, lo: 0.5, hi: 0.7 }, w: { diff: 0.5, lo: 0.4, hi: 0.5 }, top5: { diff: 0.3, lo: 0.2, hi: 0.3 } },
+  { id: "xunfei", top1: { diff: 0.4, lo: 0.3, hi: 0.6 }, w: { diff: 0.5, lo: 0.4, hi: 0.5 }, top5: { diff: 0.5, lo: 0.4, hi: 0.5 } },
+  { id: "sogou", top1: { diff: 0.4, lo: 0.3, hi: 0.6 }, w: { diff: 0.2, lo: 0.2, hi: 0.3 }, top5: { diff: 0.1, lo: 0.0, hi: 0.2 } },
+  { id: "qingjian", top1: { diff: 0.2, lo: 0.1, hi: 0.4 }, w: { diff: 0.2, lo: 0.1, hi: 0.3 }, top5: { diff: 0.2, lo: 0.1, hi: 0.3 } },
+  { id: "baidu", top1: { diff: 0.2, lo: 0.1, hi: 0.3 }, w: { diff: 0.2, lo: 0.1, hi: 0.3 }, top5: { diff: 0.2, lo: 0.1, hi: 0.3 } },
+  { id: "rime-ice", top1: { diff: -0.4, lo: -0.6, hi: -0.3 }, w: { diff: -0.2, lo: -0.3, hi: -0.1 }, top5: { diff: 0.2, lo: 0.1, hi: 0.2 } },
+  { id: "rime-frost", top1: { diff: -0.6, lo: -0.7, hi: -0.4 }, w: { diff: -0.5, lo: -0.6, hi: -0.4 }, top5: { diff: -0.3, lo: -0.4, hi: -0.2 } },
+  { id: "qqpinyin", top1: { diff: -0.7, lo: -0.8, hi: -0.5 }, w: { diff: -1.0, lo: -1.1, hi: -0.9 }, top5: { diff: -2.4, lo: -2.5, hi: -2.2 } },
+  { id: "libime", top1: { diff: -1.0, lo: -1.2, hi: -0.9 }, w: { diff: -0.9, lo: -1.0, hi: -0.8 }, top5: { diff: -0.6, lo: -0.7, hi: -0.5 } },
+  { id: "wanxiang", top1: { diff: -1.4, lo: -1.6, hi: -1.2 }, w: { diff: -1.5, lo: -1.6, hi: -1.4 }, top5: { diff: -1.5, lo: -1.7, hi: -1.4 } },
+]
+
+// Per-key latency of each engine (ms) and whether it runs behind an external bridge. Source: results/latency.md (2026-12-14,
+// 1620 keys per engine, machine load average 4 to 6); data/engine_cost_20261214.json. The live gateway asks all engines at once
+// and drops a secondary engine that has not answered within LIMIT_MS (pinyin_lane_wait_ms), so a combination waits for its slowest engine.
+export const LIMIT_MS = 150
+export const COST: Record<string, { p50: number; p99: number; bridge: boolean }> = {
+  libime: { p50: 0.7, p99: 2.9, bridge: false },
+  qingjian: { p50: 1.4, p99: 6.1, bridge: false },
+  "rime-ice": { p50: 2.0, p99: 9.4, bridge: false },
+  "rime-frost": { p50: 2.3, p99: 11.4, bridge: false },
+  doubao: { p50: 6.8, p99: 11.9, bridge: true },
+  baidu: { p50: 14.6, p99: 20.3, bridge: true },
+  qqpinyin: { p50: 17.9, p99: 26.0, bridge: true },
+  xunfei: { p50: 24.7, p99: 27.8, bridge: true },
+  sogou: { p50: 37.0, p99: 65.5, bridge: true },
+  wanxiang: { p50: 65.4, p99: 169.3, bridge: false },
+}
+
+// Candidate combinations, whole sample (35000 inputs), minus the full 10-engine fusion (Top 1 53.5, Top 3 weighted 60.4, Top 5 70.0).
+// Differences are percentage points with 95% CI (paired bootstrap for Top 1 and Top 5; normal approximation for the weighted score).
+// Source: results/cost_subset.md, and the same subsets re-scored from the fused output of scripts/fuse_vote.py.
+export interface Choice {
+  id: string
+  engines: string[]
+  role: "fusion" | "best" | "other"
+  /** Slowest engine's per-key p99 (ms) and number of engines behind an external bridge. */
+  p99: number
+  bridges: number
+  top1: Est & { v: number }
+  w: Est & { v: number }
+  top5: Est & { v: number }
+}
+export const CHOICES: Choice[] = [
+  {
+    id: "w4", engines: ["wanxiang", "rime-frost", "libime", "qqpinyin"], role: "fusion", p99: 169.3, bridges: 1,
+    top1: { v: 56.4, diff: 2.8, lo: 2.6, hi: 3.1 }, w: { v: 63.1, diff: 2.7, lo: 2.5, hi: 2.9 }, top5: { v: 70.4, diff: 0.4, lo: 0.2, hi: 0.6 },
+  },
+  {
+    id: "pick3", engines: ["rime-frost", "libime", "qqpinyin"], role: "fusion", p99: 26.0, bridges: 1,
+    top1: { v: 54.9, diff: 1.4, lo: 1.1, hi: 1.7 }, w: { v: 61.4, diff: 1.0, lo: 0.8, hi: 1.2 }, top5: { v: 67.4, diff: -2.6, lo: -2.9, hi: -2.4 },
+  },
+  {
+    id: "five", engines: ["rime-frost", "rime-ice", "qingjian", "libime", "qqpinyin"], role: "fusion", p99: 26.0, bridges: 1,
+    top1: { v: 53.6, diff: 0.1, lo: -0.2, hi: 0.3 }, w: { v: 60.2, diff: -0.2, lo: -0.4, hi: 0.0 }, top5: { v: 68.6, diff: -1.4, lo: -1.6, hi: -1.1 },
+  },
+  {
+    id: "nine", engines: ["doubao", "rime-frost", "rime-ice", "qingjian", "libime", "sogou", "xunfei", "qqpinyin", "baidu"], role: "other", p99: 65.5, bridges: 5,
+    top1: { v: 52.1, diff: -1.4, lo: -1.6, hi: -1.2 }, w: { v: 58.9, diff: -1.5, lo: -1.6, hi: -1.4 }, top5: { v: 68.5, diff: -1.5, lo: -1.7, hi: -1.4 },
+  },
+  {
+    id: "fast4", engines: ["doubao", "rime-frost", "rime-ice", "libime"], role: "other", p99: 11.9, bridges: 1,
+    top1: { v: 52.3, diff: -1.3, lo: -1.5, hi: -1.0 }, w: { v: 57.9, diff: -2.5, lo: -2.7, hi: -2.3 }, top5: { v: 64.0, diff: -6.0, lo: -6.3, hi: -5.7 },
+  },
+  {
+    id: "wanxiang", engines: ["wanxiang"], role: "best", p99: 169.3, bridges: 0,
+    top1: { v: 54.1, diff: 0.6, lo: 0.3, hi: 1.0 }, w: { v: 56.0, diff: -4.4, lo: -4.7, hi: -4.1 }, top5: { v: 58.0, diff: -12.0, lo: -12.3, hi: -11.6 },
+  },
+]
