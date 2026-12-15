@@ -1,0 +1,62 @@
+---
+title: "Pinyin Engine Profiles: Switch Which Engines Vote Together"
+description: "The Pinyin page in Settings ships five engine profiles: Balanced, Quality first, First page first, Fast and Single engine. Each shows its first-candidate, first-three and first-page hit rates on 35,000 inputs, plus latency and external bridges, one click to switch."
+sidebar:
+  order: 2
+---
+
+Pinshuo asks several pinyin engines at once and merges the candidates into one list (see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/)). Which engines you ask changes the quality, the latency and what has to be installed. At the top of the Pinyin page in Settings there is a **Profiles** group: the combinations compared in the experiment, made into five cards. Click one and the pinyin engine switches below change to that set.
+
+## The five profiles
+
+All numbers in the table come from the [fusion experiment report](/en-US/research/fusion-voting/): 10 engines, 35,000 inputs, simple majority voting on each combination.
+
+| Profile | Engines | First candidate (Top 1) | Top 3 weighted | First page (Top 5) | Slowest lane p99 | External bridges |
+| --- | --- | --- | --- | --- | --- | --- |
+| Balanced (recommended) | Rime-frost, libime, QQ Pinyin | 54.9% | 61.4% | 67.4% | 26 ms | 1 |
+| Quality first | Wanxiang, Rime-frost, libime, QQ Pinyin | 56.4% | 63.1% | 70.4% | 169 ms (over the limit) | 1 |
+| First page first | Rime-frost, Rime-ice, Qingjian, libime, QQ Pinyin | 53.6% | 60.2% | 68.6% | 26 ms | 1 |
+| Fast | Doubao, Rime-frost, Rime-ice, libime | 52.3% | 57.9% | 64.0% | 11.9 ms | 1 |
+| Single engine (reference) | Wanxiang | 54.1% | 56.0% | 58.0% | 169 ms (over the limit) | 0 |
+| (Reference) all 10 | All 10 engines | 53.5% | 60.4% | 70.0% | 169 ms (over the limit) | 5 |
+
+- **First candidate (Top 1):** whether the answer is in position 1, the one that space commits.
+- **Top 3 weighted:** an answer in position 1, 2 or 3 earns 5, 3 or 2 points, divided by 5.
+- **First page (Top 5):** whether the answer is among the 5 candidates of the first page.
+- **Slowest lane p99:** the 99th percentile of the per-key time of the slowest engine in the set. Online the engines are asked at the same time, so what counts is the slowest lane, not the sum.
+- **External bridges:** how many engines come in through Wine, fcitx or a Windows input method (Doubao, QQ Pinyin, Baidu, iFlytek, Sogou). Rime-frost, Rime-ice, Qingjian, libime and Wanxiang run in-process.
+
+## Which one to pick
+
+- **Balanced:** the [choice](/en-US/research/fusion-voting/#our-choice) made in the report. Top 1 and Top 3 weighted are above the full 10 and above QQ Pinyin, the strongest engine usable online. The slowest lane is only 26 ms, so nothing is dropped by the time limit, and only QQ Pinyin needs an external bridge. The cost: first-page hits are 2.6 points below the full 10, and conversation and Q&A scenes are slightly lower too.
+- **Quality first:** the highest on every measure, but Wanxiang's per-key p99 is 169 ms, over the 150 ms limit the live Gateway gives secondary engines, so some of its keys are dropped online. The numbers are an idealised fusion where every engine answers in time, so the real result is lower, and lower still when the machine is busy.
+- **First page first:** first-page hits are 1.2 points above Balanced, Top 1 and Top 3 weighted about 1.3 and 1.2 points below, and it adds two local engines. For people who often turn to the next candidate page.
+- **Fast:** only the quickest engines, the slowest lane under 12 ms, with somewhat lower quality than the full 10.
+- **Single engine (reference):** Wanxiang alone, no voting. Top 1 is fine, but the first three positions and the first page are clearly worse than multi-engine voting, and the latency is over the limit too. It is there for comparison.
+
+## What these numbers are, and are not
+
+- They come from an **idealised fusion** on a public corpus: every engine answers in time, the effect of dropping a slow lane is not counted, and there are no symbols, digits or mixed Chinese and English. The corpus has 5,000 inputs per scene with equal weight, not the real usage mix.
+- The latency comes from a separate per-key measurement (1,620 keys, machine load average 4 to 6), not from the run that collected the fusion data. Wanxiang is the most sensitive to load.
+- The profiles were picked on the same data, so they are not a prediction for new data. When engine versions or the corpus change, rerun the experiment and check again.
+- "Balanced" is the choice of a default combination, not a configuration that is already live: with no profile selected, the Gateway uses all the pinyin engines it is configured with.
+
+For the basis of the choice, why the other sets were not picked, and what would change it, see [Our choice](/en-US/research/fusion-voting/#our-choice) and [Adding cost](/en-US/research/fusion-voting/#adding-cost) in the report.
+
+## When an engine of the profile is not installed
+
+A profile card marks the engines the Gateway has not registered (the name is struck through and the card says "Missing: …"). A profile with missing engines **can still be selected**. After you select it:
+
+- The Gateway uses the intersection of the profile and the registered engines. Once a missing engine is registered, it takes part from the next pinyin composition.
+- When none of the engines in the profile exist, the preference has no effect and the Gateway uses all the engines that are available, so selecting a profile never leaves you unable to type.
+- Before Settings has connected to the Gateway it does not know which engines exist, so the cards do not mark anything as missing.
+
+## What switching does
+
+Selecting a profile writes its whole engine list into `pinyin-engines` in the configuration folder (the General page in Settings shows where it is), the same file the individual switches write. The front end rereads it on every keystroke, so it takes effect from the next pinyin composition, with no restart.
+
+- If you then flip a single engine switch, the list no longer equals the profile and the Profiles group shows "custom". Flip it back and the profile is selected again.
+- When the environment variable `PINSHUO_PINYIN_ENGINES` is set, it wins over the file, Settings cannot change it and the cards are greyed out. Remove the variable and choose again.
+- A profile only decides which engines are used. It does not change the candidate window style or colours.
+
+The engines in the profiles (Rime-frost, Rime-ice, Qingjian, libime, QQ Pinyin and so on) have to be registered in the Gateway first (see [Deployment](/en-US/architecture/deployment/)) for Settings to stop reporting them as missing.
