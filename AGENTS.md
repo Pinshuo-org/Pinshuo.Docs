@@ -13,8 +13,8 @@
 | 路径 | 作用 |
 | --- | --- |
 | `src/content/docs/` | 文档内容。简体中文在根路由(内容基线),英文在 `en-US/`,两边路径相同。分组:`architecture/`、`decisions/`、`faq/`、`blog/` |
-| `src/content/docs/research/` | 研究报告。目前一页:`fusion-voting.mdx`(融合效果实验报告,中英各一份)。数字来自 `experiments/fusion-eval/results/`,集中放在 `src/data/fusion-eval.ts`;实验重跑后先改这个文件,再核对两份正文里写出的数字 |
-| `src/components/fusion/` | 报告里的图(`FigSlope`、`FigBallot`、`FigRanks`、`FigForest`、`FigAgree`、`FigK`、`FigScenes`,外壳 `Plate.astro`)。构建时生成 SVG 或 HTML,不带脚本;样式在 `src/styles/fusion-report.css`,橙色是融合、青色是最强单引擎、灰褐是其余引擎,各图一致。唯一带脚本的是方法演示 `MethodLab.astro`(「方法」一节,五步:取数据、问引擎、投票、评分、比较):样式 `src/styles/fusion-method.css`,投票和重采样的逻辑在 `method-core.ts`(构建时渲染和浏览器共用),数据 `src/data/fusion-method.json` 是生成物,由 `experiments/fusion-eval/scripts/method_demo.py` 从语料和引擎原始回答生成(用 python,不要加 `-I`,它要 numpy;生成后删掉 `scripts/__pycache__`)。关掉脚本时五步依次全部展开(`@media (scripting: none)`);`pnpm run test:fusion-method` 校验浏览器端投票与 Python 一致、差值与报告里的 −0.6、+4.4 一致 |
+| `src/content/docs/research/` | 研究报告。目前一页:`fusion-voting.mdx`(融合效果实验报告,中英各一份)。数字来自 `experiments/fusion-eval/results/`,集中放在 `src/data/fusion-eval.ts`(图 8、9 的 `DROP_ONE`、`COST`、`CHOICES` 来自 `results/minimal_subset.md`、`results/cost_subset.md`);实验重跑后先改这个文件,再核对两份正文里写出的数字 |
+| `src/components/fusion/` | 报告里的图(`FigSlope`、`FigBallot`、`FigRanks`、`FigForest`、`FigAgree`、`FigK`、`FigScenes`、`FigDrop`(图 8,逐个剔除)、`FigChoice`(图 9,各候选组合的效果和成本),外壳 `Plate.astro`)。构建时生成 SVG 或 HTML,不带脚本;样式在 `src/styles/fusion-report.css`,橙色是融合、青色是最强单引擎、灰褐是其余引擎,各图一致。唯一带脚本的是方法演示 `MethodLab.astro`(「方法」一节,五步:取数据、问引擎、投票、评分、比较):样式 `src/styles/fusion-method.css`,投票和重采样的逻辑在 `method-core.ts`(构建时渲染和浏览器共用),数据 `src/data/fusion-method.json` 是生成物,由 `experiments/fusion-eval/scripts/method_demo.py` 从语料和引擎原始回答生成(用 python,不要加 `-I`,它要 numpy;生成后删掉 `scripts/__pycache__`)。关掉脚本时五步依次全部展开(`@media (scripting: none)`);`pnpm run test:fusion-method` 校验浏览器端投票与 Python 一致、差值与报告里的 −0.6、+4.4 一致 |
 | `src/config/sidebar.ts` | 侧边栏构建器,没有页面的分组不显示 |
 | `src/data/` | 数据文件。`release-notes/index.json` 目前是空列表 |
 | `src/i18n/locales/` | UI 文案的 YAML 源(`en-US` 为基准,`zh-CN` 为目标);`src/i18n/generated/` 是生成物,不要手改 |
