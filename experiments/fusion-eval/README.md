@@ -6,6 +6,8 @@
 - 方案(本文):要回答什么问题、怎么测、怎么算、哪里会错。
 - 结果和结论:[`results/REPORT.md`](results/REPORT.md)(每次重跑更新,并记录版本和日期)。
 - 前三名加权评分(第 1 名 5 分、第 2 名 3 分、第 3 名 2 分)下,简单多数投票的融合是否好于各单引擎:[`results/top3_weighted.md`](results/top3_weighted.md)(用 `scripts/top3_weighted.py`,融合用 `fuse_vote.py`)。
+- 剔除哪些引擎损失最小、最小的"不劣于全集"的组合是哪几个(逐个剔除、边际贡献、反向逐步剔除、留出验证;第二指标可取首页 top5 或 Top 3 加权):[`results/minimal_subset.md`](results/minimal_subset.md)(用 `scripts/minimal_subset.py`)。
+- 把成本(延迟、桥接数、引擎数)算进去之后,最小的"不劣于全集"的组合:[`results/cost_subset.md`](results/cost_subset.md)(用 `scripts/cost_subset.py`,各引擎单键耗时在 `data/engine_cost_20261214.json`,抄自 `results/latency.md`)。
 - 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)(`raw_20261213.jsonl.xz`,解压后即各引擎一行一条;分层结果见 [`results/`](results/),先读 `results/REPORT.md`)。
 - 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集程序在产品仓库
   `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(`collect`);融合是本目录的 `scripts/fuse_vote.py`(简单多数投票),不再用那个程序里的生产融合(`fuse`)。
@@ -172,6 +174,19 @@ python scripts/top3_weighted.py --emit-subsets > subsets_top3.txt      # 10 个�
 python scripts/fuse_vote.py --corpus corpus/corpus.jsonl --raw data/raw_20261213.jsonl.xz --subsets subsets_top3.txt --out fused_top3.json
 python scripts/top3_weighted.py --fused fused_top3.json > results/top3_weighted_tables.md
 # results/top3_weighted.md = 人工写的结论 + 这份表格(第 1 节起)
+
+# 6. 剔除哪些引擎损失最小、最小的不劣于全集的组合(W 层全部 1023 个子集;--margin 是"不劣于"的容差,事先定好)
+python scripts/gen_subsets.py doubao,wanxiang,rime-frost,rime-ice,qingjian,libime,sogou,xunfei,qqpinyin,baidu > subsets_W.txt
+python scripts/fuse_vote.py --corpus corpus/corpus.jsonl --raw data/raw_20261213.jsonl.xz --subsets subsets_W.txt --out fused_W.json   # 约 1.5 分钟,输出约 320 MB
+python scripts/minimal_subset.py --fused fused_W.json --margin 0.5 > results/minimal_subset_W.md
+python scripts/minimal_subset.py --fused fused_W.json --pool doubao,rime-frost,rime-ice,qingjian,libime > results/minimal_subset_W_fast.md   # 只在快引擎里挑
+python scripts/minimal_subset.py --fused fused_W.json --metric2 w532 > results/minimal_subset_W_w532.md   # 第二指标换成 Top 3 加权(站点报告的主指标)
+# results/minimal_subset.md = 人工写的结论 + 这三份表格
+
+# 7. 把成本算进去(延迟预算分层、效果—成本曲线、成本的帕累托前沿;单键耗时取自 data/engine_cost_*.json)
+python scripts/cost_subset.py --fused fused_W.json --cost data/engine_cost_20261214.json > results/cost_subset_W.md
+python scripts/cost_subset.py --fused fused_W.json --cost data/engine_cost_20261214.json --metric2 w532 > results/cost_subset_W_w532.md   # 第二指标取 Top 3 加权
+# results/cost_subset.md = 人工写的结论 + 这两份表格
 ```
 
 采集可以中断,重跑同一条命令即可续上。换融合算法时只重跑第 3 步及之后(原始回答不变)。
