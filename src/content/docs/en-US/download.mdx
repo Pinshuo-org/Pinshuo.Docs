@@ -7,12 +7,12 @@ sidebar:
 
 import { RELEASES_URL } from "../../../../site.config.mjs"
 
-Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current version is **v0.1.0**. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
+Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current official version is **v0.9.0**. Besides official releases (marked **Latest** with `vX.Y.Z` tags), GitHub Releases also contains non-official pre-releases and test tags—pick the **Latest** official release. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
 
 ## Read this first
 
-- The version is `0.1.0`: interfaces and configuration will still change, so treat it as an early release.
-- The packages are **not signed**. Each release carries a `SHA256SUMS` file; check your download against it.
+- The version is `0.9.0`: interfaces and configuration are still evolving, so treat it as an early release.
+- The packages are **not signed**. Each release carries a `SHA256SUMS` file; check your download against it. APT repository metadata is signed.
 - The frontend carries no engine of its own; it needs a running Gateway to get results from the backends.
 - The backends shipped are Wanxiang (open source) for pinyin, and SenseVoice, Fun-ASR, Qwen3-ASR (open-source models, run locally) and Azure Speech (a cloud service) for voice. The main repository no longer supports commercially licensed input methods.
 
@@ -20,13 +20,14 @@ Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a
 
 | Item | Format | Platform | Notes |
 | --- | --- | --- | --- |
-| fcitx5 frontend | RPM, DEB | Linux | Three packages: `common`, `pinyin`, `voice`. `pinyin` and `voice` each depend on the same version of `common`, so you can install just one |
-| IBus frontend | RPM, DEB | Linux | Also split into `common`, `pinyin`, `voice`. The voice engine handles voice only and passes every other key through |
-| UI helper `pinshuo-ui` | RPM, DEB | Linux | Candidate card, voice panel, tray and settings panel. Without it the frontend falls back to the system candidate window |
-| Windows frontend | `pinshuo-windows-x86_64.zip` | Windows | TSF DLL, proxy process and registration script. The first version is pinyin only |
+| fcitx5 frontend | RPM, DEB, AUR | Linux | RPM/DEB are split into `common`, `pinyin`, `voice` (`pinyin` and `voice` each depend on the same version of `common`, so you can install just one); AUR ships as a single `pinshuo-fcitx5` package |
+| IBus frontend | RPM, DEB, AUR | Linux | RPM/DEB are also split into `common`, `pinyin`, `voice`; AUR ships as `pinshuo-ibus`. The voice engine handles voice only and passes every other key through |
+| UI helper `pinshuo-ui` | RPM, DEB, AUR | Linux | Candidate card, voice panel, tray and settings panel. Without it the frontend falls back to the system candidate window |
+| One-command script | `pinshuo-install.sh` | Linux | Attached to each official release for quick deployment |
+| Windows frontend | `pinshuo-<version>-windows-x86_64-setup.exe`, `pinshuo-<version>-windows-x86_64.zip` | Windows | TSF DLL, proxy process, UI helper and registration script. Both installer and portable zip are provided |
 | Gateway and backends | Container images | Any machine that runs containers | `pinshuo-gateway`, `pinshuo-backend-wanxiang`, and `pinshuo-backend-asr-` plus `sensevoice`, `funasr`, `qwen` or `azure` |
 
-RPMs are built in a Fedora container and DEBs in a Debian 13 container. Windows ships x86_64 only, with no 32-bit or ARM64 package. The macOS frontend is not implemented yet.
+RPMs are built in a Fedora container and DEBs in a Debian 13 container, and distributed via Fedora COPR, Ubuntu Launchpad PPA, a signed APT repository and Arch AUR. Windows ships x86_64 only, with no 32-bit or ARM64 package. The macOS frontend is not implemented yet.
 
 ## Verify the download
 
@@ -66,26 +67,25 @@ Under fcitx5, fcitx5 starts the UI helper on demand; you do not run it by hand.
 
 ## Install the Windows frontend
 
-The Windows frontend is a TSF text service DLL plus a proxy process. The proxy talks to the Gateway for the DLL and only accepts addresses of the form `127.0.0.1:port`.
+The Windows frontend provides an installer (`pinshuo-<version>-windows-x86_64-setup.exe`) and a portable archive (`pinshuo-<version>-windows-x86_64.zip`) containing the TSF text service DLL, proxy process and UI helper. The proxy talks to the Gateway for the DLL and only accepts addresses of the form `127.0.0.1:port`.
 
-1. Unzip `pinshuo-windows-x86_64.zip` somewhere you will not move it from. Registration happens in place; the system remembers the DLL's current path.
-2. Open PowerShell as Administrator and run, in the unzipped folder:
+1. Run `setup.exe` directly; if using the portable archive, unzip `pinshuo-<version>-windows-x86_64.zip` somewhere you will not move it from (registration happens in place; the system remembers the DLL's current path), open PowerShell as Administrator in the unzipped folder, and run:
 
    ```powershell
    .\register.ps1 -Dir .
    ```
 
-3. Registering only makes the system aware of "Pinshuo"; it does not make it the current input method. Add it under Settings > Time & Language > Language & region > Chinese > Keyboards.
-4. To uninstall, run `.\register.ps1 -Dir . -Unregister` as Administrator, then delete the folder.
+2. Registering only makes the system aware of "Pinshuo"; it does not make it the current input method. Add it under Settings > Time & Language > Language & region > Chinese > Keyboards.
+3. To uninstall the portable archive, run `.\register.ps1 -Dir . -Unregister` as Administrator, then delete the folder.
 
 On Windows the Gateway also runs as a container. The repository's `deploy/windows/` has a matching Compose file, which publishes the Gateway on `127.0.0.1:50151`. The first version has no voice and no UI helper, and it has not been checked in a range of real applications one by one.
 
 ## Run the Gateway and backends
 
-The images are published on the GitHub container registry under `ghcr.io/pinshuo-org/`. Each release gets two tags, the full version (for example `0.1.0`) and `major.minor`; the newest main-branch build is `latest`. For example, to pull the Gateway:
+The images are published on the GitHub container registry under `ghcr.io/pinshuo-org/`. Each release gets two tags, the full version (for example `0.9.0`) and `major.minor`; the newest main-branch build is `latest`. For example, to pull the Gateway:
 
 ```bash
-podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.1.0
+podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.9.0
 ```
 
 For which backends to use, how to connect them and how to write the configuration, see [Deployment and Configuration](/en-US/architecture/deployment/). The repository's `deploy/` directory has the orchestration script `pinshuo.sh`, a Compose file and an example configuration.

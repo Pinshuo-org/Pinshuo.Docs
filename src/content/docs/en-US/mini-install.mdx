@@ -17,11 +17,11 @@ To type you need two parts: the **frontend** (the input method, installed from a
 
 ## Read this first
 
-- Pinshuo mini is under development. Treat it as a trial version.
+- The current official release is **v0.5.2**, published on GitHub Releases, Fedora COPR, Ubuntu PPA, the signed APT repository and Arch AUR (expanding real-desktop testing). If GitHub Releases lists any non-official pre-release or test tags, pick the **Latest** official release.
 - Container runtimes: on Fedora, the one-command script started the Gateway and backend with podman 6.2 (rootless) and with docker 29.10 (daemon running as root), and pinyin produced candidates with both. Rootless docker, docker on Debian and Ubuntu, and the `build` command under docker have not been verified.
 - Typing has been tested on one real desktop only: Fedora 45 (KDE Wayland, fcitx5), with images that include real Wanxiang data and `pinshuo-mini-fcitx5` installed through DNF. Typing pinyin produces candidates and commits text. For IBus, Debian, Ubuntu and Windows, the frontend, Gateway and backend were tested only in containers or CI, not typed on a desktop.
 - The fcitx5 frontend needs fcitx5 **5.1.9 or newer**. Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
-- The RPMs are tested on Fedora 45 only and the debs on Debian 13 only. The Ubuntu 26.04 PPA package was built by Launchpad and installed in a clean container. The Arch packages are not published yet. Windows is built for x86_64 only.
+- The RPMs are tested on Fedora 45 only and the debs on Debian 13 only. The Ubuntu 26.04 PPA package was built by Launchpad and installed in a clean container. The Arch AUR packages (`pinshuo-mini-fcitx5` and `pinshuo-mini-ibus`) are published. Windows is built for x86_64 only.
 - The `.rpm`, `.deb` and installer files themselves are **not signed**; each release carries a `SHA256SUMS` file. The APT repository metadata is signed.
 
 ## Linux: one command
@@ -48,7 +48,7 @@ The script does these things in order:
 
 Notes:
 
-- If fcitx5 is present it installs `pinshuo-mini-fcitx5`; otherwise, if IBus is present, `pinshuo-mini-ibus`. Use `--frontend fcitx5|ibus|none` to choose; `none` installs only the backend. The Arch packages are not published yet, so only the backend is installed there.
+- If fcitx5 is present it installs `pinshuo-mini-fcitx5`; otherwise, if IBus is present, `pinshuo-mini-ibus`. Use `--frontend fcitx5|ibus|none` to choose; `none` installs only the backend.
 - The script does **not restart** your input method. After installing, reload fcitx5 or IBus yourself and add "Pinshuo mini" to the input method list. See [After installing](#after-installing-your-first-keystrokes).
 - Common commands: `pinshuo-mini status`, `doctor` (checks each item and suggests fixes), `logs wanxiang -f`, `down`, `update`, `autostart on` (start at login) and `uninstall`. `install --autostart` turns on autostart in one step.
 - To use your own Wanxiang data, for example with personal `*.custom.yaml` patches, run `pinshuo-mini restart --wanxiang-dir <dir> --save`. It overrides the data in the image.
@@ -118,7 +118,10 @@ sudo apt install pinshuo-mini-ibus        # IBus
 
 #### Arch and Manjaro (AUR)
 
-The AUR packages `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus` are **not published yet**. For now you can only install the backend on Arch (`--frontend none` above). Once they are published, install them with `yay -S pinshuo-mini-fcitx5` or `yay -S pinshuo-mini-ibus`.
+```bash
+yay -S pinshuo-mini-fcitx5      # fcitx5
+yay -S pinshuo-mini-ibus        # IBus
+```
 
 #### Windows
 

@@ -2,7 +2,7 @@
 import { Image } from "astro:assets"
 import { HOME, type HomeLocale } from "../../data/home"
 import { choiceHtml, defaultThemeCss, pinyinCard, themeTiles, voiceRows } from "./demo-view"
-import { REPO_URL, RELEASES_URL } from "../../../site.config.mjs"
+import { REPO_URL, RELEASES_URL, MINI_RELEASES_URL } from "../../../site.config.mjs"
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
 import ribbonImage from "../../assets/home/ribbon.webp"
@@ -278,6 +278,8 @@ const rows = [
       <p>{t.cta.text}</p>
       <p class="ph-actions">
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.cta.download}</a>
+        <a class="ph-btn" href={t.cta.miniHref}>{t.cta.miniInstall}</a>
+        <a class="ph-btn" href={MINI_RELEASES_URL}>{t.cta.miniReleases}</a>
         <a class="ph-btn" href={RELEASES_URL}>{t.cta.releases}</a>
       </p>
     </div>

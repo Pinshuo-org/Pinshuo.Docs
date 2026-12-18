@@ -17,11 +17,11 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 ## 先看这几点
 
-- 精简版还在开发中,请当作试用版。
+- 当前正式版本为 **v0.5.2**，已在 GitHub Releases、Fedora COPR、Ubuntu PPA、签名 APT 仓库和 Arch AUR 发布（仍在持续扩大实机桌面验证）。GitHub 发布页如含非正式预发布或测试标签，请选 **Latest** 正式发行版。
 - 容器运行时:podman 6.2(rootless)和 docker 29.10(守护进程以 root 运行)在 Fedora 上都用一键脚本起过 Gateway 和后端,拼音能出候选。rootless docker、Debian 和 Ubuntu 上的 docker、docker 下的 `build` 命令都没有验证过。
 - 真实桌面里打过字的只有一套:Fedora 45(KDE Wayland、fcitx5),用内置真实万象数据的镜像和 DNF 装的 `pinshuo-mini-fcitx5`,输入拼音能出候选并上屏。IBus、Debian、Ubuntu、Windows 的前端、Gateway 和后端只在容器或 CI 里测过,没有在带桌面的环境里打过字。
 - fcitx5 前端要 fcitx5 **5.1.9 以上**。Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
-- RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测。Ubuntu 26.04 的 PPA 包由 Launchpad 构建,在干净容器里装过。Arch 的包还没有上线。Windows 只构建了 x86_64。
+- RPM 只在 Fedora 45 上实测,deb 只在 Debian 13 上实测。Ubuntu 26.04 的 PPA 包由 Launchpad 构建,在干净容器里装过。Arch AUR 包（`pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`）已上线。Windows 只构建了 x86_64。
 - `.rpm`、`.deb` 和安装包文件本身**没有签名**,发布页附有 `SHA256SUMS`;APT 仓库的元数据有签名。
 
 ## Linux:一条命令
@@ -48,7 +48,7 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 要点:
 
-- 有 fcitx5 就装 `pinshuo-mini-fcitx5`,否则有 IBus 就装 `pinshuo-mini-ibus`。用 `--frontend fcitx5|ibus|none` 指定;`none` 只装后端。Arch 的包还没上线,在 Arch 上只装后端。
+- 有 fcitx5 就装 `pinshuo-mini-fcitx5`,否则有 IBus 就装 `pinshuo-mini-ibus`。用 `--frontend fcitx5|ibus|none` 指定;`none` 只装后端。
 - 脚本**不会重启**你的输入法。装好后要自己让 fcitx5 或 IBus 重新加载,并把「Pinshuo mini」加进输入法列表,见[装好之后](#装好之后第一次打字)。
 - 常用命令:`pinshuo-mini status`、`doctor`(逐项检查并给出处理办法)、`logs wanxiang -f`、`down`、`update`、`autostart on`(登录后自动启动)、`uninstall`。`install --autostart` 一步打开自启动。
 - 用自己的万象数据(例如带个人 `*.custom.yaml` 补丁):`pinshuo-mini restart --wanxiang-dir <目录> --save`,它会盖住镜像里的数据。
@@ -118,7 +118,10 @@ sudo apt install pinshuo-mini-ibus        # IBus
 
 #### Arch、Manjaro(AUR)
 
-`pinshuo-mini-fcitx5` 和 `pinshuo-mini-ibus` 的 AUR 包**暂未上线**。目前在 Arch 上只能装后端(上面的 `--frontend none`)。上线后用 `yay -S pinshuo-mini-fcitx5` 或 `yay -S pinshuo-mini-ibus` 安装。
+```bash
+yay -S pinshuo-mini-fcitx5      # fcitx5
+yay -S pinshuo-mini-ibus        # IBus
+```
 
 #### Windows
 
