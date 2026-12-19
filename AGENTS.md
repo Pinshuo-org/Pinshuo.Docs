@@ -21,6 +21,7 @@
 | `src/integrations/starlight-blog-no-tags/` | 本地博客集成,不生成标签路由 |
 | `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,取自产品仓库 `docs/architecture/`(svg 和 png 一起复制) |
 | `src/assets/mini/` | 拼说mini 的 9 张图(AVIF,中英文各一份),是产品仓库 `pinshuo-mini` 的 `docs/images/` 的副本,改图时两边同步。页面里用 `src/components/MiniFigure.astro` 引用,不要用 Markdown 图片语法(Astro 会把它转成 WebP,站点要的是 AVIF) |
+| `src/components/home/InstallGuide.astro` | 首页「该装拼说mini,还是完整版」:两个问题(要什么、什么系统)得到一张结果卡和一条可复制的安装命令,下面画出装完得到的部件。文案在 `src/data/home.ts` 的 `installGuide`(中英各一份);命令由 `site.config.mjs` 的 `MINI_SCRIPT_URL`、`INSTALL_SCRIPT_URL` 拼出,改安装方式时和 `mini-install.mdx`、`download.mdx` 一起改。不依赖脚本,脚本只负责按浏览器预选系统和复制按钮;样式在 `src/styles/install-guide.css` |
 | `src/pages/` | 只有 `robots.txt.ts`,首页是 `src/content/docs/index.mdx` |
 | `scripts/` | i18n 生成器、博客校验、残留检查、registry 中立检查、部署后预热 |
 | `tests/` | 上述脚本的 node 测试 |

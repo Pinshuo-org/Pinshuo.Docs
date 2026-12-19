@@ -6,9 +6,9 @@ import { REPO_URL, RELEASES_URL, MINI_RELEASES_URL } from "../../../site.config.
 import heroImage from "../../assets/home/hero.webp"
 import enginesImage from "../../assets/home/engines.webp"
 import ribbonImage from "../../assets/home/ribbon.webp"
-import MiniDiff from "./MiniDiff.astro"
+import InstallGuide from "./InstallGuide.astro"
 import "../../styles/home.css"
-import "../../styles/mini-diff.css"
+import "../../styles/install-guide.css"
 
 interface Props {
   locale: HomeLocale
@@ -270,7 +270,7 @@ const rows = [
     </div>
   </section>
 
-  <MiniDiff copy={t.miniDiff} />
+  <InstallGuide copy={t.installGuide} />
 
   <section class="ph-band ph-cta" aria-labelledby="ph-cta-title">
     <div class="ph-cta-head">

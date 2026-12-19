@@ -1,0 +1,256 @@
+---
+// "Which one to install": two questions (what you want, which system), one answer, and the parts that answer gives you drawn on one typing path.
+// No script needed: both questions are native radio inputs and every answer is picked with `:has(:checked)` (src/styles/install-guide.css).
+// The script below only adds comforts: it picks the system from the browser and makes the command copyable.
+import type { GuideAction, GuideKey, InstallGuideCopy } from "../../data/home"
+import { INSTALL_SCRIPT_URL, MINI_RELEASES_URL, MINI_SCRIPT_URL, REPO_URL } from "../../../site.config.mjs"
+
+interface Props {
+  copy: InstallGuideCopy
+}
+
+const { copy: m } = Astro.props
+const n = m.nodes
+
+// The one-command installs, built from the shared URLs so the docs pages and the home page cannot drift apart.
+const commands: Partial<Record<GuideKey, string>> = {
+  "mini-linux": `curl -fsSL ${MINI_SCRIPT_URL} | bash -s -- install`,
+  "full-linux": `curl -fsSL ${INSTALL_SCRIPT_URL} | bash -s -- install --with-voice --with-ui`,
+}
+// Copy files hold `@name` instead of an address; the addresses live in site.config.mjs.
+const external: Record<string, string> = { "@mini-releases": MINI_RELEASES_URL, "@repo": REPO_URL }
+const hrefOf = (action: GuideAction) => (action.href ? (external[action.href] ?? action.href) : undefined)
+const keys: GuideKey[] = ["mini-linux", "mini-windows", "full-linux", "full-windows", "mac"]
+const systems = [
+  { id: "linux", label: m.os.linux },
+  { id: "windows", label: m.os.windows },
+  { id: "mac", label: m.os.mac },
+] as const
+---
+
+<section class="ph-band ph-mx mx-root" aria-labelledby="ph-mx-title">
+  <div class="mx-head">
+    <h2 id="ph-mx-title">{m.title}</h2>
+    <p>{m.lead}</p>
+  </div>
+
+  <div class="mx-guide">
+    <div class="mx-asks">
+      <fieldset class="mx-ask">
+        <legend>{m.needLabel}</legend>
+        <label class="mx-card">
+          <input class="mx-radio" type="radio" name="mx-version" id="mx-mini" value="mini" checked />
+          <span class="mx-pick-name">{m.mini.name}</span>
+          <span class="mx-pick-hint">{m.mini.hint}</span>
+        </label>
+        <label class="mx-card">
+          <input class="mx-radio" type="radio" name="mx-version" id="mx-full" value="full" />
+          <span class="mx-pick-name">{m.full.name}</span>
+          <span class="mx-pick-hint">{m.full.hint}</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="mx-ask">
+        <legend>{m.osLabel}</legend>
+        <div class="mx-seg">
+          {
+            systems.map((os) => (
+              <label class="mx-os">
+                <input class="mx-radio" type="radio" name="mx-os" id={`mx-os-${os.id}`} value={os.id} checked={os.id === "linux"} />
+                <span>{os.label}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p class="mx-detected" data-detected role="status" hidden>{m.osDetected}</p>
+      </fieldset>
+    </div>
+
+    <div class="mx-results" role="region" aria-label={m.resultLabel} aria-live="polite">
+      {
+        keys.map((key) => {
+          const r = m.results[key]
+          const command = commands[key]
+          const primary = r.primary
+          const secondary = r.secondary
+          return (
+            <article class="mx-result" data-result={key}>
+              <h3>
+                {r.title}
+                {r.version ? <span class="mx-ver">{r.version}</span> : null}
+              </h3>
+              <p class="mx-why">{r.why}</p>
+              {
+                command ? (
+                  <div class="mx-cmd">
+                    <span class="mx-cmd-label">{m.commandLabel}</span>
+                    <code class="mx-cmd-text">{command}</code>
+                    <button class="mx-copy" type="button" data-copy={command} data-copied={m.copied} hidden>
+                      {m.copy}
+                    </button>
+                  </div>
+                ) : null
+              }
+              <p class="mx-actions">
+                {
+                  primary.switchTo ? (
+                    <label class="ph-btn ph-btn-primary mx-switch" for="mx-mini">{primary.text}</label>
+                  ) : (
+                    <a class="ph-btn ph-btn-primary" href={hrefOf(primary)}>{primary.text}</a>
+                  )
+                }
+                {secondary ? <a class="ph-btn" href={hrefOf(secondary)}>{secondary.text}</a> : null}
+              </p>
+              <div class="mx-before">
+                <h4>{m.beforeTitle}</h4>
+                <ul>
+                  {r.before.map((line) => <li>{line}</li>)}
+                </ul>
+              </div>
+            </article>
+          )
+        })
+      }
+    </div>
+  </div>
+
+  <div class="mx-parts">
+    <h3 class="mx-parts-title">{m.stageTitle}</h3>
+    <div class="mx-stage" role="group" aria-label={m.flowLabel}>
+      <div class="mx-node mx-app" style="--c: var(--ph-ink-2)">
+        <strong>{n.app.title}</strong>
+        <span>{n.app.text}</span>
+      </div>
+      <span class="mx-link mx-link-1" aria-hidden="true"></span>
+      <div class="mx-node mx-frontend" style="--c: var(--ph-ink)">
+        <strong>{n.frontend.title}</strong>
+        <span>{n.frontend.text}</span>
+      </div>
+      <span class="mx-link mx-link-2" aria-hidden="true"></span>
+      <div class="mx-node mx-gateway" style="--c: var(--ph-ink)">
+        <strong>{n.gateway.title}</strong>
+        <span>{n.gateway.text}</span>
+      </div>
+      <span class="mx-bus mx-bus-1" aria-hidden="true"></span>
+      <span class="mx-bus mx-bus-2" aria-hidden="true"></span>
+      <span class="mx-bus mx-bus-3" aria-hidden="true"></span>
+
+      <div class="mx-node mx-helper mx-opt" style="--c: var(--ph-orange); --i: 0">
+        <i class="mx-ink" aria-hidden="true"></i>
+        <strong>{n.helper.title}</strong>
+        <span>{n.helper.text}</span>
+        <em class="mx-state"><span class="mx-state-mini">{m.absent}</span><span class="mx-state-full">{m.added}</span></em>
+      </div>
+
+      <div class="mx-node mx-wanxiang" style="--c: var(--ph-orange)">
+        <span class="ph-badge" aria-hidden="true">万</span>
+        <strong>{n.wanxiang.title}</strong>
+        <span>{n.wanxiang.text}</span>
+      </div>
+      <div class="mx-node mx-more mx-opt" style="--c: var(--ph-orange); --i: 1">
+        <i class="mx-ink" aria-hidden="true"></i>
+        <span class="ph-badge" aria-hidden="true">+</span>
+        <strong>{n.pinyinMore.title}</strong>
+        <span>{n.pinyinMore.text}</span>
+        <em class="mx-state"><span class="mx-state-mini">{m.absent}</span><span class="mx-state-full">{m.added}</span></em>
+      </div>
+      <div class="mx-node mx-voice mx-opt" style="--c: var(--ph-teal); --i: 2">
+        <i class="mx-ink" aria-hidden="true"></i>
+        <span class="ph-badge" aria-hidden="true">说</span>
+        <strong>{n.voice.title}</strong>
+        <span>{n.voice.text}</span>
+        <em class="mx-state"><span class="mx-state-mini">{m.absent}</span><span class="mx-state-full">{m.added}</span></em>
+      </div>
+    </div>
+
+    <p class="mx-sum">
+      <span class="mx-sum-mini">{m.summaryMini}</span>
+      <span class="mx-sum-full">{m.summaryFull}</span>
+    </p>
+  </div>
+
+  <!-- not-content: keep Starlight's own details and summary styling (side bar, marker) off this one. -->
+  <div class="not-content">
+  <details class="mx-details">
+    <summary>{m.detailsSummary}</summary>
+    <div class="ph-table-wrap mx-table" tabindex="0" role="region" aria-label={m.tableCaption}>
+      <table class="ph-ledger">
+        <caption>{m.tableCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="ph-sr">—</span></th>
+            <th scope="col" class="mx-col-mini">{m.tableHead[1]}</th>
+            <th scope="col" class="mx-col-full">{m.tableHead[2]}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            m.rows.map(([dim, mini, full]) => (
+              <tr>
+                <th scope="row">{dim}</th>
+                <td class="mx-col-mini">{mini}</td>
+                <td class="mx-col-full">{full}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="mx-shared">{m.shared}</p>
+    <ul class="mx-links">
+      {m.links.map((link) => <li><a href={link.href}>{link.text}</a></li>)}
+    </ul>
+  </details>
+  </div>
+</section>
+
+<script>
+  // Comforts only. Without this script both questions still work and the command is still selectable text.
+  function detectSystem(): "linux" | "windows" | "mac" | null {
+    const data = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? ""
+    const text = `${data} ${navigator.platform} ${navigator.userAgent}`.toLowerCase()
+    // Phones and tablets cannot run the desktop input methods; an iPad reports itself as a Mac, so count touch points too.
+    if (/android|iphone|ipad|ipod|cros/.test(text) || (/mac/.test(text) && navigator.maxTouchPoints > 1)) return null
+    if (/macintosh|macintel|macos|mac os/.test(text)) return "mac"
+    if (/windows|win32|win64/.test(text)) return "windows"
+    if (/linux|x11/.test(text)) return "linux"
+    return null
+  }
+
+  document.querySelectorAll<HTMLElement>(".mx-root").forEach((root) => {
+    const note = root.querySelector<HTMLElement>("[data-detected]")
+    const detected = detectSystem()
+    const radio = detected ? root.querySelector<HTMLInputElement>(`#mx-os-${detected}`) : null
+    if (radio && note) {
+      radio.checked = true
+      note.hidden = false
+      root.querySelectorAll<HTMLInputElement>('input[name="mx-os"]').forEach((input) => {
+        input.addEventListener("change", () => {
+          note.hidden = true
+        })
+      })
+    }
+
+    if (!navigator.clipboard) return
+    root.querySelectorAll<HTMLButtonElement>(".mx-copy").forEach((button) => {
+      button.hidden = false
+      const label = button.textContent ?? ""
+      let timer = 0
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(button.dataset.copy ?? "")
+        } catch {
+          return
+        }
+        button.textContent = button.dataset.copied ?? label
+        button.classList.add("is-copied")
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          button.textContent = label
+          button.classList.remove("is-copied")
+        }, 1800)
+      })
+    })
+  })
+</script>

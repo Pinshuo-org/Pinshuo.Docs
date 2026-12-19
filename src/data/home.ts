@@ -14,13 +14,44 @@ export interface RosterEngine {
   speech?: number
 }
 
-/** The "mini versus the full version" band. Nodes marked `onlyFull` are drawn as dashed ghosts while "mini" is picked. */
-export interface MiniDiffCopy {
+/** One button or link in an install result. `switchTo` turns it into a label that flips the version picker (no script needed). */
+export interface GuideAction {
+  text: string
+  href?: string
+  switchTo?: "mini"
+}
+
+/** What the guide shows for one answer. The command, when there is one, is built in the component from site.config.mjs. */
+export interface GuideResult {
+  title: string
+  version?: string
+  why: string
+  before: string[]
+  primary: GuideAction
+  secondary?: GuideAction
+}
+
+/** Result keys: version x system, plus one for systems neither version supports. */
+export type GuideKey = "mini-linux" | "mini-windows" | "full-linux" | "full-windows" | "mac"
+
+/** The "which one to install" band: two questions, one answer, and the parts that answer gives you drawn on one typing path. */
+export interface InstallGuideCopy {
   title: string
   lead: string
-  pickLabel: string
+  needLabel: string
   mini: { name: string; hint: string }
   full: { name: string; hint: string }
+  osLabel: string
+  os: { linux: string; windows: string; mac: string }
+  /** Shown only when a script picked the system from the browser. */
+  osDetected: string
+  resultLabel: string
+  commandLabel: string
+  copy: string
+  copied: string
+  beforeTitle: string
+  results: Record<GuideKey, GuideResult>
+  stageTitle: string
   /** Label on an optional node: "absent" while mini is picked, "added" while the full version is. */
   absent: string
   added: string
@@ -36,6 +67,7 @@ export interface MiniDiffCopy {
   }
   summaryMini: string
   summaryFull: string
+  detailsSummary: string
   tableCaption: string
   tableHead: [string, string, string]
   rows: [string, string, string][]
@@ -142,7 +174,7 @@ export interface HomeCopy {
     releases: string
     miniReleases: string
   }
-  miniDiff: MiniDiffCopy
+  installGuide: InstallGuideCopy
   indexTitle: string
   index: { title: string; text: string; href: string }[]
   sourceText: string
@@ -328,12 +360,77 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       releases: "完整版 Releases",
       miniReleases: "mini Releases",
     },
-    miniDiff: {
-      title: "拼说mini 和完整版,差在哪",
-      lead: "拼说mini 是拼说的精简版:只做拼音,默认只接万象一个后端。它和完整版走同一套协议(它的协议是完整版的子集),所以以后要加语音或多引擎优选,不用换前端。",
-      pickLabel: "选一个版本,看这条打字路径上有什么",
-      mini: { name: "拼说mini", hint: "只做拼音" },
-      full: { name: "完整版", hint: "拼音加语音" },
+    installGuide: {
+      title: "该装拼说mini,还是完整版",
+      lead: "回答两个问题,拿到该装的版本和装法。",
+      needLabel: "你想用拼说做什么?",
+      mini: { name: "只打拼音", hint: "装拼说mini:最短的一条路,先试试看" },
+      full: { name: "拼音加语音", hint: "装完整版:多个引擎一起听、一起答" },
+      osLabel: "你用什么系统?",
+      os: { linux: "Linux", windows: "Windows", mac: "macOS" },
+      osDetected: "已按你的浏览器选好,不对可以改。",
+      resultLabel: "该装的版本",
+      commandLabel: "在终端运行",
+      copy: "复制命令",
+      copied: "已复制",
+      beforeTitle: "装之前要知道",
+      results: {
+        "mini-linux": {
+          title: "装拼说mini",
+          version: "v0.5.2",
+          why: "只打拼音。一条命令把前端、Gateway 和万象后端一起装好。",
+          before: [
+            "要有 rootless podman(或 docker),后端在容器里运行。",
+            "fcitx5 要 5.1.9 以上;Ubuntu 24.04 LTS 自带的 5.1.7 不行。",
+            "脚本不会重启输入法:装好后让 fcitx5 或 IBus 重新加载,再把 Pinshuo mini 加进输入法列表。",
+          ],
+          primary: { text: "拼说mini 安装指南", href: "/mini-install/" },
+          secondary: { text: "手动安装(COPR、PPA、APT、AUR)", href: "/mini-install/#手动安装" },
+        },
+        "mini-windows": {
+          title: "装拼说mini",
+          version: "v0.5.2",
+          why: "只打拼音。用 Windows 安装器装前端。",
+          before: [
+            "没有一键脚本:Gateway 和万象后端要自己用仓库里的 deploy/compose.tcp.yaml 起。",
+            "Windows 上 podman 和 docker 的端口转发都还没有验证过。",
+            "只发布 x86_64 的安装器。",
+          ],
+          primary: { text: "拼说mini 的 Windows 安装", href: "/mini-install/#windows" },
+          secondary: { text: "去发布页下载安装器", href: "@mini-releases" },
+        },
+        "full-linux": {
+          title: "装完整版",
+          version: "v0.9.0",
+          why: "拼音和语音共用一个输入会话,多个引擎一起听、一起答。",
+          before: [
+            "这条命令装前端(含语音包和界面辅助进程)、Gateway 和万象拼音后端。",
+            "语音后端不在脚本里:SenseVoice、Fun-ASR、Qwen3-ASR 要模型文件,Azure 要凭据,需要另外准备。",
+            "界面辅助进程带着 Qt,安装包比较大。",
+          ],
+          primary: { text: "完整版下载与安装", href: "/download/" },
+          secondary: { text: "部署与配置(语音后端)", href: "/architecture/deployment/" },
+        },
+        "full-windows": {
+          title: "完整版在 Windows 上只有拼音",
+          version: "v0.9.0",
+          why: "语音目前只能在 Linux 上用。完整版的 Windows 前端第一版只含拼音,还没有语音。",
+          before: [
+            "要用语音:把上面的系统改成 Linux。",
+            "只想在 Windows 上打拼音:拼说mini 同样只做拼音,也可以装它。",
+          ],
+          primary: { text: "只要拼音:改选拼说mini", switchTo: "mini" },
+          secondary: { text: "完整版的 Windows 安装", href: "/download/#安装-windows-前端" },
+        },
+        mac: {
+          title: "macOS 上现在还装不了",
+          why: "两个版本都还没有 macOS 前端。macOS(InputMethodKit)在计划中,还没有开始。",
+          before: ["Linux 上有 fcitx5 和 IBus 前端,Windows 上有 TSF 前端。"],
+          primary: { text: "常见问题里的平台说明", href: "/faq/" },
+          secondary: { text: "项目仓库", href: "@repo" },
+        },
+      },
+      stageTitle: "装完你会得到这些部件",
       absent: "mini 没有",
       added: "完整版多出的",
       flowLabel: "一次打字经过的部件",
@@ -346,8 +443,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         pinyinMore: { title: "更多拼音引擎", text: "同时给候选,由 Gateway 融合成一份(只用假后端验证过)" },
         voice: { title: "语音引擎", text: "Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 同时识别" },
       },
-      summaryMini: "拼说mini 是最短的一条路径:前端经 Gateway 连万象,只出拼音候选,用输入法框架自带的候选窗。",
+      summaryMini: "拼说mini 是最短的一条路径:前端经 Gateway 连万象,只出拼音候选,用输入法框架自带的候选窗。它和完整版走同一套协议,以后要加语音,不用换前端。",
       summaryFull: "完整版在同一条路径上多了三块:界面辅助进程、更多拼音引擎和语音引擎。拼音和语音共用一个输入会话。",
+      detailsSummary: "想看逐项差异",
       tableCaption: "逐项对照",
       tableHead: ["", "拼说mini", "完整版"],
       rows: [
@@ -361,10 +459,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       ],
       shared: "两者都是 Apache-2.0,都用万象的方案和词库。拼说mini 不会让拼音候选更准,它只是更短、更容易试。",
       links: [
-        { text: "装拼说mini", href: "/mini-install/" },
         { text: "怎么选", href: "/compare/choose/" },
         { text: "对比总览", href: "/compare/" },
-        { text: "完整版下载", href: "/download/" },
       ],
     },
     indexTitle: "从哪里读起",
@@ -503,12 +599,77 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       releases: "Full Releases",
       miniReleases: "mini Releases",
     },
-    miniDiff: {
-      title: "Pinshuo mini and the full version: what differs",
-      lead: "Pinshuo mini is the slimmed-down version: pinyin only, with Wanxiang as its default and only backend. It speaks the same protocol (its protocol is a subset of the full version's), so adding voice or multi-engine fusion later does not mean changing the frontend.",
-      pickLabel: "Pick a version to see what is on the typing path",
-      mini: { name: "Pinshuo mini", hint: "Pinyin only" },
-      full: { name: "Full version", hint: "Pinyin and voice" },
+    installGuide: {
+      title: "Which to install: Pinshuo mini or the full version",
+      lead: "Answer two questions to get the version to install and how to install it.",
+      needLabel: "What do you want to do with Pinshuo?",
+      mini: { name: "Pinyin only", hint: "Install Pinshuo mini: the shortest path, a good first try" },
+      full: { name: "Pinyin and voice", hint: "Install the full version: several engines listen and answer at once" },
+      osLabel: "Which system do you use?",
+      os: { linux: "Linux", windows: "Windows", mac: "macOS" },
+      osDetected: "Picked from your browser. Change it if it is wrong.",
+      resultLabel: "The version to install",
+      commandLabel: "Run in a terminal",
+      copy: "Copy command",
+      copied: "Copied",
+      beforeTitle: "Before you install",
+      results: {
+        "mini-linux": {
+          title: "Install Pinshuo mini",
+          version: "v0.5.2",
+          why: "Pinyin only. One command installs the frontend, the Gateway and the Wanxiang backend together.",
+          before: [
+            "You need rootless podman (or docker); the backend runs in a container.",
+            "fcitx5 must be 5.1.9 or later; the 5.1.7 in Ubuntu 24.04 LTS is not enough.",
+            "The script does not restart your input method: after installing, reload fcitx5 or IBus and add Pinshuo mini to the input method list.",
+          ],
+          primary: { text: "Pinshuo mini install guide", href: "/en-US/mini-install/" },
+          secondary: { text: "Manual install (COPR, PPA, APT, AUR)", href: "/en-US/mini-install/#manual-install" },
+        },
+        "mini-windows": {
+          title: "Install Pinshuo mini",
+          version: "v0.5.2",
+          why: "Pinyin only. A Windows installer sets up the frontend.",
+          before: [
+            "There is no one-command script: start the Gateway and the Wanxiang backend yourself with deploy/compose.tcp.yaml from the repository.",
+            "Port forwarding for podman and docker on Windows is not verified yet.",
+            "Only an x86_64 installer is published.",
+          ],
+          primary: { text: "Pinshuo mini on Windows", href: "/en-US/mini-install/#windows" },
+          secondary: { text: "Get the installer from the releases page", href: "@mini-releases" },
+        },
+        "full-linux": {
+          title: "Install the full version",
+          version: "v0.9.0",
+          why: "Pinyin and voice share one input session, and several engines listen and answer at once.",
+          before: [
+            "This command installs the frontend (with the voice package and the UI helper), the Gateway and the Wanxiang pinyin backend.",
+            "Voice backends are not in the script: SenseVoice, Fun-ASR and Qwen3-ASR need model files and Azure needs credentials, so prepare them separately.",
+            "The UI helper brings Qt along, so the package is large.",
+          ],
+          primary: { text: "Full version download and install", href: "/en-US/download/" },
+          secondary: { text: "Deployment and configuration (voice backends)", href: "/en-US/architecture/deployment/" },
+        },
+        "full-windows": {
+          title: "The full version on Windows is pinyin only",
+          version: "v0.9.0",
+          why: "Voice works on Linux only for now. The first Windows frontend of the full version has pinyin only, no voice yet.",
+          before: [
+            "For voice: change the system above to Linux.",
+            "To type pinyin on Windows: Pinshuo mini is also pinyin only, and you can install that instead.",
+          ],
+          primary: { text: "Pinyin only: pick Pinshuo mini", switchTo: "mini" },
+          secondary: { text: "Full version install on Windows", href: "/en-US/download/#install-the-windows-frontend" },
+        },
+        mac: {
+          title: "Not installable on macOS yet",
+          why: "Neither version has a macOS frontend. macOS (InputMethodKit) is planned and has not been started.",
+          before: ["Linux has fcitx5 and IBus frontends, and Windows has a TSF frontend."],
+          primary: { text: "Platform notes in the FAQ", href: "/en-US/faq/" },
+          secondary: { text: "Project repository", href: "@repo" },
+        },
+      },
+      stageTitle: "The parts you get once it is installed",
       absent: "not in mini",
       added: "added in the full version",
       flowLabel: "The parts one keystroke passes through",
@@ -521,8 +682,9 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         pinyinMore: { title: "More pinyin engines", text: "Offer candidates at the same time; the Gateway fuses them into one (tested only with fake backends)" },
         voice: { title: "Voice engines", text: "Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech recognise at once" },
       },
-      summaryMini: "Pinshuo mini is the shortest path: the frontend reaches Wanxiang through the Gateway, offers pinyin candidates only, and uses the input framework's own candidate window.",
+      summaryMini: "Pinshuo mini is the shortest path: the frontend reaches Wanxiang through the Gateway, offers pinyin candidates only, and uses the input framework's own candidate window. It speaks the same protocol as the full version, so adding voice later does not mean changing the frontend.",
       summaryFull: "The full version adds three parts on the same path: the UI helper, more pinyin engines and voice engines. Pinyin and voice share one input session.",
+      detailsSummary: "See the differences item by item",
       tableCaption: "Side by side",
       tableHead: ["", "Pinshuo mini", "Full version"],
       rows: [
@@ -536,10 +698,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       ],
       shared: "Both are Apache-2.0 and both use Wanxiang's schema and dictionary. Pinshuo mini does not make pinyin candidates more accurate; it is shorter and easier to try.",
       links: [
-        { text: "Install Pinshuo mini", href: "/en-US/mini-install/" },
         { text: "Which to choose", href: "/en-US/compare/choose/" },
         { text: "Comparison overview", href: "/en-US/compare/" },
-        { text: "Download the full version", href: "/en-US/download/" },
       ],
     },
     indexTitle: "Where to start reading",
