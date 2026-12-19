@@ -133,15 +133,35 @@ export interface DemoCopy {
   empty: string
 }
 
+/** One link under a section. */
+export interface HomeLink {
+  text: string
+  href: string
+}
+
 export interface HomeCopy {
   lang: string
   titleParts: [string, string]
   titleLabel: string
+  /** One line above the title: the category and who it is for. */
+  eyebrow: string
   deck: string
+  /** Two sentences under the deck: what it does, and that the engines are yours to change. */
+  lede: string
+  /** The three pillars as links to their sections. */
+  pillars: HomeLink[]
+  /** Where each part works today, in one line under the buttons. */
+  platformNote: string
   primary: { text: string; href: string }
   secondary: { text: string; href: string }
   heroAlt: string
   demo: DemoCopy
+  /** Pinyin experiment figures under the demo (pillar one). Only numbers the research report states. */
+  evidence: { title: string; items: { value: string; label: string }[]; note: string; link: HomeLink }
+  /** Pillar two: voice. */
+  voice: { title: string; body: string; facts: { term: string; text: string }[]; caveat: string; link: HomeLink }
+  /** Pillar three: how an engine gets in, one step per line. */
+  extend: { stepsTitle: string; steps: { title: string; text: string }[]; also: string; caveat: string; links: HomeLink[] }
   pinyinLanes: PinyinLane[]
   pinyinTotal: number
   voiceLanes: VoiceLane[]
@@ -244,9 +264,17 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     lang: "zh-CN",
     titleParts: ["拼", "说"],
     titleLabel: "拼说 Pinshuo",
-    deck: "多个引擎一起听、一起答,|择优上屏。",
+    eyebrow: "拼音加语音的多引擎输入法",
+    deck: "多个引擎同时听,|你来定谁说了算。",
+    lede: "拼音和语音共用一个输入会话。拼说同时询问你选的多个引擎,把最可能对的结果排在前面。引擎可以换,也可以自己加。",
+    pillars: [
+      { text: "多引擎择优", href: "#ph-prefer-title" },
+      { text: "语音", href: "#ph-voice-title" },
+      { text: "可扩展", href: "#ph-engines-title" },
+    ],
+    platformNote: "语音目前在 Linux 上可用;Windows 只有拼音;macOS 在计划中。",
     primary: { text: "下载与安装", href: "/download/" },
-    secondary: { text: "产品概览", href: "/product-overview/" },
+    secondary: { text: "看它怎么工作", href: "#ph-prefer-title" },
     heroAlt: "一个沿拼图缝切成两半的对话气泡,橙色一半是排字方块与拼音笔画,青色一半是声波竖条,正在合拢。",
     demo: {
       title: "同时问,一起答,|择优上屏。",
@@ -304,18 +332,55 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       capsuleDone: "已输入",
       empty: "没有选中的引擎",
     },
+    evidence: {
+      title: "拼音实验:融合比单个引擎多命中什么",
+      items: [
+        { value: "+12.0", label: "个百分点:首页(前 5 项)命中率,比最强的单个引擎(万象)高" },
+        { value: "60.4%", label: "前三项加权得分,排第 1;最强的单个引擎是 56.0%" },
+        { value: "53.5%", label: "第 1 项准确率;最强的单个引擎是 54.1%,持平略低" },
+      ],
+      note: "35000 条固定语料、10 个引擎,所有系统面对同一批输入和回答。数字可以从仓库里的原始回答重算。",
+      link: { text: "读实验报告", href: "/research/fusion-voting/" },
+    },
+    voice: {
+      title: "几个语音引擎|一起听。",
+      body: "按住说话,声音同时交给你选的几个引擎。哪一路慢了、断了,只有它退出,其余照常。",
+      facts: [
+        { term: "一致就上屏", text: "归一后(忽略标点、空白、大小写和同音字)结果一致,直接合并上屏。" },
+        { term: "有分歧,你来选", text: "出选择卡。倒计时到点自动选用高亮的一路;指针停在卡片上或焦点在卡片里时暂停;也可以选「都不使用」。" },
+        { term: "在哪里听", text: "Qwen3-ASR、Fun-ASR-Nano、SenseVoice 在本机 CPU 上运行。Azure Speech 需要联网,会上传录音。" },
+        { term: "热词和修正", text: "词表与引擎无关,由 Gateway 在本地替换,再交给能用的后端。换引擎不用重配。" },
+      ],
+      caveat: "语音目前只在 Linux 上端到端可用,Windows 前端还没有语音。Qwen3-ASR 只测了协议层。",
+      link: { text: "多引擎语音怎么工作", href: "/architecture/multi-engine-speech/" },
+    },
+    extend: {
+      stepsTitle: "接入一个新引擎",
+      steps: [
+        { title: "起一个引擎容器", text: "按 engine 契约实现,放在本机、局域网或远端都行。" },
+        { title: "让 Gateway 认识它", text: "把它的 socket 放进发现目录,Gateway 自动登记;也可以在配置里手写 `[[backend]]`。" },
+        { title: "排顺序", text: "`pinyin_engines`、`speech_engines` 里的顺序就是优先级;不写,按引擎自己声明的优先级排。" },
+        { title: "随时开关", text: "拼音引擎可以在设置页临时关掉几个,下一次拼写生效,不用重启。" },
+      ],
+      also: "也可以自己调:热词和语音修正,候选卡片的 5 套主题(明暗成对)。",
+      caveat: "拼说mini 默认只接万象一个拼音后端;更多引擎要自己准备数据并登记。",
+      links: [
+        { text: "协议与契约", href: "/architecture/protocols/" },
+        { text: "换引擎怎么做", href: "/compare/engine-swap/" },
+      ],
+    },
     pinyinLanes: PINYIN_LANES({ wanxiang: "万象", a: "示例引擎甲", b: "示例引擎乙" }, { a: "甲", b: "乙" }),
     pinyinTotal: 11,
     voiceLanes: VOICE_LANES({ qwen: "Qwen3", funasr: "Fun-ASR", sensevoice: "SenseVoice", azure: "Azure" }),
-    enginesTitle: "上游可以换,|也可以加。",
+    enginesTitle: "引擎你选,|也可以自己加。",
     enginesBody:
-      "每个引擎是一个容器,在本机、局域网或远端都行。Gateway 登记它们、发现能力、检查健康。新增一个上游,等于新增一个容器,再在 Gateway 配置里登记一行,顺序就是优先级。",
+      "每个引擎是一个容器,在本机、局域网或远端都行。Gateway 登记它们、发现能力、检查健康。新增一个引擎,等于新增一个容器,再让 Gateway 认识它。",
     enginesAlt: "一个木质排字柜,五个一模一样的方形抽屉,其中一个半抽出,正被拉杆换下。",
-    rosterTitle: "现在接着的上游",
+    rosterTitle: "现在接着的引擎",
     rosterPinyin: "拼音",
     rosterVoice: "语音",
     rosterPriority: "优先级",
-    rosterNew: { title: "你的引擎", text: "一个新容器,加配置里的一行" },
+    rosterNew: { title: "你的引擎", text: "一个新容器,让 Gateway 认识它" },
     roster: [
       { id: "wanxiang", name: "万象", badge: "万", desc: "Rime 引擎,万象拼音方案", tag: "开源", pinyin: 1 },
       { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 1 },
@@ -483,9 +548,17 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     lang: "en-US",
     titleParts: ["Pin", "shuo"],
     titleLabel: "Pinshuo",
-    deck: "Many engines listen and answer at once.| The best answer wins.",
+    eyebrow: "Pinyin and voice input, with several engines",
+    deck: "Several engines listen at once.| You decide who| gets the last word.",
+    lede: "Pinyin and voice share one input session. Pinshuo asks the engines you choose at the same time and puts the most likely result first. Swap engines, or add your own.",
+    pillars: [
+      { text: "Multi-engine choice", href: "#ph-prefer-title" },
+      { text: "Voice", href: "#ph-voice-title" },
+      { text: "Extensible", href: "#ph-engines-title" },
+    ],
+    platformNote: "Voice works on Linux today. Windows has pinyin only; macOS is planned.",
     primary: { text: "Download and Install", href: "/en-US/download/" },
-    secondary: { text: "Product Overview", href: "/en-US/product-overview/" },
+    secondary: { text: "See how it works", href: "#ph-prefer-title" },
     heroAlt: "A speech bubble cut along a jigsaw seam into two halves sliding together: the orange half made of type blocks and a pinyin stroke, the teal half of vertical sound-wave bars.",
     demo: {
       title: "Ask together, answer together,| pick the best.",
@@ -543,18 +616,55 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       capsuleDone: "Typed",
       empty: "No engine selected",
     },
+    evidence: {
+      title: "Pinyin experiment: what fusing engines gains over one engine",
+      items: [
+        { value: "+12.0", label: "points: first-page (top 5) hit rate above the strongest single engine (Wanxiang)" },
+        { value: "60.4%", label: "top-3 weighted score, ranked first; the strongest single engine scores 56.0%" },
+        { value: "53.5%", label: "top-1 accuracy; the strongest single engine has 54.1%, so level or slightly lower" },
+      ],
+      note: "35,000 fixed sentences and 10 engines; every system sees the same inputs and answers. The numbers can be recomputed from the raw answers in the repository.",
+      link: { text: "Read the experiment report", href: "/en-US/research/fusion-voting/" },
+    },
+    voice: {
+      title: "Several speech engines,| listening together.",
+      body: "Hold to talk and your audio goes to the engines you chose. If one is slow or drops, only that path steps out and the rest carry on.",
+      facts: [
+        { term: "Agree, and it commits", text: "When results match after normalising (ignoring punctuation, whitespace, case and homophones), they are merged and committed." },
+        { term: "Differ, and you pick", text: "A selection card appears. When the countdown ends, the highlighted result is used; it pauses while the pointer or focus is on the card, and you can pick none." },
+        { term: "Where it listens", text: "Qwen3-ASR, Fun-ASR-Nano and SenseVoice run on your own CPU. Azure Speech needs the network and uploads the recording." },
+        { term: "Hotwords and corrections", text: "The word lists do not belong to any engine. The Gateway applies them locally, then hands them to the backends that can use them, so they carry over when you change engines." },
+      ],
+      caveat: "Voice is end to end on Linux only; the Windows frontend has no voice yet. Qwen3-ASR is tested at the protocol layer only.",
+      link: { text: "How multi-engine voice works", href: "/en-US/architecture/multi-engine-speech/" },
+    },
+    extend: {
+      stepsTitle: "Adding an engine",
+      steps: [
+        { title: "Start an engine container", text: "Implement the engine contract; run it on this machine, on your LAN or remote." },
+        { title: "Let the Gateway find it", text: "Put its socket in the discovery directory and the Gateway registers it; or write a `[[backend]]` entry by hand." },
+        { title: "Set the order", text: "The order in `pinyin_engines` and `speech_engines` is the priority; left out, it follows the priority each engine declares." },
+        { title: "Switch it on and off", text: "Pinyin engines can be turned off for a while in the settings panel, from the next composition, with no restart." },
+      ],
+      also: "Also yours to adjust: hotwords and voice corrections, and five themes for the candidate card, each with a matched light and dark.",
+      caveat: "Pinshuo mini connects only Wanxiang for pinyin by default; further engines need their data prepared and registered by you.",
+      links: [
+        { text: "Protocols and contracts", href: "/en-US/architecture/protocols/" },
+        { text: "How to swap an engine", href: "/en-US/compare/engine-swap/" },
+      ],
+    },
     pinyinLanes: PINYIN_LANES({ wanxiang: "Wanxiang", a: "Example engine A", b: "Example engine B" }, { a: "A", b: "B" }),
     pinyinTotal: 11,
     voiceLanes: VOICE_LANES({ qwen: "Qwen3", funasr: "Fun-ASR", sensevoice: "SenseVoice", azure: "Azure" }),
-    enginesTitle: "Swap the upstreams,| or add one.",
+    enginesTitle: "Choose your engines,| or add your own.",
     enginesBody:
-      "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do and checks their health. Adding an upstream means a new container plus one line in the Gateway configuration; the order is the priority.",
+      "Each engine is a container, on this machine, on the LAN or remote. The Gateway registers them, discovers what they can do and checks their health. Adding an engine means a new container, and then letting the Gateway find it.",
     enginesAlt: "A wooden type-case rack with five identical square drawers, one half pulled out and being swapped by a lever.",
-    rosterTitle: "The upstreams plugged in today",
+    rosterTitle: "The engines plugged in today",
     rosterPinyin: "Pinyin",
     rosterVoice: "Voice",
     rosterPriority: "Priority",
-    rosterNew: { title: "Your engine", text: "One new container plus one line of config" },
+    rosterNew: { title: "Your engine", text: "A new container the Gateway can find" },
     roster: [
       { id: "wanxiang", name: "Wanxiang", badge: "万", desc: "Rime engine, Wanxiang schema", tag: "open source", pinyin: 1 },
       { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 1 },

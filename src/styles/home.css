@@ -2054,3 +2054,189 @@
 .pin-home .ph-nb {
   display: inline-block;
 }
+
+/* ---------------------------------------------------------------------------------------------------------------------------
+   Three pillars (multi-engine choice, voice, extensible): hero lines, the pinyin experiment figures, the voice band and the
+   steps for adding an engine. Starlight spaces every sibling in markdown content, so each block sets its own margins.
+   --------------------------------------------------------------------------------------------------------------------------- */
+.pin-home .ph-eyebrow {
+  margin: 0 0 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ph-ink-2);
+}
+.pin-home .ph-lede {
+  max-width: 34rem;
+  margin: 1.25rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--ph-ink-2);
+}
+.pin-home .ph-pillars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pin-home .ph-pillars li {
+  margin: 0;
+}
+.pin-home .ph-pillars a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--ph-rule);
+  border-radius: 1.125rem;
+  color: var(--ph-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pin-home .ph-pillars a:hover {
+  border-color: var(--ph-ink);
+  background: var(--ph-paper-2);
+}
+.pin-home .ph-platform {
+  max-width: 34rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ph-ink-2);
+}
+.pin-home .ph-status-chip {
+  margin-top: 1.25rem;
+}
+.ph-prefer #ph-prefer-title,
+#ph-voice-title,
+#ph-engines-title {
+  scroll-margin-top: 5rem;
+}
+
+.pin-home .ph-evidence {
+  margin-top: 2.5rem;
+}
+.pin-home .ph-evidence h3 {
+  margin-bottom: 1rem;
+}
+.pin-home .ph-evidence-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pin-home .ph-evidence-list li {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ph-rule);
+  border-radius: 12px;
+  background: var(--ph-paper-2);
+}
+.pin-home .ph-evidence-list strong {
+  display: block;
+  font-family: var(--ph-serif);
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--ph-ink);
+}
+.pin-home .ph-evidence-list span {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ph-ink-2);
+}
+.pin-home .ph-evidence-note,
+.pin-home .ph-caveat {
+  max-width: 44rem;
+  margin: 1rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ph-ink-2);
+}
+
+.pin-home .ph-voice-head > p {
+  max-width: 36rem;
+  margin: 1rem 0 0;
+}
+.pin-home .ph-facts {
+  display: grid;
+  gap: 1.25rem 2.5rem;
+  margin: 2rem 0 0;
+}
+.pin-home .ph-facts > div {
+  margin: 0;
+}
+.pin-home .ph-facts dt {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.pin-home .ph-facts dd {
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ph-ink-2);
+}
+
+.pin-home .ph-extend {
+  margin-top: 2.5rem;
+}
+.pin-home .ph-extend .ph-steps {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pin-home .ph-steps h4 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.pin-home .ph-extend-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pin-home .ph-extend-links li {
+  margin: 0;
+}
+
+@media (min-width: 50rem) {
+  .pin-home .ph-evidence-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pin-home .ph-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pin-home .ph-extend .ph-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 2.5rem;
+  }
+}
+/* Definition lists and step rows: undo Starlight's indent and keep short rows from stretching to their neighbour's height. */
+.pin-home .ph-facts dd {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
+}
+.pin-home .ph-extend .ph-steps li {
+  align-content: start;
+  align-items: start;
+}
+.pin-home .ph-extend .ph-steps li > * {
+  margin-top: 0;
+}
+.pin-home .ph-extend .ph-steps li > p {
+  margin-top: 0.25rem;
+}
+.pin-home .ph-evidence-note a,
+.pin-home .ph-caveat a {
+  white-space: nowrap;
+}

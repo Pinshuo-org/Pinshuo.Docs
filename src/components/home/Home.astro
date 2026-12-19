@@ -19,6 +19,8 @@ const t = HOME[locale]
 const d = t.demo
 const sep = locale === "en-US" ? " " : ""
 const pieces = (text: string) => text.split("|").map((piece) => piece.trim())
+// `code` spans in copy become <code>; the rest stays text.
+const inline = (text: string) => text.split(/(`[^`]+`)/).map((part) => (part.startsWith("`") ? { code: part.slice(1, -1) } : { text: part }))
 
 const pinyinIds = t.pinyinLanes.map((lane) => lane.id)
 const voiceIds = t.voiceLanes.map((lane) => lane.id)
@@ -53,14 +55,20 @@ const rows = [
 
   <section class="ph-hero" aria-labelledby="ph-title">
     <div class="ph-hero-copy">
+      <p class="ph-eyebrow">{t.eyebrow}</p>
       <h1 id="ph-title" aria-label={t.titleLabel}>
         <span class="ph-title-a" aria-hidden="true">{t.titleParts[0]}</span><span class="ph-title-b" aria-hidden="true">{t.titleParts[1]}</span>
       </h1>
       <p class="ph-deck">{pieces(t.deck).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</p>
+      <p class="ph-lede">{t.lede}</p>
       <p class="ph-actions">
         <a class="ph-btn ph-btn-primary" href={t.primary.href}>{t.primary.text}</a>
         <a class="ph-btn" href={t.secondary.href}>{t.secondary.text}</a>
       </p>
+      <ul class="ph-pillars">
+        {t.pillars.map((pillar) => <li><a href={pillar.href}>{pillar.text}</a></li>)}
+      </ul>
+      <p class="ph-platform">{t.platformNote}</p>
       <a class="ph-status-chip" href="#ph-status-title">
         {t.statusChip}
         <svg class="ph-chip-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -173,6 +181,39 @@ const rows = [
         </div>
       </div>
     </div>
+
+    <div class="ph-evidence" role="group" aria-labelledby="ph-evidence-title">
+      <h3 id="ph-evidence-title">{t.evidence.title}</h3>
+      <ul class="ph-evidence-list">
+        {
+          t.evidence.items.map((item) => (
+            <li>
+              <strong>{item.value}</strong>
+              <span>{item.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="ph-evidence-note">{t.evidence.note} <a href={t.evidence.link.href}>{t.evidence.link.text}</a></p>
+    </div>
+  </section>
+
+  <section class="ph-band ph-voice" aria-labelledby="ph-voice-title">
+    <div class="ph-voice-head">
+      <h2 id="ph-voice-title">{pieces(t.voice.title).map((piece) => <><span class="ph-nb">{piece}</span>{sep}</>)}</h2>
+      <p>{t.voice.body}</p>
+    </div>
+    <dl class="ph-facts">
+      {
+        t.voice.facts.map((fact) => (
+          <div>
+            <dt>{fact.term}</dt>
+            <dd>{fact.text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="ph-caveat">{t.voice.caveat} <a href={t.voice.link.href}>{t.voice.link.text}</a></p>
   </section>
 
   <section class="ph-band ph-engines" aria-labelledby="ph-engines-title">
@@ -216,6 +257,24 @@ const rows = [
           </div>
         ))
       }
+    </div>
+
+    <div class="ph-extend" role="group" aria-labelledby="ph-extend-title">
+      <h3 id="ph-extend-title">{t.extend.stepsTitle}</h3>
+      <ol class="ph-steps">
+        {
+          t.extend.steps.map((step) => (
+            <li>
+              <h4>{step.title}</h4>
+              <p>{inline(step.text).map((part) => ("code" in part ? <code>{part.code}</code> : part.text))}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <p class="ph-caveat">{t.extend.also} {t.extend.caveat}</p>
+      <ul class="ph-extend-links">
+        {t.extend.links.map((link) => <li><a href={link.href}>{link.text}</a></li>)}
+      </ul>
     </div>
 
     <div class="ph-table-wrap" tabindex="0" role="region" aria-label={t.ledgerCaption}>
