@@ -5,13 +5,14 @@ sidebar:
   order: 2
 ---
 
-import { RELEASES_URL } from "../../../../site.config.mjs"
+import { Code } from "@astrojs/starlight/components"
+import { RELEASES_URL, FULL_VERSION } from "../../../../site.config.mjs"
 
-Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current official version is **v0.9.0**. Besides official releases (marked **Latest** with `vX.Y.Z` tags), GitHub Releases also contains non-official pre-releases and test tags—pick the **Latest** official release. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
+Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current official version is <strong>v{FULL_VERSION}</strong>. Besides official releases (marked **Latest** with `vX.Y.Z` tags), GitHub Releases also contains non-official pre-releases and test tags—pick the **Latest** official release. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
 
 ## Read this first
 
-- The version is `0.9.0`: interfaces and configuration are still evolving, so treat it as an early release.
+- The version is <code>{FULL_VERSION}</code>: interfaces and configuration are still evolving, so treat it as an early release.
 - The packages are **not signed**. Each release carries a `SHA256SUMS` file; check your download against it. APT repository metadata is signed.
 - The frontend carries no engine of its own; it needs a running Gateway to get results from the backends.
 - The backends shipped are Wanxiang (open source) for pinyin, and SenseVoice, Fun-ASR, Qwen3-ASR (open-source models, run locally) and Azure Speech (a cloud service) for voice. The main repository no longer supports commercially licensed input methods.
@@ -82,11 +83,9 @@ On Windows the Gateway also runs as a container. The repository's `deploy/window
 
 ## Run the Gateway and backends
 
-The images are published on the GitHub container registry under `ghcr.io/pinshuo-org/`. Each release gets two tags, the full version (for example `0.9.0`) and `major.minor`; the newest main-branch build is `latest`. For example, to pull the Gateway:
+The images are published on the GitHub container registry under `ghcr.io/pinshuo-org/`. Each release gets two tags, the full version (for example <code>{FULL_VERSION}</code>) and `major.minor`; the newest main-branch build is `latest`. For example, to pull the Gateway:
 
-```bash
-podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.9.0
-```
+<Code code={`podman pull ghcr.io/pinshuo-org/pinshuo-gateway:${FULL_VERSION}`} lang="bash" />
 
 For which backends to use, how to connect them and how to write the configuration, see [Deployment and Configuration](/en-US/architecture/deployment/). The repository's `deploy/` directory has the orchestration script `pinshuo.sh`, a Compose file and an example configuration.
 

@@ -7,7 +7,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components"
 import MiniFigure from "../../components/MiniFigure.astro"
-import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL } from "../../../site.config.mjs"
+import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL, MINI_VERSION } from "../../../site.config.mjs"
 
 拼说mini 是拼说的精简版:只做拼音,默认接万象一个后端,不做语音和界面辅助进程。它有自己的仓库和安装包,和完整版的包**不是同一套**:包名是 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus`,没有 `common`、`pinyin`、`voice` 的拆分,也没有 `pinshuo-ui`。完整版的安装见[下载与安装](/download/)。它和直接装万象、其他输入法有什么不同,见[对比总览](/compare/)。
 
@@ -17,7 +17,7 @@ import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_S
 
 ## 先看这几点
 
-- 当前正式版本为 **v0.5.2**，已在 GitHub Releases、Fedora COPR、Ubuntu PPA、签名 APT 仓库和 Arch AUR 发布（仍在持续扩大实机桌面验证）。GitHub 发布页如含非正式预发布或测试标签，请选 **Latest** 正式发行版。
+- 当前正式版本为 <strong>v{MINI_VERSION}</strong>，已在 GitHub Releases、Fedora COPR、Ubuntu PPA、签名 APT 仓库和 Arch AUR 发布（仍在持续扩大实机桌面验证）。GitHub 发布页如含非正式预发布或测试标签，请选 **Latest** 正式发行版。
 - 容器运行时:podman 6.2(rootless)和 docker 29.10(守护进程以 root 运行)在 Fedora 上都用一键脚本起过 Gateway 和后端,拼音能出候选。rootless docker、Debian 和 Ubuntu 上的 docker、docker 下的 `build` 命令都没有验证过。
 - 真实桌面里打过字的只有一套:Fedora 45(KDE Wayland、fcitx5),用内置真实万象数据的镜像和 DNF 装的 `pinshuo-mini-fcitx5`,输入拼音能出候选并上屏。IBus、Debian、Ubuntu、Windows 的前端、Gateway 和后端只在容器或 CI 里测过,没有在带桌面的环境里打过字。
 - fcitx5 前端要 fcitx5 **5.1.9 以上**。Ubuntu 24.04 LTS 带的是 5.1.7,不支持。

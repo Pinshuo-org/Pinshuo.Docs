@@ -1,5 +1,6 @@
 // Copy and data for the homepage (src/components/home/Home.astro). One entry per locale; keep both in step.
 import type { PinyinLane, VoiceLane } from "../components/home/preferred"
+import { FULL_VERSION, MINI_VERSION } from "../../site.config.mjs"
 
 export type HomeLocale = "zh-CN" | "en-US"
 
@@ -413,10 +414,10 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     todo: ["macOS(InputMethodKit)前端", "Windows 上的语音", "Gateway 的外发出口", "Reducer 与下游记录中心"],
     cta: {
       title: "拿到拼说",
-      text: "拼说mini(v0.5.2)和完整版(v0.9.0)均已在 GitHub Releases 及多个平台发布正式发行版。GitHub 发布页除正式版(Latest / vX.Y.Z)外也包含预发布或测试标签,下载时请选标注为 Latest 的正式发行版。",
+      text: `拼说mini(v${MINI_VERSION})和完整版(v${FULL_VERSION})均已在 GitHub Releases 及多个平台发布正式发行版。GitHub 发布页除正式版(Latest / vX.Y.Z)外也包含预发布或测试标签,下载时请选标注为 Latest 的正式发行版。`,
       packages: [
-        { title: "拼说mini(精简版 · v0.5.2)", text: "只做拼音,开箱即用。Linux 提供 Fedora COPR、Ubuntu PPA、签名 APT 仓库、AUR、RPM/DEB 及一键脚本;Windows 提供 x86_64 安装器。" },
-        { title: "完整版(拼音+语音 · v0.9.0)", text: "Linux 提供 fcitx5/IBus(common、pinyin、voice)与 pinshuo-ui 的 RPM/DEB、COPR、PPA、APT、AUR 及一键脚本;Windows 提供 x86_64 安装器与免安装包。" },
+        { title: `拼说mini(精简版 · v${MINI_VERSION})`, text: "只做拼音,开箱即用。Linux 提供 Fedora COPR、Ubuntu PPA、签名 APT 仓库、AUR、RPM/DEB 及一键脚本;Windows 提供 x86_64 安装器。" },
+        { title: `完整版(拼音+语音 · v${FULL_VERSION})`, text: "Linux 提供 fcitx5/IBus(common、pinyin、voice)与 pinshuo-ui 的 RPM/DEB、COPR、PPA、APT、AUR 及一键脚本;Windows 提供 x86_64 安装器与免安装包。" },
         { title: "容器后端与发行渠道", text: "Gateway 与万象、语音后端镜像发布在 ghcr.io/pinshuo-org/。GitHub Releases 含正式版与非正式预发布/测试构建,请以 Latest 正式版为准。" },
       ],
       download: "完整版下载指南",
@@ -442,7 +443,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       results: {
         "mini-linux": {
           title: "装拼说mini",
-          version: "v0.5.2",
+          version: `v${MINI_VERSION}`,
           why: "只打拼音。一条命令把前端、Gateway 和万象后端一起装好。",
           before: [
             "要有 rootless podman(或 docker),后端在容器里运行。",
@@ -454,7 +455,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "mini-windows": {
           title: "装拼说mini",
-          version: "v0.5.2",
+          version: `v${MINI_VERSION}`,
           why: "只打拼音。用 Windows 安装器装前端。",
           before: [
             "没有一键脚本:Gateway 和万象后端要自己用仓库里的 deploy/compose.tcp.yaml 起。",
@@ -466,7 +467,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "full-linux": {
           title: "装完整版",
-          version: "v0.9.0",
+          version: `v${FULL_VERSION}`,
           why: "拼音和语音共用一个输入会话,多个引擎一起听、一起答。",
           before: [
             "这条命令装前端(含语音包和界面辅助进程)、Gateway 和万象拼音后端。",
@@ -478,7 +479,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "full-windows": {
           title: "完整版在 Windows 上只有拼音",
-          version: "v0.9.0",
+          version: `v${FULL_VERSION}`,
           why: "语音目前只能在 Linux 上用。完整版的 Windows 前端第一版只含拼音,还没有语音。",
           before: [
             "要用语音:把上面的系统改成 Linux。",
@@ -520,7 +521,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         ["候选窗", "输入法框架自带的候选窗,没有界面辅助进程", "界面辅助进程画候选卡、语音面板和选择卡(原型)"],
         ["平台", "Linux(fcitx5 5.1.9 以上、IBus)和 Windows(TSF)", "Linux(fcitx5、IBus);Windows 前端目前只有拼音"],
         ["安装包", "pinshuo-mini-fcitx5、pinshuo-mini-ibus(COPR、PPA、APT、AUR、RPM/DEB、一键脚本)及 Windows 安装器", "按 common、pinyin、voice 拆分,另有 pinshuo-ui(COPR、PPA、APT、AUR、RPM/DEB、一键脚本)及 Windows 安装器"],
-        ["成熟度", "v0.5.2 正式版已发布(实机打字仍在持续扩大桌面覆盖)", "v0.9.0 正式版已发布,端到端在 Linux 上;多引擎融合只用假后端验证过"],
+        ["成熟度", `v${MINI_VERSION} 正式版已发布(实机打字仍在持续扩大桌面覆盖)`, `v${FULL_VERSION} 正式版已发布,端到端在 Linux 上;多引擎融合只用假后端验证过`],
       ],
       shared: "两者都是 Apache-2.0,都用万象的方案和词库。拼说mini 不会让拼音候选更准,它只是更短、更容易试。",
       links: [
@@ -542,7 +543,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     sourceLink: "项目仓库",
     licence: "Apache-2.0",
     mobileBar: { label: "站点选项", blog: "博客", blogHref: "/blog/", language: "English", languageHref: "/en-US/", languageLang: "en-US" },
-    statusChip: "完整版 v0.9.0 · 拼说mini v0.5.2 · 多平台正式发行版已上线",
+    statusChip: `完整版 v${FULL_VERSION} · 拼说mini v${MINI_VERSION} · 多平台正式发行版已上线`,
   },
   "en-US": {
     lang: "en-US",
@@ -697,10 +698,10 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     todo: ["A macOS (InputMethodKit) frontend", "Voice on Windows", "The Gateway's outbound egress", "Reducer and the downstream record centre"],
     cta: {
       title: "Get Pinshuo",
-      text: "Both Pinshuo mini (v0.5.2) and the full version (v0.9.0) now have official releases on GitHub Releases and multiple package platforms. GitHub Releases also lists non-official pre-releases and test tags—pick the Latest official release.",
+      text: `Both Pinshuo mini (v${MINI_VERSION}) and the full version (v${FULL_VERSION}) now have official releases on GitHub Releases and multiple package platforms. GitHub Releases also lists non-official pre-releases and test tags—pick the Latest official release.`,
       packages: [
-        { title: "Pinshuo mini (v0.5.2)", text: "Pinyin only, ready to try. Linux packages on Fedora COPR, Ubuntu PPA, signed APT repo, AUR, RPM/DEB and a one-command script; Windows x86_64 installer." },
-        { title: "Full version (v0.9.0)", text: "Linux fcitx5/IBus (common, pinyin, voice) and pinshuo-ui via RPM/DEB, COPR, PPA, APT, AUR and install script; Windows x86_64 installer and zip." },
+        { title: `Pinshuo mini (v${MINI_VERSION})`, text: "Pinyin only, ready to try. Linux packages on Fedora COPR, Ubuntu PPA, signed APT repo, AUR, RPM/DEB and a one-command script; Windows x86_64 installer." },
+        { title: `Full version (v${FULL_VERSION})`, text: "Linux fcitx5/IBus (common, pinyin, voice) and pinshuo-ui via RPM/DEB, COPR, PPA, APT, AUR and install script; Windows x86_64 installer and zip." },
         { title: "Containers & release channels", text: "Gateway, Wanxiang and speech backend images are on ghcr.io/pinshuo-org/. On GitHub Releases, distinguish Latest official releases from pre-release or test tags." },
       ],
       download: "Full version download guide",
@@ -726,7 +727,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       results: {
         "mini-linux": {
           title: "Install Pinshuo mini",
-          version: "v0.5.2",
+          version: `v${MINI_VERSION}`,
           why: "Pinyin only. One command installs the frontend, the Gateway and the Wanxiang backend together.",
           before: [
             "You need rootless podman (or docker); the backend runs in a container.",
@@ -738,7 +739,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "mini-windows": {
           title: "Install Pinshuo mini",
-          version: "v0.5.2",
+          version: `v${MINI_VERSION}`,
           why: "Pinyin only. A Windows installer sets up the frontend.",
           before: [
             "There is no one-command script: start the Gateway and the Wanxiang backend yourself with deploy/compose.tcp.yaml from the repository.",
@@ -750,7 +751,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "full-linux": {
           title: "Install the full version",
-          version: "v0.9.0",
+          version: `v${FULL_VERSION}`,
           why: "Pinyin and voice share one input session, and several engines listen and answer at once.",
           before: [
             "This command installs the frontend (with the voice package and the UI helper), the Gateway and the Wanxiang pinyin backend.",
@@ -762,7 +763,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         },
         "full-windows": {
           title: "The full version on Windows is pinyin only",
-          version: "v0.9.0",
+          version: `v${FULL_VERSION}`,
           why: "Voice works on Linux only for now. The first Windows frontend of the full version has pinyin only, no voice yet.",
           before: [
             "For voice: change the system above to Linux.",
@@ -804,7 +805,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         ["Candidate window", "The input framework's own window; no UI helper", "The UI helper draws candidate cards, the voice panel and the selection card (prototype)"],
         ["Platforms", "Linux (fcitx5 5.1.9 or later, IBus) and Windows (TSF)", "Linux (fcitx5, IBus); the Windows frontend has pinyin only for now"],
         ["Packages", "pinshuo-mini-fcitx5, pinshuo-mini-ibus (COPR, PPA, APT, AUR, RPM/DEB, one-command script) and Windows installer", "Split into common, pinyin and voice, plus pinshuo-ui (COPR, PPA, APT, AUR, RPM/DEB, script) and Windows installer"],
-        ["Maturity", "v0.5.2 official release is out (expanding real-desktop testing)", "v0.9.0 official release is out; end to end on Linux; multi-engine fusion tested only with fake backends"],
+        ["Maturity", `v${MINI_VERSION} official release is out (expanding real-desktop testing)`, `v${FULL_VERSION} official release is out; end to end on Linux; multi-engine fusion tested only with fake backends`],
       ],
       shared: "Both are Apache-2.0 and both use Wanxiang's schema and dictionary. Pinshuo mini does not make pinyin candidates more accurate; it is shorter and easier to try.",
       links: [
@@ -826,6 +827,6 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     sourceLink: "project repository",
     licence: "Apache-2.0",
     mobileBar: { label: "Site options", blog: "Blog", blogHref: "/en-US/blog/", language: "简体中文", languageHref: "/", languageLang: "zh-CN" },
-    statusChip: "Pinshuo v0.9.0 · Pinshuo mini v0.5.2 · Multi-platform releases available",
+    statusChip: `Pinshuo v${FULL_VERSION} · Pinshuo mini v${MINI_VERSION} · Multi-platform releases available`,
   },
 }

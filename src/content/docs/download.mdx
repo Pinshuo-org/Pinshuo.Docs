@@ -5,13 +5,14 @@ sidebar:
   order: 2
 ---
 
-import { RELEASES_URL } from "../../../site.config.mjs"
+import { Code } from "@astrojs/starlight/components"
+import { RELEASES_URL, FULL_VERSION } from "../../../site.config.mjs"
 
-拼说的发行包都挂在项目仓库的<a href={RELEASES_URL}>发布页</a>上。当前正式版本是 **v0.9.0**。GitHub 发布页除正式版（标为 **Latest** 的 `vX.Y.Z` 标签）外，也包含非正式的预发布（Pre-release）或测试标签，下载时请认准 **Latest** 正式发行版。前端装在你的机器上，Gateway 和后端以容器运行，两部分都要有，输入法才能出字。
+拼说的发行包都挂在项目仓库的<a href={RELEASES_URL}>发布页</a>上。当前正式版本是 <strong>v{FULL_VERSION}</strong>。GitHub 发布页除正式版（标为 **Latest** 的 `vX.Y.Z` 标签）外，也包含非正式的预发布（Pre-release）或测试标签，下载时请认准 **Latest** 正式发行版。前端装在你的机器上，Gateway 和后端以容器运行，两部分都要有，输入法才能出字。
 
 ## 先看这几点
 
-- 版本号是 `0.9.0`：接口和配置仍在演进中，请当作早期版本使用。
+- 版本号是 <code>{FULL_VERSION}</code>：接口和配置仍在演进中，请当作早期版本使用。
 - 安装包**没有签名**。发布页附有 `SHA256SUMS`，下载后先核对；APT 仓库的元数据有签名。
 - 前端不自带引擎，需要 Gateway 在运行，后端才有结果。
 - 自带的后端：万象（开源）做拼音；SenseVoice、Fun-ASR、Qwen3-ASR（开源模型，本机运行）和 Azure Speech（云服务）做语音。主仓库不再支持商业授权的输入法。
@@ -82,11 +83,9 @@ Gateway 在 Windows 上也以容器运行,仓库的 `deploy/windows/` 有对应�
 
 ## 运行 Gateway 和后端
 
-镜像发布在 GitHub 容器仓库的 `ghcr.io/pinshuo-org/` 下,每个版本打两个标签:完整版本号(例如 `0.9.0`)和 `主版本.次版本`;主分支的最新构建是 `latest`。例如拉取 Gateway:
+镜像发布在 GitHub 容器仓库的 `ghcr.io/pinshuo-org/` 下,每个版本打两个标签:完整版本号(例如 <code>{FULL_VERSION}</code>)和 `主版本.次版本`;主分支的最新构建是 `latest`。例如拉取 Gateway:
 
-```bash
-podman pull ghcr.io/pinshuo-org/pinshuo-gateway:0.9.0
-```
+<Code code={`podman pull ghcr.io/pinshuo-org/pinshuo-gateway:${FULL_VERSION}`} lang="bash" />
 
 用什么后端、怎么连、怎么写配置,见[部署与配置](/architecture/deployment/)。项目仓库的 `deploy/` 目录有编排脚本 `pinshuo.sh`、Compose 文件和配置示例。
 

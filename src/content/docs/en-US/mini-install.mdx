@@ -7,7 +7,7 @@ sidebar:
 
 import { Code } from "@astrojs/starlight/components"
 import MiniFigure from "../../../components/MiniFigure.astro"
-import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL } from "../../../../site.config.mjs"
+import { MINI_REPO_URL, MINI_RELEASES_URL, MINI_APT_URL, MINI_ISSUES_URL, MINI_SCRIPT_URL, MINI_VERSION } from "../../../../site.config.mjs"
 
 Pinshuo mini is the trimmed-down edition of Pinshuo: pinyin only, one backend by default (Wanxiang), no voice and no UI helper process. It has its own repository and its own packages, and they are **not the same set** as the full edition's: the package names are `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus`, there is no `common`, `pinyin` or `voice` split, and there is no `pinshuo-ui`. For the full edition see [Download and Install](/en-US/download/). For how it differs from installing Wanxiang directly or other input methods, see the [comparison overview](/en-US/compare/).
 
@@ -17,7 +17,7 @@ To type you need two parts: the **frontend** (the input method, installed from a
 
 ## Read this first
 
-- The current official release is **v0.5.2**, published on GitHub Releases, Fedora COPR, Ubuntu PPA, the signed APT repository and Arch AUR (expanding real-desktop testing). If GitHub Releases lists any non-official pre-release or test tags, pick the **Latest** official release.
+- The current official release is <strong>v{MINI_VERSION}</strong>, published on GitHub Releases, Fedora COPR, Ubuntu PPA, the signed APT repository and Arch AUR (expanding real-desktop testing). If GitHub Releases lists any non-official pre-release or test tags, pick the **Latest** official release.
 - Container runtimes: on Fedora, the one-command script started the Gateway and backend with podman 6.2 (rootless) and with docker 29.10 (daemon running as root), and pinyin produced candidates with both. Rootless docker, docker on Debian and Ubuntu, and the `build` command under docker have not been verified.
 - Typing has been tested on one real desktop only: Fedora 45 (KDE Wayland, fcitx5), with images that include real Wanxiang data and `pinshuo-mini-fcitx5` installed through DNF. Typing pinyin produces candidates and commits text. For IBus, Debian, Ubuntu and Windows, the frontend, Gateway and backend were tested only in containers or CI, not typed on a desktop.
 - The fcitx5 frontend needs fcitx5 **5.1.9 or newer**. Ubuntu 24.04 LTS ships 5.1.7 and is not supported.

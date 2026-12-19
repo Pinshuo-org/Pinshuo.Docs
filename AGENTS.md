@@ -54,6 +54,7 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 - 位置:`site.config.mjs`(`SITE_URL`、`SITE_BASE`),它是唯一允许写主机名的文件(`verify:residue` 检查)。
 - 值:`https://pinshuo.hagicode.com`,由 Cloudflare Worker `pinshuo-docs` 的自定义域名提供。规范链接、站点地图和 `robots.txt` 都跟随它。
 - 页面里的项目链接从 `site.config.mjs` 导入(`REPO_URL`、`ISSUES_URL`),不要在内容里直接写地址。
+- 当前正式版本号也在 `site.config.mjs`:`FULL_VERSION`(完整版)和 `MINI_VERSION`(拼说mini)。首页(`src/data/home.ts`)、`download.mdx` 和 `mini-install.mdx`(中英各一份)都从这里读,发版时只改这两个常量,不要在页面里再写死版本号。
 
 ## 部署流程(action / workflow)
 
