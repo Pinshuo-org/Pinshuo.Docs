@@ -1,0 +1,49 @@
+---
+// A screenshot of the Pinshuo records center, always served as AVIF (Astro turns plain Markdown images into WebP).
+// The screenshots live in src/assets/records/<name>.<zh|en>.avif and are taken from the records page with synthetic data.
+import { Image } from "astro:assets"
+
+interface Props {
+  name: string
+  lang: "zh" | "en"
+  alt: string
+}
+
+const { name, lang, alt } = Astro.props
+const images = import.meta.glob<{ default: ImageMetadata }>("../assets/records/*.avif", { eager: true })
+const entry = images[`../assets/records/${name}.${lang}.avif`]
+if (!entry) throw new Error(`RecordsFigure: no image ../assets/records/${name}.${lang}.avif`)
+const hint = lang === "zh" ? "点击看大图" : "Click to enlarge"
+---
+
+<figure class="records-figure">
+  {/* No <a> wrapper: Hagilight's image lightbox skips images inside links and opens the full-size image itself. */}
+  <Image
+    src={entry.default}
+    alt={alt}
+    format="avif"
+    quality={72}
+    widths={[720, 1080, 1280, 1920]}
+    sizes="(min-width: 50em) 46rem, 100vw"
+    loading="lazy"
+  />
+  <figcaption>{hint}</figcaption>
+</figure>
+
+<style>
+  .records-figure {
+    margin: 1.5rem 0;
+  }
+  .records-figure figcaption {
+    margin-top: 0.25rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    text-align: right;
+  }
+  .records-figure :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-gray-5);
+  }
+</style>

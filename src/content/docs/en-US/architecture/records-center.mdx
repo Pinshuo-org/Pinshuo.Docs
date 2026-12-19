@@ -1,0 +1,48 @@
+---
+title: "Records Center"
+description: "Pinshuo's own records center: it reads the event files the collector writes, counts input and output per day, and shows today's output, pinyin quality, speech engine comparison, hour-of-day rhythm and data status on a read-only page."
+sidebar:
+  order: 10
+---
+
+import RecordsFigure from "../../../../components/RecordsFigure.astro"
+
+The records center is a separate container in the product repository (`records/`, decision 0050). It answers "how much did I type each day, how accurate are my pinyin picks, and which speech engine is more reliable". It is a reference implementation of the collector's downstream: it only reads the event files the collector writes, does not connect to the Gateway, and writes no files.
+
+<RecordsFigure name="records-overview" lang="en" alt="The records center overview: today's output with the daily trend, then four panels for pinyin quality, speech engine comparison, hour of the day and data status" />
+
+The screenshot uses synthetic data, not real usage records.
+
+## The overview page
+
+The overview is five panels, each answering one question and opening into its detail page:
+
+| Panel | The question it answers |
+| --- | --- |
+| Today's output | How much came out today compared with your daily average; the recent daily trend, with pinyin and speech in separate colors |
+| Pinyin quality | First-choice hit rate, mean reciprocal rank, undo rate, and where the chosen words ranked |
+| Speech engine comparison | How often the engines agree; among the choice cards you decided by hand, which engine was picked most and how long it took to answer |
+| Hour of the day | Which hour of the day is the busiest |
+| Data status | When the latest event arrived, and how many event files, decisions, Gateway restarts and lost events there are |
+
+Each panel loads its own data, so one failing endpoint does not take down the others. When there are no new events for 24 hours, the data status panel says the data may be stale; when a Gateway restart or an overwritten buffer left a gap, the panel turns amber and states the reason, because statistics for those periods are low.
+
+## How it counts
+
+- **Input:** for pinyin, the letters consumed by the chosen word; for speech, the number of speech segments committed. The units differ, so they are not added together.
+- **Output:** the number of characters committed (pinyin plus speech).
+- **Corrections:** a pinyin pick undone with Backspace is not counted as input or output and is recorded as an undo; a speech re-choice counts the text after re-choosing.
+- **De-duplication:** by `(boot_id, seq)`, so a batch resent after a collector crash is counted once.
+- **Today:** the day boundary follows the time zone offset sent with the request; the page uses the browser's time zone.
+
+There is no database: the service reads the files in the directory, computes in memory, and re-reads only when a file changes.
+
+## What it does not show
+
+The API returns counts only, and the overview contains no recognised text or typed content. Events carry no application identifier, so there is no breakdown by application. Pinyin picked in segments inside the panel has no data, so those statistics are low.
+
+## Deployment and access
+
+The API has no authentication and listens on the loopback address only (`127.0.0.1:8787`) by default. To let other devices see it, put it behind an authenticated reverse proxy. The page can be installed as a PWA, which needs HTTPS; `/api/` is never cached, so offline the shell opens but shows no data.
+
+On the local machine `deploy/pinshuo.sh` manages it: `build records` builds the image and `restart-records` restarts only the records center. The API and its parameters are in the product repository's `records/README.md` and decision 0050.

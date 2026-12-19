@@ -38,7 +38,7 @@ Pinyin and voice follow the same idea: the configuration lists several engines (
 - Linux: the fcitx5 and IBus frontends are both implemented and tested. The Windows TSF frontend is a thin DLL plus a proxy process written in Rust, with pinyin only in its first version. The macOS frontend is planned.
 - Multi-pinyin fusion has only been verified with fake engines and unit tests; reading deeper and integrating page by page (decision 0018) is not built.
 - Wanxiang is the only open-source pinyin engine shipped so far, so multi-pinyin fusion has not yet been tested with two real pinyin engines. The Qwen adapter has only had its protocol layer tested, and Azure needs network access.
-- The Gateway's outbound exit, the Reducer and the downstream record centres are not built; they are only reserved.
+- The Reducer is not built; it is only reserved. The outbound exit's downstream has a reference implementation, the [records center](/en-US/architecture/records-center/).
 
 ## Use cases
 

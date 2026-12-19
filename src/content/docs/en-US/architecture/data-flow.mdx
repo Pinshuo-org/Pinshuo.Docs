@@ -39,7 +39,7 @@ The frontend covers failures of the UI helper: when it gets no `SHOWN`, gets `FA
 
 The Gateway sends data to a future Reducer asynchronously and one way, without waiting for a reply. A slow or absent downstream must never delay candidates or affect typing.
 
-This exit is **not implemented yet**; `protocol/ingest/` holds notes only. The Reducer would then publish to record centres such as message history, AI learning and statistics, none of which live in this repository.
+`protocol/ingest/` holds notes only, and the Reducer is not built yet. What exists: the decision events the Gateway records are written by the collector into per-day event files, and the [records center](/en-US/architecture/records-center/) reads those files for statistics. Downstreams such as message history and AI learning do not live in this repository.
 
 ## Privacy
 
