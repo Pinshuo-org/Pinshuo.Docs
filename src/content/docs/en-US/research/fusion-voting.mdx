@@ -287,23 +287,24 @@ The sections above measure simple majority voting. The product's pinyin fusion h
 
 A fifth, `weighted` (rank fusion with weights the user writes in `pinyin-fusion-weights`), depends on the weights chosen, so it has no score.
 
-Below, the four are scored with the same product source (not `fuse_vote.py`) on the same 35000-input corpus and the raw answers of 2026-12-13. The engine sets are the product's four profiles (balanced, quality, page, fast, engines in the order the profile lists them) and the ten-engine set.
+Below, the four are scored with the same product source (not `fuse_vote.py`) on the same 35000-input corpus. Eight engines use the raw answers of 2026-12-13; wanxiang, rime-ice and rime-frost were collected again on 2026-12-21, now with an inferred count of the letters each candidate consumes (before, only doubao of the eleven reported it). The engine sets are the product's four profiles (balanced, quality, page, fast, engines in the order the profile lists them) and the ten-engine set.
 
-| Engine set | `coverage-majority` top 1 / first page | `rrf` | `anchor` top 1 / first page, difference | `majority` top 1 / first page, difference |
+| Engine set | `coverage-majority` top 1 / first page | `rrf` top 1 / first page, difference | `anchor` top 1 / first page, difference | `majority` top 1 / first page, difference |
 | --- | --- | --- | --- | --- |
-| balanced: rime-frost, libime, QQ Pinyin | 54.2% / 57.4% | same | −3.48 / −3.23 | −13.24 / −5.96 |
-| quality: wanxiang, rime-frost, libime, QQ Pinyin | 55.6% / 59.1% | same | −1.51 / −1.02 | −17.02 / −8.55 |
-| page: rime-frost, rime-ice, qingjian, libime, QQ Pinyin | 52.2% / 55.1% | same | −1.53 / −0.90 | −22.71 / −10.93 |
-| fast: doubao, rime-frost, rime-ice, libime | 48.6% / 53.3% | same | −4.86 / −0.11 | −3.05 / −3.67 |
-| all ten engines | 48.5% / 52.7% | first page +0.03 | −4.72 / **+0.48** | −15.95 / −2.55 |
+| balanced: rime-frost, libime, QQ Pinyin | 54.3% / 65.0% | 0.00 / −0.13 | −3.52 / −10.77 | −1.64 / −6.37 |
+| quality: wanxiang, rime-frost, libime, QQ Pinyin | 55.6% / 67.2% | 0.00 / −4.77 | −1.53 / −9.18 | −1.99 / −9.99 |
+| page: rime-frost, rime-ice, qingjian, libime, QQ Pinyin | 52.3% / 60.2% | 0.00 / −0.04 | −1.56 / −6.01 | −2.93 / −4.74 |
+| fast: doubao, rime-frost, rime-ice, libime | 48.6% / 65.0% | 0.00 / −11.64 | −4.81 / −11.77 | −5.33 / −17.89 |
+| all ten engines | 48.4% / 59.6% | 0.00 / −1.91 | −4.67 / −6.37 | −1.61 / −4.69 |
 
-Differences are percentage points against `coverage-majority`, paired (same input, same answers). The full table (95% intervals, the first 15 items, per scene) is in `experiments/fusion-eval/results/strategy_scores.md`.
+Differences are percentage points against `coverage-majority`, paired (same input, same answers). The full table (95% intervals, the first 15 items, per scene, and the comparison with the data before the new collection) is in `experiments/fusion-eval/results/strategy_scores.md`.
 
 What can be read:
 
-- The default `coverage-majority` is best or tied for best at top 1 and on the first page on all five sets; the one exception is the first page of the ten-engine set, where `anchor` is 0.5 points higher but 4.7 lower at top 1.
-- `anchor` loses 1.5 to 4.9 points of top 1 against the default, depending on which engine is first (1.5 with wanxiang first, 4.9 with doubao first). `majority` is clearly the worst on every set (3.1 to 22.7 points lower at top 1).
-- **`rrf` cannot be told apart from the default on this data**: top 1 and first page differ by no more than 0.03 points. Only doubao, of the eleven engines, reports how many letters each candidate consumes, so the coverage tiers hardly act. The experiment therefore neither shows that the coverage-first rule helps nor that it does not. Answering that needs a new collection with engines that report consumption (wanxiang and the Rime engines can now infer it, but this data was collected before that).
+- The default `coverage-majority` is best at top 1 on all five sets (tied with `rrf`) and best on the first page on all five.
+- **The coverage tiers change the first page, not the first candidate.** `rrf` has exactly the default's top 1 and a first page 0.04 to 11.6 points lower; the gap is largest where an engine lists many candidates that cover only part of the pinyin (fast). Before the new collection the two could not be told apart, because almost no engine reported consumption.
+- This metric favours coverage first by construction: the reference is a whole sentence, and putting candidates that cover the whole input first moves it up. So it shows the tiers do what they were designed to do, not that a person is better served by such a first page. The consumption is inferred; checked against the real wanxiang scheme, 96.3% of the values are right.
+- `anchor` loses 1.5 to 4.8 points of top 1 against the default, depending on which engine is first. `majority` recovers a lot once consumption is known, but still loses 1.6 to 5.3 points of top 1.
 - These are offline numbers on public text, with no context and no personal lexicon, and without the 150 ms limit of live use; they are not a promise for what a person will see.
 
 ## Conclusion: what can and cannot be said
