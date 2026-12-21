@@ -8,6 +8,7 @@
 - 前三名加权评分(第 1 名 5 分、第 2 名 3 分、第 3 名 2 分)下,简单多数投票的融合是否好于各单引擎:[`results/top3_weighted.md`](results/top3_weighted.md)(用 `scripts/top3_weighted.py`,融合用 `fuse_vote.py`)。
 - 剔除哪些引擎损失最小、最小的"不劣于全集"的组合是哪几个(逐个剔除、边际贡献、反向逐步剔除、留出验证;第二指标可取首页 top5 或 Top 3 加权):[`results/minimal_subset.md`](results/minimal_subset.md)(用 `scripts/minimal_subset.py`)。
 - 把成本(延迟、桥接数、引擎数)算进去之后,最小的"不劣于全集"的组合:[`results/cost_subset.md`](results/cost_subset.md)(用 `scripts/cost_subset.py`,各引擎单键耗时在 `data/engine_cost_20261214.json`,抄自 `results/latency.md`)。
+- 生产代码里四个内置融合策略(`coverage-majority`、`rrf`、`anchor`、`majority`)的离线评分(与上面几项不同:这里量的是生产的策略,引擎按档位顺序,不是简单多数投票):[`results/strategy_scores.md`](results/strategy_scores.md)(程序在产品仓库的 `gateway/examples/pinyin_eval.rs` 的 `fuse --strategy`,统计用产品仓库的 `tools/pinyin-eval/strategy_scores.py`)。
 - 语料:[`corpus/`](corpus/)。原始后端回答:[`data/`](data/)(`raw_20261213.jsonl.xz`,解压后即各引擎一行一条;分层结果见 [`results/`](results/),先读 `results/REPORT.md`)。
 - 脚本:[`scripts/`](scripts/)(语料、统计、报告)。采集程序在产品仓库
   `Pinshuo-org/pinshuo` 的 `gateway/examples/pinyin_eval.rs`(`collect`);融合是本目录的 `scripts/fuse_vote.py`(简单多数投票),不再用那个程序里的生产融合(`fuse`)。
