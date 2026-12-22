@@ -22,6 +22,7 @@ export const DOCS_SECTIONS: Section[] = [
   { kind: "link", slug: "product-overview", label: "产品概览", en: "Product Overview" },
   { kind: "link", slug: "download", label: "下载与安装", en: "Download and Install" },
   { kind: "link", slug: "mini-install", label: "拼说mini 安装", en: "Install Pinshuo mini" },
+  { kind: "group", directory: "user-guide", label: "使用指南", en: "User Guide" },
   { kind: "group", directory: "compare", label: "对比", en: "Compare" },
   { kind: "group", directory: "architecture", label: "架构", en: "Architecture" },
   { kind: "group", directory: "research", label: "研究", en: "Research" },
