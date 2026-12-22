@@ -1,0 +1,119 @@
+---
+title: "Custom Colour Themes: Write a JSON File and Drop It in the themes Folder"
+description: "Pinshuo's candidate card, floating toolbar and settings panel share one colour theme. Besides the five built-in themes you can put your own theme files in the themes folder of the config directory: one JSON file per theme, with a dark and a light set of colours, picked up without a restart."
+sidebar:
+  order: 1
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+Pinshuo draws three pieces of interface itself: the candidate card, the floating toolbar and the settings panel. They share one colour theme. The settings panel is in Chinese. The 配色 (Colours) group on its 通用 (General) page has two entries:
+
+- **配色主题 (Colour theme):** 跟随系统 (follow the system) by default, or one of the five built-in themes: Dai (teal), Indigo, Amber, Rouge and Moss.
+- **明暗 (Light/dark):** follow the system, light, or dark. Every theme has a dark and a light version, so switching light/dark keeps the theme, and switching the theme keeps light/dark.
+
+If none of the five suits you, write your own. A theme is one JSON file in the `themes` folder of the config directory.
+
+<Aside type="caution" title="Version">
+Custom themes come in the versions after 0.9.1. Version 0.9.1 and earlier only have the five built-in themes and do not read the `themes` folder.
+</Aside>
+
+## Step 1: find the themes folder
+
+The theme folder sits in Pinshuo's config directory and is always called `themes`:
+
+| System | Location |
+| --- | --- |
+| Linux | `~/.config/pinshuo/themes/` (`$XDG_CONFIG_HOME/pinshuo/themes/` when `XDG_CONFIG_HOME` is set) |
+| Windows | `%APPDATA%\pinshuo\themes\` |
+
+If in doubt, ask the command line; the `themes` line of the output is the folder:
+
+```bash
+pinshuo paths
+```
+
+Create the folder if it does not exist:
+
+```bash
+mkdir -p ~/.config/pinshuo/themes
+```
+
+## Step 2: write the theme file
+
+The file name (without `.json`) is the theme's id. The content is a name and two sets of colours. This is the file of the built-in theme Dai; copy it and change it:
+
+```json title="~/.config/pinshuo/themes/my-teal.json"
+{
+  "name": "My teal",
+  "dark":  { "surface": "#1b2628", "text": "#e4efee", "accent": "#43bfb0" },
+  "light": { "surface": "#f0f6f5", "text": "#1a2b2d", "accent": "#0e7d73" }
+}
+```
+
+Each set has just three colours:
+
+| Field | Meaning |
+| --- | --- |
+| `surface` | Background of the card, the toolbar and the panel |
+| `text` | Colour of the main text |
+| `accent` | Accent colour; the highlighted candidate row is a mix of it and the surface |
+
+Every other colour (secondary text, highlighted row, borders, text on the accent) is derived from these three, with contrast floors: main text and highlighted-row text at least 7:1, secondary text at least 4.5:1. So if `text` is too close to `surface`, the text is pushed lighter or darker until it is readable. The price is that the text you see may not be exactly the colour you wrote.
+
+### Rules
+
+- **Id (file name):** lower-case letters, digits, `-` and `_`, starting with a letter or digit, at most 32 characters, and not `system`.
+- **Colours:** six-digit hex `#rrggbb`; the `#` is optional and case does not matter. Both `dark` and `light` are required, each with all three colours.
+- **Name:** `name` is optional (the id is shown instead); if given, one line of at most 24 characters. A long name is cut off in the settings panel.
+- **Built-in themes cannot be replaced:** a file named like a built-in theme (`dai`, `indigo`, `amber`, `rouge`, `moss`) is skipped. To change a built-in theme, copy it under another file name.
+- **Count and size:** only regular, non-hidden `*.json` files are read; at most 200 of them, each at most 64 KiB. The rest are skipped.
+
+## Step 3: use it
+
+No restart is needed once the file is in place:
+
+- **Settings panel:** the next time it opens, the new theme appears after the five built-in ones with a small 自定义 (Custom) badge. Custom themes are sorted by file name. Click it: the panel changes at once, the candidate card and the toolbar from the next keypress.
+- **Command line:** set it directly; the id is accepted as soon as its file exists:
+
+  ```bash
+  pinshuo config set candidate-theme my-teal
+  ```
+
+Edit a theme that is in use, save, and the next candidate card shows the new colours. Pinshuo remembers the name, size and modification time of each file in the folder and reads the files again only when they change.
+
+## When a theme does not show up
+
+A broken file is never half read: it is skipped as a whole, and the other themes load as usual. This command shows which files were skipped and why:
+
+```bash
+pinshuo theme list
+```
+
+The output lists the usable themes first (id, name, built-in or custom), then a `custom themes folder` line with the folder, then one `skipped` line per skipped file with its path and the reason. Common reasons:
+
+| Reason | Fix |
+| --- | --- |
+| `not valid JSON` | JSON syntax error, often a trailing comma or a missing quote |
+| `missing object "dark"` / `missing "light.accent"` | A set or a colour is missing |
+| `is not a #rrggbb colour` | Not six hex digits, for example a three-digit `#fff` or a colour name |
+| `bad theme id` | The file name has capitals, spaces or non-ASCII characters |
+| `is a built-in theme` | The file is named like a built-in theme; rename it |
+
+For scripts, add `--json`; the output has every theme's colours and the list of skipped files:
+
+```bash
+pinshuo --json theme list
+```
+
+## Deleting a theme that is in use
+
+When you delete the custom theme file that is in use, the candidate card goes back to the system colours. The theme id stays in the settings, so putting the file back brings the theme back.
+
+## Not possible yet
+
+- Only three colours per set; secondary text, borders and the other colours cannot be set on their own.
+- Themes do not set fonts, and the voice panel does not follow the theme.
+- Rime skins or skins of other input methods cannot be imported.
+
+None of this is in the current scope. The design trade-offs are in decision record 0073 of the product repository (`docs/decisions/0073-configurable-themes.md`).
