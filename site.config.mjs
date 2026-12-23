@@ -8,6 +8,8 @@ export const REPO_URL = "https://github.com/Pinshuo-org/pinshuo"
 export const RELEASES_URL = "https://github.com/Pinshuo-org/pinshuo/releases"
 // The full version's one-command install script, attached to every release (see deploy/pinshuo-install.sh in the product repository).
 export const INSTALL_SCRIPT_URL = "https://github.com/Pinshuo-org/pinshuo/releases/latest/download/pinshuo-install.sh"
+// The macOS counterpart: starts the Gateway and Wanxiang containers through Docker Desktop, OrbStack or Podman (deploy/macos/pinshuo-install.sh in the product repository).
+export const MACOS_INSTALL_SCRIPT_URL = "https://github.com/Pinshuo-org/pinshuo/releases/latest/download/pinshuo-install-macos.sh"
 export const ISSUES_URL = "https://github.com/Pinshuo-org/pinshuo/issues"
 export const DOCS_REPO_URL = "https://github.com/Pinshuo-org/Pinshuo.Docs"
 
