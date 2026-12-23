@@ -45,7 +45,7 @@ import { WANXIANG_REPO_URL, MINI_REPO_URL } from "../../../../site.config.mjs"
 3. **第一次启动慢。** 镜像第一次启动要部署万象方案(编译词典)。直接调用 `librime` 部署一次实测约 13 秒;容器里的耗时本站没有单独量,仓库文档写十几秒到一两分钟。之后启动很快。
 4. **多一跳通信。** 按键要经 gRPC 到 Gateway,再到后端。实测每个键的中位数比进程内直接调用多约 3.4 到 4.5 毫秒,两边都是个位数毫秒(不含输入法框架和候选窗,见[实测数据](/compare/measurements/))。
 5. **登录后要让容器起来。** socket 目录在 `/run` 下,重启后会消失,容器不会自己回来。要运行一次 `pinshuo-mini autostart on`,或安装时加 `--autostart`。
-6. **平台和成熟度。** 没有 macOS 前端。Windows 前端要自己起 TCP 版的 Gateway,而 Windows 上 podman 能否把端口转到本机回环,还没有验证。整体上只在一台 Fedora 45 桌面打过字。
+6. **平台和成熟度。** macOS 前端第一版只含拼音,还没在真 Mac 上验收。Windows 前端要自己起 TCP 版的 Gateway,而 Windows 上 podman 能否把端口转到本机回环,还没有验证。整体上只在一台 Fedora 45 桌面打过字。
 7. **自己的 `*.custom.yaml` 补丁还没有用真实万象数据验证过**,放法见[安装页](/mini-install/)和仓库的 `deploy/README.md`。
 
 ## 一句话

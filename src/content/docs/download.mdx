@@ -26,9 +26,11 @@ import { RELEASES_URL, FULL_VERSION } from "../../../site.config.mjs"
 | 界面辅助进程 `pinshuo-ui` | RPM、DEB、AUR | Linux | 候选卡片、语音面板、托盘和设置面板。没装时，前端退回系统自带的候选窗 |
 | 一键脚本 | `pinshuo-install.sh` | Linux | 随每个正式版附带，用于快速部署 |
 | Windows 前端 | `pinshuo-<版本>-windows-x86_64-setup.exe`、`pinshuo-<版本>-windows-x86_64.zip` | Windows | TSF DLL、代理进程、界面辅助进程与注册脚本。安装器与免安装包均提供 |
+| macOS 前端 | `pinshuo-<版本>-macos-universal.pkg` | macOS 12 及以上 | InputMethodKit 输入法 `Pinshuo.app`,只含拼音,通用二进制(Apple 芯片和 Intel)。第一版,还没在真 Mac 上验收 |
+| macOS 后台脚本 | `pinshuo-install-macos.sh` | macOS | 用 Docker Desktop、OrbStack 或 Podman 起 Gateway 和万象容器 |
 | Gateway 和后端 | 容器镜像 | 任意能跑容器的机器 | `pinshuo-gateway`、`pinshuo-backend-wanxiang`，以及 `pinshuo-backend-asr-` 开头的 `sensevoice`、`funasr`、`qwen`、`azure` |
 
-RPM 在 Fedora 容器里构建，DEB 在 Debian 13 容器里构建，同时通过 Fedora COPR、Ubuntu Launchpad PPA、签名 APT 仓库和 Arch AUR 分发。Windows 只发布 x86_64，没有 32 位和 ARM64 的包；macOS 前端还没有实现。
+RPM 在 Fedora 容器里构建，DEB 在 Debian 13 容器里构建，同时通过 Fedora COPR、Ubuntu Launchpad PPA、签名 APT 仓库和 Arch AUR 分发。Windows 只发布 x86_64，没有 32 位和 ARM64 的包。macOS 的 pkg 从 v0.14.1 起提供；Gateway 和万象的镜像同时有 amd64 和 arm64 两种。
 
 ## 核对下载
 
@@ -80,6 +82,10 @@ Windows 前端提供安装器（`pinshuo-<版本>-windows-x86_64-setup.exe`）�
 3. 使用免安装包卸载时，以管理员身份运行 `.\register.ps1 -Dir . -Unregister`，再删除目录。
 
 Gateway 在 Windows 上也以容器运行,仓库的 `deploy/windows/` 有对应的 Compose 文件,Gateway 发布在本机的 `127.0.0.1:50151`。第一版没有语音和界面辅助进程,也没有在各种真实应用里逐个验证。
+
+## 安装 macOS 前端
+
+macOS 上先运行 `pinshuo-install-macos.sh install` 在容器里起 Gateway 和万象,再装 `pinshuo-<版本>-macos-universal.pkg`,然后在系统设置的输入法列表里加上「拼说拼音」。pkg 没有签名,第一次打开要在「隐私与安全性」里放行。完整步骤见[在 macOS 上安装拼说](/user-guide/macos-install/)。
 
 ## 运行 Gateway 和后端
 

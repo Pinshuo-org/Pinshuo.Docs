@@ -13,7 +13,7 @@ import { ISSUES_URL } from "../../../../site.config.mjs"
 
 ## 现在支持哪些平台?
 
-Linux 上有 fcitx5 和 IBus 两个前端;Windows 有 TSF 前端,第一版只含拼音,还没有语音。macOS(InputMethodKit)在计划中,还没有开始。
+Linux 上有 fcitx5 和 IBus 两个前端;Windows 有 TSF 前端,第一版只含拼音,还没有语音。macOS 有 InputMethodKit 前端,从 v0.14.1 起提供,第一版只含拼音,还没在真 Mac 上验收,安装见[在 macOS 上安装拼说](/user-guide/macos-install/)。
 
 ## 怎么安装?
 
@@ -64,7 +64,7 @@ Gateway 把对应能力标为不可用,在后台重连,恢复后自动可用。�
 | 输入方式 | 只做拼音 | 拼音和语音共用一个会话 |
 | 引擎 | 一次只接一个拼音后端:万象(默认)、雾凇、白霜,青简和 libime 是原型 | 拼音和语音都可以同时接多个引擎并优选;自带万象,以及 Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 的语音适配 |
 | 候选窗 | 各输入法框架自带的候选窗(Windows 上由 DLL 自己画) | 界面辅助进程画候选卡片、语音面板、选择卡、悬浮工具栏和设置面板;它不可用时退回系统候选窗 |
-| 平台 | Linux(fcitx5、IBus)、Windows(TSF) | Linux(fcitx5、IBus)、Windows(TSF,第一版只含拼音);macOS 在计划中 |
+| 平台 | Linux(fcitx5、IBus)、Windows(TSF) | Linux(fcitx5、IBus)、Windows(TSF,第一版只含拼音)、macOS(InputMethodKit,第一版只含拼音) |
 | 安装 | 一键脚本;包名 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus` | RPM 或 DEB(Windows 解压后用脚本注册),Gateway 和后端用容器 |
 | 状态 | 试用版:只在一台 Fedora 45、KDE Wayland、fcitx5 的真实桌面上打过字 | 端到端在 Linux 上;多拼音融合只用假后端和单元测试验证过 |
 

@@ -1,0 +1,96 @@
+---
+title: "在 macOS 上安装拼说"
+description: "macOS 前端第一版只含拼音:先用安装脚本在容器里起 Gateway 和万象,再装 pkg、在系统设置里加上输入法。安装包没有签名,也还没有在真 Mac 上验收过。"
+sidebar:
+  order: 2
+---
+
+import { Aside, Code } from "@astrojs/starlight/components"
+import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL } from "../../../../site.config.mjs"
+
+macOS 上的拼说分两块:输入法本身是一个 InputMethodKit 程序 `Pinshuo.app`,用 pkg 安装;它连接的 Gateway 和万象拼音后端在容器里运行,跟 Windows 一样,用一个脚本起。两块都装好才能出字。
+
+<Aside type="caution" title="第一版,还没验收">
+macOS 前端从 v0.14.1 起随发行版提供。它在 GitHub 的 macOS 机器上编译、链接、打包都通过了,打字逻辑也在 Linux 上测过,但**还没有人在真 Mac 上用它打过字**。遇到问题请到<a href={ISSUES_URL}>项目仓库</a>提问题,附上日志(见下文「出问题时看哪里」)。
+</Aside>
+
+## 先看这几点
+
+- **只有拼音。** 候选用系统自带的候选窗(`IMKCandidates`)。没有语音,也没有候选卡片、悬浮工具栏和设置面板。
+- **系统要求:** macOS 12 或更新版本,Apple 芯片和 Intel 都可以(pkg 是通用二进制)。
+- **要一个容器运行环境:** Docker Desktop、OrbStack 或 Podman(`podman machine`)三选一。脚本不会替你装这个运行环境。
+- **安装包没有签名。** 项目还没有 Apple 开发者证书,所以 pkg 没有签名,也没有公证,第一次打开时 macOS 会拦下来,放行方法见第二步。
+- 拼说mini 没有 macOS 版。
+
+## 第一步:起 Gateway 和万象
+
+先打开 Docker Desktop 或 OrbStack(用 Podman 的先运行 `podman machine start`),然后在终端里下载并运行安装脚本:
+
+<Code code={`curl -fsSLO ${MACOS_INSTALL_SCRIPT_URL}\nbash pinshuo-install-macos.sh install`} lang="bash" />
+
+脚本依次做这些事:
+
+1. 检查容器运行环境。Docker 的守护进程能连上就用 Docker,否则用 Podman,也可以用 `--runtime docker` 或 `--runtime podman` 指定。
+2. 下载万象的方案和词库,放到 `~/Library/Application Support/pinshuo/wanxiang`。
+3. 拉取与脚本同版本的 `pinshuo-gateway` 和 `pinshuo-backend-wanxiang` 镜像。镜像有 arm64 版,Apple 芯片上不用模拟。
+4. 起两个容器。Gateway 只发布在本机的 `127.0.0.1:50151`,局域网里的其他机器连不上。
+5. 把 Gateway 地址写进 `~/.config/pinshuo/gateway-addr`,输入法从这个文件读地址。
+
+装完用 `bash pinshuo-install-macos.sh status` 看两个容器是否都在运行;两个都健康时退出码是 0。
+
+脚本不会让 Docker Desktop 或 OrbStack 开机自启,需要的话在它们自己的设置里打开。容器设为自动重启,重启电脑后,运行环境一起来,容器就跟着起来;没起来就运行 `bash pinshuo-install-macos.sh up`。
+
+## 第二步:安装输入法
+
+1. 在<a href={RELEASES_URL}>发布页</a>下载 <code>{`pinshuo-${FULL_VERSION}-macos-universal.pkg`}</code> 和 `SHA256SUMS`,放在同一个目录里核对:
+
+   <Code code={`shasum -a 256 pinshuo-${FULL_VERSION}-macos-universal.pkg\ngrep macos-universal.pkg SHA256SUMS`} lang="bash" />
+
+   两行的校验值应该一样。
+
+2. 双击 pkg。因为没有签名,macOS 会提示无法验证开发者。这时打开「系统设置 > 隐私与安全性」,在页面下方找到这个 pkg 的提示,点「仍要打开」,然后再双击一次 pkg。macOS 12 上这一项在「系统偏好设置 > 安全性与隐私 > 通用」里。
+
+3. 按安装器的步骤装完。`Pinshuo.app` 会装到 `/Library/Input Methods`,安装器最后会替当前登录的用户注册这个输入法。
+
+## 第三步:加上输入法
+
+打开「系统设置 > 键盘」,在「文字输入」一栏点「输入法」旁边的「编辑」,再点左下角的「+」,在「简体中文」里选「拼说拼音」添加。macOS 12 上是「系统偏好设置 > 键盘 > 输入法」。
+
+列表里找不到时,注销后重新登录再找。第一次安装后,macOS 有时要重新登录才会认出新输入法。
+
+## 怎么用
+
+- 切到「拼说拼音」后直接打拼音,拼音显示在光标处,候选显示在系统候选窗里。
+- 空格上屏第一个候选,数字键选第几个,也可以用鼠标点候选。
+- 按住 Command、Control 或 Option 的组合键、Shift 加字母,以及大写锁定打开时的按键,都直接交给应用,不经过拼音。
+- 切到别的应用或别的输入框时,没打完的拼音会被清掉,不会上屏。
+- Gateway 没起来或没有响应时,按键直接交给应用,不会卡住。等待 Gateway 回应最多 0.7 秒。
+
+## 出问题时看哪里
+
+- **输入法日志:** `~/Library/Logs/Pinshuo/pinshuo-macos.log`,满 1 MiB 后转存为 `.log.1`。
+- **容器状态和日志:** `bash pinshuo-install-macos.sh status`、`bash pinshuo-install-macos.sh logs gateway`、`bash pinshuo-install-macos.sh logs wanxiang`。
+- **Gateway 地址:** 看 `~/.config/pinshuo/gateway-addr` 的第一行,应该是 `127.0.0.1:50151`。文件不在时,输入法也默认连这个地址。
+
+日志里没有识别文字或输入内容,可以放心贴到问题里。
+
+## 更新和卸载
+
+- **更新后台:** 下载新版本的 `pinshuo-install-macos.sh`,运行 `bash pinshuo-install-macos.sh update`,它会拉新镜像并重建容器。
+- **更新输入法:** 装新版本的 pkg 即可,安装器会先停掉正在运行的旧版本。
+- **卸载输入法:** 先在上面第三步的输入法列表里删掉「拼说拼音」,再在终端运行:
+
+  ```bash
+  "/Library/Input Methods/Pinshuo.app/Contents/MacOS/pinshuo-macos" --disable
+  sudo rm -rf "/Library/Input Methods/Pinshuo.app"
+  ```
+
+- **卸载后台:** `bash pinshuo-install-macos.sh uninstall` 停掉并删除两个容器和地址文件,保留万象数据和用户词库;加 `--purge` 会把脚本下载的万象数据、用户词库和镜像一起删掉。
+
+## 还没做的
+
+- 在真 Mac 上逐个应用验收:文本编辑、Safari、终端,以及 Qt 和 Electron 写的应用,还有密码框(安全输入)。
+- 签名和公证:要等项目有了 Apple 开发者证书。
+- 候选卡片、悬浮工具栏、设置面板和语音。
+
+为什么这样设计,见产品仓库的决策 0074(`docs/decisions/0074-macos-frontend.md`)。

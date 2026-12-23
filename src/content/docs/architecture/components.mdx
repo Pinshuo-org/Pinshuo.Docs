@@ -14,6 +14,7 @@ sidebar:
 | 前端共用核心 | `frontends/common/` | C++,不引用任何框架类型:Gateway 连接、会话、拼音与语音控制、界面客户端 | 随前端一起构建和打包 |
 | Rust 前端核心 | `frontends/core/` | Rust。决策 0020 的移植计划:先做这个核心,再做 IBus 引擎和 fcitx5 的 Rust 库加薄 C++ 壳 | 随前端一起构建和打包。移植尚未完成 |
 | Windows 前端 | `frontends/tsf/` | Rust,独立的 Cargo 工作区。`pinshuo-tsf.dll`(薄 TSF DLL)加 `pinshuo-proxy.exe`(代理进程),用 `cargo-xwin` 在 Linux 上交叉编译 | 原生。第一版只含拼音 |
+| macOS 前端 | `frontends/macos/` | Rust,独立的 Cargo 工作区。`logic`(与平台无关,在 Linux 上测试)加 `app`(InputMethodKit 胶水,objc2)。连 Gateway 走本机回环 TCP | 原生,pkg(通用二进制)。第一版只含拼音,用系统候选窗 |
 | 界面辅助进程 | `frontends/ui/` | Rust、cxx-qt、Qt Quick。独立的 Cargo 工作区,在容器里构建和测试。还负责系统托盘和状态面板 | 原生,RPM 和 DEB。由前端拉起 |
 | Gateway | `gateway/` | Rust,tonic 与 prost | 容器 |
 | 万象后端 | `backends/wanxiang/` | Rust,直接调 librime 的函数表(没有 C 垫片)。只声明拼音 | 容器,默认不启动,数据目录在宿主机 |
@@ -22,7 +23,7 @@ sidebar:
 | 协议生成代码 | `crates/pinshuo-proto/` | Rust,由 `protocol/` 生成 | 库,随 Gateway 和后端构建 |
 | 部署文件 | `deploy/` | 编排脚本、`compose.yaml`、Gateway 配置 | |
 
-macOS 前端在计划中,目录还不存在。
+macOS 上的 Gateway 和万象仍以容器运行,由 `deploy/macos/pinshuo-install.sh` 起(决策 0074)。
 
 ## 前端
 
@@ -30,6 +31,7 @@ macOS 前端在计划中,目录还不存在。
 - **IBus:** 同一时间只有一个当前引擎,拼音与语音在同一个引擎进程里。语音只在"拼说"或"拼说语音"是当前引擎时可用,换成别的引擎就没有入口。
 - 同一输入上下文里的拼音和语音共用一个 Gateway 会话。拼音与语音的互斥在会话里检查。
 - 语音和拼音按能力分开打包:可以只装拼音、只装语音或两者都装。
+- **macOS(InputMethodKit):** `Pinshuo.app` 是一个输入法程序,系统为每个客户端建一个控制器。按键路由、拼音会话和 Gateway 调用在 `logic` 里,`logic` 链接前端核心 `frontends/core`;候选用系统的 `IMKCandidates`。第一版只含拼音,语音和界面辅助进程是后续(决策 0074)。
 - **Windows(TSF):** DLL 只依赖 Windows SDK,不含 gRPC 和线程;代理进程经 gRPC 连 Gateway,两者用命名管道通信,每个用户一个代理。按键翻译和候选窗在 DLL 里。第一版只含拼音,语音和界面辅助进程是后续(决策 0015、0016)。
 
 ## 后端

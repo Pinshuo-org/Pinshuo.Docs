@@ -13,7 +13,7 @@ Pinshuo shares one input session between pinyin and voice, and the engines behin
 
 ## Which platforms are supported?
 
-On Linux there are fcitx5 and IBus frontends. On Windows there is a TSF frontend, pinyin only in its first version, with no voice yet. macOS (InputMethodKit) is planned and not started.
+On Linux there are fcitx5 and IBus frontends. On Windows there is a TSF frontend, pinyin only in its first version, with no voice yet. macOS has an InputMethodKit frontend from v0.14.1 on, pinyin only in its first version and not yet checked on a real Mac; see [Install Pinshuo on macOS](/en-US/user-guide/macos-install/).
 
 ## How do I install it?
 
@@ -64,7 +64,7 @@ Pinshuo mini is the trimmed-down version, with its own repository and its own pa
 | Input | Pinyin only | Pinyin and voice share one session |
 | Engines | One pinyin backend at a time: Wanxiang (default), Rime Ice, Rime Frost; Qingjian and libime are prototypes | Pinyin and voice can each use several engines at once, with the best picked; ships Wanxiang and voice adapters for Qwen3-ASR, Fun-ASR, SenseVoice and Azure Speech |
 | Candidate window | The input method framework's own window (drawn by the DLL on Windows) | A UI helper process draws candidate cards, the voice panel, the choice card, the floating toolbar and the settings panel; it falls back to the system window when unavailable |
-| Platforms | Linux (fcitx5, IBus), Windows (TSF) | Linux (fcitx5, IBus), Windows (TSF, pinyin only in its first version); macOS is planned |
+| Platforms | Linux (fcitx5, IBus), Windows (TSF) | Linux (fcitx5, IBus), Windows (TSF, pinyin only in its first version), macOS (InputMethodKit, pinyin only in its first version) |
 | Install | One script; packages `pinshuo-mini-fcitx5` and `pinshuo-mini-ibus` | RPM or DEB (on Windows unzip and register with a script), with the Gateway and backends as containers |
 | Status | Trial version: typed on one real desktop only (Fedora 45, KDE Wayland, fcitx5) | End to end on Linux; multi-engine pinyin fusion was verified only with fake backends and unit tests |
 

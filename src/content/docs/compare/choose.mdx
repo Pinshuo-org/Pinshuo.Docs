@@ -26,7 +26,7 @@ sidebar:
 3. **fcitx5 要 5.1.9 以上。** Ubuntu 24.04 LTS 带的是 5.1.7,不支持。
 4. **安装包没有签名。** 发布页有 `SHA256SUMS`;APT 仓库的元数据有签名。
 5. **登录后要让后端起来。** 运行一次 `pinshuo-mini autostart on`。
-6. **没有 macOS 前端。** Windows 前端要自己起 TCP 版 Gateway,且 Windows 上 podman 的端口转发没有验证。
+6. **macOS 前端刚起步。** 第一版只含拼音,还没在真 Mac 上验收。Windows 前端要自己起 TCP 版 Gateway,且 Windows 上 podman 的端口转发没有验证。
 7. **实测数据只来自一台机器。** 每个键的引擎一段比直接调用多几毫秒,但输入法框架和 Windows 上的数据没有测,见[实测数据](/compare/measurements/)。
 
 ## 判断流程

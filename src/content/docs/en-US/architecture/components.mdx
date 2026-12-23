@@ -14,6 +14,7 @@ sidebar:
 | Shared frontend core | `frontends/common/` | C++, uses no framework types: Gateway connection, session, pinyin and voice control, UI client | Built and packaged with the frontends |
 | Rust frontend core | `frontends/core/` | Rust. The port planned in decision 0020: this core first, then the IBus engine and a Rust library plus a thin C++ shell for fcitx5 | Built and packaged with the frontends. The port is not finished |
 | Windows frontend | `frontends/tsf/` | Rust, a separate Cargo workspace. `pinshuo-tsf.dll` (a thin TSF DLL) plus `pinshuo-proxy.exe` (a proxy process), cross-compiled on Linux with `cargo-xwin` | Native. Pinyin only in its first version |
+| macOS frontend | `frontends/macos/` | Rust, a separate Cargo workspace. `logic` (platform-independent, tested on Linux) plus `app` (InputMethodKit glue, objc2). Reaches the Gateway over loopback TCP | Native, pkg (universal binary). Pinyin only in its first version, with the system candidate window |
 | UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container. Also owns the system tray and the status panel | Native, RPM and DEB. Started by the frontend |
 | Gateway | `gateway/` | Rust, tonic and prost | Container |
 | Wanxiang engine | `backends/wanxiang/` | Rust, calling librime's function table directly (no C shim). Declares pinyin only | Container, not started by default, data directory on the host |
@@ -22,7 +23,7 @@ sidebar:
 | Generated protocol code | `crates/pinshuo-proto/` | Rust, generated from `protocol/` | Library, built with the Gateway and the engines |
 | Deployment files | `deploy/` | Orchestration script, `compose.yaml`, Gateway configuration | |
 
-The macOS frontend is planned; its directory does not exist yet.
+On macOS the Gateway and Wanxiang still run as containers, started by `deploy/macos/pinshuo-install.sh` (decision 0074).
 
 ## Frontends
 
@@ -30,6 +31,7 @@ The macOS frontend is planned; its directory does not exist yet.
 - **IBus:** there is one current engine at a time, and pinyin and voice live in the same engine process. Voice works only while "Pinshuo" or "Pinshuo Voice" is the current engine; with another engine selected there is no entry point.
 - Pinyin and voice in one input context share one Gateway session. The pinyin/voice exclusion is checked inside that session.
 - Voice and pinyin are packaged by capability: install pinyin only, voice only, or both.
+- **macOS (InputMethodKit):** `Pinshuo.app` is an input method process, and the system creates one controller per client. Key routing, the pinyin session and the Gateway calls live in `logic`, which links the frontend core `frontends/core`; candidates use the system `IMKCandidates`. The first version is pinyin only; voice and the UI helper are follow-ups (decision 0074).
 - **Windows (TSF):** the DLL depends only on the Windows SDK and contains no gRPC or threads; the proxy process talks gRPC to the Gateway, and the two talk over a named pipe, one proxy per user. Key translation and the candidate window are in the DLL. The first version is pinyin only; voice and the UI helper are follow-ups (decisions 0015 and 0016).
 
 ## Engines

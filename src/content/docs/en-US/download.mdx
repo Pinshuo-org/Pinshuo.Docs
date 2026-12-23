@@ -26,9 +26,11 @@ Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a
 | UI helper `pinshuo-ui` | RPM, DEB, AUR | Linux | Candidate card, voice panel, tray and settings panel. Without it the frontend falls back to the system candidate window |
 | One-command script | `pinshuo-install.sh` | Linux | Attached to each official release for quick deployment |
 | Windows frontend | `pinshuo-<version>-windows-x86_64-setup.exe`, `pinshuo-<version>-windows-x86_64.zip` | Windows | TSF DLL, proxy process, UI helper and registration script. Both installer and portable zip are provided |
+| macOS frontend | `pinshuo-<version>-macos-universal.pkg` | macOS 12 or later | The InputMethodKit input method `Pinshuo.app`, pinyin only, universal binary (Apple silicon and Intel). First version, not yet checked on a real Mac |
+| macOS setup script | `pinshuo-install-macos.sh` | macOS | Starts the Gateway and Wanxiang containers with Docker Desktop, OrbStack or Podman |
 | Gateway and backends | Container images | Any machine that runs containers | `pinshuo-gateway`, `pinshuo-backend-wanxiang`, and `pinshuo-backend-asr-` plus `sensevoice`, `funasr`, `qwen` or `azure` |
 
-RPMs are built in a Fedora container and DEBs in a Debian 13 container, and distributed via Fedora COPR, Ubuntu Launchpad PPA, a signed APT repository and Arch AUR. Windows ships x86_64 only, with no 32-bit or ARM64 package. The macOS frontend is not implemented yet.
+RPMs are built in a Fedora container and DEBs in a Debian 13 container, and distributed via Fedora COPR, Ubuntu Launchpad PPA, a signed APT repository and Arch AUR. Windows ships x86_64 only, with no 32-bit or ARM64 package. The macOS pkg ships from v0.14.1 on, and the Gateway and Wanxiang images come in both amd64 and arm64.
 
 ## Verify the download
 
@@ -80,6 +82,10 @@ The Windows frontend provides an installer (`pinshuo-<version>-windows-x86_64-se
 3. To uninstall the portable archive, run `.\register.ps1 -Dir . -Unregister` as Administrator, then delete the folder.
 
 On Windows the Gateway also runs as a container. The repository's `deploy/windows/` has a matching Compose file, which publishes the Gateway on `127.0.0.1:50151`. The first version has no voice and no UI helper, and it has not been checked in a range of real applications one by one.
+
+## Install the macOS frontend
+
+On macOS, first run `pinshuo-install-macos.sh install` to start the Gateway and Wanxiang in containers, then install `pinshuo-<version>-macos-universal.pkg` and add 拼说拼音 to the input sources in System Settings. The pkg is unsigned, so the first time you open it you have to allow it under Privacy & Security. The full steps are in [Install Pinshuo on macOS](/en-US/user-guide/macos-install/).
 
 ## Run the Gateway and backends
 

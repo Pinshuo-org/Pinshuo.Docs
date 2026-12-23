@@ -1,0 +1,96 @@
+---
+title: "Install Pinshuo on macOS"
+description: "The first macOS frontend is pinyin only: start the Gateway and Wanxiang in containers with the setup script, install the pkg, then add the input source in System Settings. The package is unsigned and has not yet been checked on a real Mac."
+sidebar:
+  order: 2
+---
+
+import { Aside, Code } from "@astrojs/starlight/components"
+import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL } from "../../../../../site.config.mjs"
+
+Pinshuo on macOS has two parts. The input method itself is an InputMethodKit program, `Pinshuo.app`, installed from a pkg. The Gateway and the Wanxiang pinyin backend it talks to run in containers, as on Windows, and one script starts them. You need both parts before any text comes out.
+
+<Aside type="caution" title="First version, not yet checked">
+The macOS frontend ships with releases from v0.14.1 on. It compiles, links and packages on GitHub's macOS machines, and its typing logic is tested on Linux, but **nobody has typed with it on a real Mac yet**. If something goes wrong, open an issue in the <a href={ISSUES_URL}>project repository</a> and attach the logs (see "Where to look when something goes wrong" below).
+</Aside>
+
+## Read this first
+
+- **Pinyin only.** Candidates use the system candidate window (`IMKCandidates`). There is no voice, candidate card, floating toolbar or settings panel.
+- **Requirements:** macOS 12 or later, on Apple silicon or Intel (the pkg is a universal binary).
+- **You need a container runtime:** Docker Desktop, OrbStack or Podman (`podman machine`). The script does not install one for you.
+- **The package is unsigned.** The project has no Apple developer certificate yet, so the pkg is neither signed nor notarized, and macOS blocks it the first time you open it. Step two shows how to allow it.
+- Pinshuo mini has no macOS version.
+
+## Step one: start the Gateway and Wanxiang
+
+Open Docker Desktop or OrbStack first (with Podman, run `podman machine start`), then download and run the setup script in Terminal:
+
+<Code code={`curl -fsSLO ${MACOS_INSTALL_SCRIPT_URL}\nbash pinshuo-install-macos.sh install`} lang="bash" />
+
+The script does these things in order:
+
+1. Checks the container runtime. It uses Docker if it can reach the Docker daemon and Podman otherwise; `--runtime docker` or `--runtime podman` picks one.
+2. Downloads the Wanxiang schema and dictionaries to `~/Library/Application Support/pinshuo/wanxiang`.
+3. Pulls the `pinshuo-gateway` and `pinshuo-backend-wanxiang` images of the same version as the script. The images have arm64 builds, so Apple silicon needs no emulation.
+4. Starts the two containers. The Gateway is published only on this machine's `127.0.0.1:50151`; other machines on the network cannot reach it.
+5. Writes the Gateway address to `~/.config/pinshuo/gateway-addr`, where the input method reads it.
+
+Afterwards, `bash pinshuo-install-macos.sh status` shows whether both containers are running; it exits with 0 when both are healthy.
+
+The script does not make Docker Desktop or OrbStack start at login; turn that on in their own settings if you want it. The containers restart automatically, so after a reboot they come back as soon as the runtime is up. If they do not, run `bash pinshuo-install-macos.sh up`.
+
+## Step two: install the input method
+
+1. From the <a href={RELEASES_URL}>releases page</a>, download <code>{`pinshuo-${FULL_VERSION}-macos-universal.pkg`}</code> and `SHA256SUMS` into the same folder and compare them:
+
+   <Code code={`shasum -a 256 pinshuo-${FULL_VERSION}-macos-universal.pkg\ngrep macos-universal.pkg SHA256SUMS`} lang="bash" />
+
+   Both lines should show the same checksum.
+
+2. Double-click the pkg. Because it is unsigned, macOS says it cannot verify the developer. Open System Settings > Privacy & Security, find the message about this pkg near the bottom, click Open Anyway, then double-click the pkg again. On macOS 12 this is under System Preferences > Security & Privacy > General.
+
+3. Finish the installer. `Pinshuo.app` goes to `/Library/Input Methods`, and at the end the installer registers the input method for the signed-in user.
+
+## Step three: add the input source
+
+Open System Settings > Keyboard, click Edit next to Input Sources under Text Input, click "+" at the bottom left, and add 拼说拼音 (Pinshuo Pinyin) from Simplified Chinese. On macOS 12 it is System Preferences > Keyboard > Input Sources.
+
+If it is not in the list, log out, log back in and look again. After the first install, macOS sometimes needs a new login before it sees a new input method.
+
+## How to use it
+
+- Switch to 拼说拼音 and type pinyin. The pinyin appears at the cursor and the candidates in the system candidate window.
+- Space commits the first candidate, a digit picks that candidate, and you can also click a candidate.
+- Combinations with Command, Control or Option held, Shift plus a letter, and keys pressed while Caps Lock is on go straight to the application, without pinyin.
+- When you switch to another application or another text field, unfinished pinyin is cleared and nothing is committed.
+- When the Gateway is down or does not answer, keys go straight to the application instead of hanging. The input method waits at most 0.7 seconds for the Gateway.
+
+## Where to look when something goes wrong
+
+- **Input method log:** `~/Library/Logs/Pinshuo/pinshuo-macos.log`, rotated to `.log.1` at 1 MiB.
+- **Container status and logs:** `bash pinshuo-install-macos.sh status`, `bash pinshuo-install-macos.sh logs gateway`, `bash pinshuo-install-macos.sh logs wanxiang`.
+- **Gateway address:** the first line of `~/.config/pinshuo/gateway-addr` should be `127.0.0.1:50151`. Without the file, the input method uses that address too.
+
+The logs contain no recognized text or typed input, so they are safe to attach to an issue.
+
+## Update and uninstall
+
+- **Update the backend:** download the new `pinshuo-install-macos.sh` and run `bash pinshuo-install-macos.sh update`. It pulls the new images and recreates the containers.
+- **Update the input method:** install the new pkg. The installer stops the running old version first.
+- **Uninstall the input method:** remove 拼说拼音 from the input source list of step three, then run in Terminal:
+
+  ```bash
+  "/Library/Input Methods/Pinshuo.app/Contents/MacOS/pinshuo-macos" --disable
+  sudo rm -rf "/Library/Input Methods/Pinshuo.app"
+  ```
+
+- **Uninstall the backend:** `bash pinshuo-install-macos.sh uninstall` stops and deletes the two containers and the address file, and keeps the Wanxiang data and the user lexicon. With `--purge` it also deletes the Wanxiang data the script downloaded, the user lexicon and the images.
+
+## Not done yet
+
+- Checking it app by app on a real Mac: TextEdit, Safari, Terminal, apps written with Qt and Electron, and password fields (secure input).
+- Signing and notarization, once the project has an Apple developer certificate.
+- The candidate card, floating toolbar, settings panel and voice.
+
+The reasons behind this design are in decision 0074 of the product repository (`docs/decisions/0074-macos-frontend.md`).
