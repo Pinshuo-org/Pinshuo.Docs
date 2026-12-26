@@ -281,7 +281,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       title: "同时问,一起答,|择优上屏。",
       body: "拼音和语音共用一个输入会话,也共用一条思路:不押注某一个引擎,让它们同时工作、同时汇报,由 Gateway 比较之后选出最好的那一份。",
       steps: [
-        { title: "同时问", text: "每一次按键、每一次按住说话,都并发发给所有选中的引擎。" },
+        { title: "同时问", text: "每一次按键、每一次录音,都并发发给所有选中的引擎。" },
         { title: "同时报", text: "各引擎独立给出自己的候选或识别文字。慢的、断开的那一路退出,其余照常。" },
         { title: "择优", text: "拼音按覆盖整段、多数一致、名次融合排序;语音归一后一致就直接上屏,有分歧就出选择卡。" },
       ],
@@ -345,7 +345,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     },
     voice: {
       title: "几个语音引擎|一起听。",
-      body: "按住说话,声音同时交给你选的几个引擎。哪一路慢了、断了,只有它退出,其余照常。",
+      body: "说话时,声音同时交给你选的几个引擎。哪一路慢了、断了,只有它退出,其余照常。",
       facts: [
         { term: "一致就上屏", text: "归一后(忽略标点、空白、大小写和同音字)结果一致,直接合并上屏。" },
         { term: "有分歧,你来选", text: "出选择卡。倒计时到点自动选用高亮的一路;指针停在卡片上或焦点在卡片里时暂停;也可以选「都不使用」。" },
@@ -539,7 +539,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及各后端怎么准备。", href: "/download/" },
       { title: "产品概览", text: "拼说是什么,由哪些部分组成,以及目前做到哪一步。", href: "/product-overview/" },
       { title: "架构总览", text: "前端、界面辅助进程、Gateway 和后端怎样连在一起。", href: "/architecture/overview/" },
-      { title: "多引擎语音", text: "按住说话时几个引擎同时识别,一致就合并,不一致就让你选。", href: "/architecture/multi-engine-speech/" },
+      { title: "多引擎语音", text: "说话时几个引擎同时识别,一致就合并,不一致就让你选。", href: "/architecture/multi-engine-speech/" },
       { title: "协议与契约", text: "client、engine、ui、ingest 四份契约的范围和演进规则。", href: "/architecture/protocols/" },
       { title: "决策记录", text: "为什么是原生前端加容器后端,为什么是 gRPC。", href: "/decisions/" },
       { title: "常见问题", text: "现在能用到什么程度、支持哪些平台、数据去哪里。", href: "/faq/" },
@@ -570,7 +570,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       title: "Ask together, answer together,| pick the best.",
       body: "Pinyin and voice share one input session and one idea: do not bet on a single engine. Let them all work and report at the same time, and let the Gateway compare and choose the best one.",
       steps: [
-        { title: "Ask together", text: "Every keystroke and every press-to-talk goes to all the selected engines at once." },
+        { title: "Ask together", text: "Every keystroke and every recording goes to all the selected engines at once." },
         { title: "Report together", text: "Each engine gives its own candidates or transcript. A slow or disconnected one drops out; the rest carry on." },
         { title: "Pick", text: "Pinyin is ranked by whole-input coverage, majority agreement and rank fusion. Voice is normalised: if it agrees it commits, if not a selection card appears." },
       ],
@@ -634,7 +634,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     },
     voice: {
       title: "Several speech engines,| listening together.",
-      body: "Hold to talk and your audio goes to the engines you chose. If one is slow or drops, only that path steps out and the rest carry on.",
+      body: "Speak and your audio goes to the engines you chose. If one is slow or drops, only that path steps out and the rest carry on.",
       facts: [
         { term: "Agree, and it commits", text: "When results match after normalising (ignoring punctuation, whitespace, case and homophones), they are merged and committed." },
         { term: "Differ, and you pick", text: "A selection card appears. When the countdown ends, the highlighted result is used; it pauses while the pointer or focus is on the card, and you can pick none." },
