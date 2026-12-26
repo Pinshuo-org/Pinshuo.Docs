@@ -1,0 +1,68 @@
+---
+title: "Voice input: hold to record and tap to record"
+description: "The Pinshuo voice key works two ways. Hold to record: speak while holding it and the text is committed on release. Tap to record: one tap starts continuous recording, sentences are committed at each pause, another tap ends it, and a long silence ends it too."
+sidebar:
+  order: 3
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+The voice key (right Alt by default) works two ways. Use hold to record (长按录音 in the settings panel) for a sentence or two, and tap to record (短按录音) for long dictation. Voice input is currently available on Linux only (fcitx5 and IBus).
+
+<Aside type="caution" title="Version">
+Tap to record and the silence countdown arrive in the versions after 0.16.0. Version 0.16.0 and earlier only support holding the voice key.
+</Aside>
+
+| | Hold to record | Tap to record |
+| --- | --- | --- |
+| Start | Hold the voice key | Tap the voice key |
+| End | Release it | Tap again, or time out |
+| Text appears | After release, once recognized | Sentence by sentence, at each pause |
+| Engines disagree | A choice card appears | One result is picked for you |
+
+## Hold to record
+
+This is the default. Hold the voice key and speak; release it and the text is recognized and committed. A very quick press is ignored. When the speech engines disagree, a choice card appears. Press `Esc` while recording or recognizing to drop this one.
+
+## Tap to record
+
+Tap the voice key to start and tap it again to end. A tap is a press and release with no other key in between, so a voice key that is also a modifier, such as `Alt`, does not fire inside a shortcut.
+
+By default you start it with `Ctrl` plus the voice key. To start it with the voice key alone, open 「语音输入 · 采集」 in the settings panel and set 「语音键模式」 to 「短按录音」. While it is recording, a tap with or without `Ctrl` ends it, and so does the close button on the voice panel.
+
+- **Sentence by sentence:** a pause of about 0.9 seconds ends a sentence; without a pause, it is cut every 30 seconds. Each sentence goes into the field that has focus when it arrives.
+- **No choice card:** the result with the most votes wins, then the 90-day pick rate, then engine order.
+- **Suffix:** the voice suffix is added once, when the recording ends.
+- **Password fields:** recording pauses while one has focus and resumes afterwards.
+- **Typing:** `Esc` and other keys go to the application. While pinyin is composing, sentences wait until the composition ends.
+- **No text field:** sentences are held while no field has focus, and dropped if none takes them within 30 seconds after the recording ends.
+- **IBus:** switching to another input method ends the recording.
+
+<Aside type="caution" title="The microphone stays on">
+The microphone is open for as long as tap to record lasts, and every sentence is sent to every selected speech engine, cloud services included. The voice panel is the sign that it is still recording.
+</Aside>
+
+## Silence timeout
+
+The countdown starts when you tap, runs while nobody is speaking and starts over when you speak. When it runs out, the recording ends the same way a tap ends it: what you said is still recognized and committed. The pause has to be detected first, so the countdown starts about one second after your last word.
+
+The default is 30 seconds. In 「语音输入 · 采集」, 「短按录音超时」 offers 10 seconds, 15 seconds, 30 seconds, 1, 2 or 5 minutes, or no timeout. A change applies to the next recording.
+
+A thin ring around the dot on the voice panel runs down clockwise. In the last 10 seconds it turns amber, beats once a second and the panel shows the seconds left; with a 10 or 15 second timeout this stretch is the last third. With reduced motion the ring moves in whole seconds. Without the UI helper no countdown is drawn, and the recording still ends on time.
+
+In a very noisy room Pinshuo may keep hearing speech, and then the countdown does not run. It also does not run while recording is paused for a password field.
+
+## Command line
+
+If you built the `pinshuo` command line from source, you can set both there:
+
+```bash
+pinshuo config set voice-key-mode toggle      # a plain tap starts tap to record; hold is hold to record
+pinshuo config set voice-idle-timeout 60      # seconds; off disables the timeout
+```
+
+## Speech engine requirements
+
+Tap to record only uses speech engines that receive audio from the Gateway (they declare `audio-input`). An engine that reads the microphone itself would miss the start of every sentence, so it does not take part. If no engine qualifies, the panel says voice is unavailable. When you deploy with `deploy/pinshuo.sh` from the product repository, set `PINSHUO_AUDIO_INPUT=1` to switch the recognition containers to pushed audio.
+
+The pause that ends a sentence is the Gateway setting `speech_dictation_pause_ms`, from 300 to 5000 milliseconds, 900 by default.
