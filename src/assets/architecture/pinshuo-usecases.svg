@@ -12,7 +12,7 @@
 <ellipse cx="590" cy="260" rx="170" ry="32" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 5"/>
 <text x="590" y="266" font-size="17" font-weight="500" fill="#1f2937" text-anchor="middle">拼音与语音混用,合并上屏</text>
 <ellipse cx="590" cy="350" rx="170" ry="32" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 5"/>
-<text x="590" y="356" font-size="17" font-weight="500" fill="#1f2937" text-anchor="middle">按住说话,语音输入</text>
+<text x="590" y="356" font-size="17" font-weight="500" fill="#1f2937" text-anchor="middle">长按录音,语音输入</text>
 <ellipse cx="590" cy="440" rx="170" ry="32" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 5"/>
 <text x="590" y="446" font-size="17" font-weight="500" fill="#1f2937" text-anchor="middle">调整外观与快捷键</text>
 <ellipse cx="590" cy="530" rx="170" ry="32" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="7 5"/>
