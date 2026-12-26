@@ -1,11 +1,11 @@
 ---
 title: "Multi-engine Voice"
-description: "Several recognition engines listen at once while the key is held; identical results are merged, differing ones are put to the user."
+description: "Several recognition engines listen at once when you hold to record; identical results are merged, differing ones are put to the user."
 sidebar:
   order: 5
 ---
 
-The Gateway can have several voice engines recognise the same utterance at once: while the key is held, each engine produces its own result. If the results agree, the text is committed directly; if not, a choice card appears and the user picks with the number keys or the arrow keys, and a countdown picks the first one when it runs out. This supplements the "one engine per capability" rule without overturning it (decision 0007). Pinyin has a counterpart, see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/).
+The Gateway can have several voice engines recognise the same utterance at once: with hold to record, each engine produces its own result. If the results agree, the text is committed directly; if not, a choice card appears and the user picks with the number keys or the arrow keys, and a countdown picks the first one when it runs out. [Tap to record](/en-US/user-guide/voice-input/) picks a result for each sentence itself and shows no choice card. This supplements the "one engine per capability" rule without overturning it (decision 0007). Pinyin has a counterpart, see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/).
 
 ![Sequence of one multi-engine voice input](../../../../assets/architecture/pinshuo-speech-sequence.svg)
 
