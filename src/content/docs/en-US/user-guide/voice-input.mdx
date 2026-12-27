@@ -1,6 +1,6 @@
 ---
 title: "Voice input: hold to record and tap to record"
-description: "The Pinshuo voice key works two ways. Hold to record: speak while holding it and the text is committed on release. Tap to record: one tap starts continuous recording, sentences are committed at each pause, another tap ends it, and a long silence ends it too."
+description: "The Pinshuo voice key works two ways. Hold to record: speak while holding it and the text is committed on release. Tap to record: one tap starts continuous recording, sentences are committed at each pause, another tap or Enter ends it, and a long silence ends it too."
 sidebar:
   order: 3
 ---
@@ -10,13 +10,13 @@ import { Aside } from "@astrojs/starlight/components"
 The voice key (right Alt by default) works two ways. Use hold to record (长按录音 in the settings panel) for a sentence or two, and tap to record (短按录音) for long dictation. Voice input is currently available on Linux only (fcitx5 and IBus).
 
 <Aside type="caution" title="Version">
-Tap to record and the silence countdown arrive in the versions after 0.16.0. Version 0.16.0 and earlier only support holding the voice key.
+Tap to record, the silence countdown and stop keys arrive in the versions after 0.16.0. Version 0.16.0 and earlier only support holding the voice key.
 </Aside>
 
 | | Hold to record | Tap to record |
 | --- | --- | --- |
 | Start | Hold the voice key | Tap the voice key |
-| End | Release it | Tap again, or time out |
+| End | Release it | Tap again, press a stop key, or time out |
 | Text appears | After release, once recognized | Sentence by sentence, at each pause |
 | Engines disagree | A choice card appears | One result is picked for you |
 
@@ -26,21 +26,38 @@ This is the default. Hold the voice key and speak; release it and the text is re
 
 ## Tap to record
 
-Tap the voice key to start and tap it again to end. A tap is a press and release with no other key in between, so a voice key that is also a modifier, such as `Alt`, does not fire inside a shortcut.
+Tap the voice key to start; tap it again or press Enter to end. A tap is a press and release with no other key in between, so a voice key that is also a modifier, such as `Alt`, does not fire inside a shortcut.
 
-By default you start it with `Ctrl` plus the voice key. To start it with the voice key alone, open 「语音输入 · 采集」 in the settings panel and set 「语音键模式」 to 「短按录音」. While it is recording, a tap with or without `Ctrl` ends it, and so does the close button on the voice panel.
+By default you start it with `Ctrl` plus the voice key. To start it with the voice key alone, open 「语音输入 · 采集」 in the settings panel and set 「语音键模式」 to 「短按录音」. While it is recording, a tap with or without `Ctrl` ends it, and so do a [stop key](#stop-keys) and the close button on the voice panel.
 
 - **Sentence by sentence:** a pause of about 0.9 seconds ends a sentence; without a pause, it is cut every 30 seconds. Each sentence goes into the field that has focus when it arrives.
 - **No choice card:** the result with the most votes wins, then the 90-day pick rate, then engine order.
 - **Suffix:** the voice suffix is added once, when the recording ends.
 - **Password fields:** recording pauses while one has focus and resumes afterwards.
-- **Typing:** `Esc` and other keys go to the application. While pinyin is composing, sentences wait until the composition ends.
+- **Typing:** keys other than the stop keys go to the application, including `Esc` unless you add it. While pinyin is composing, sentences wait until the composition ends.
 - **No text field:** sentences are held while no field has focus, and dropped if none takes them within 30 seconds after the recording ends.
 - **IBus:** switching to another input method ends the recording.
 
 <Aside type="caution" title="The microphone stays on">
 The microphone is open for as long as tap to record lasts, and every sentence is sent to every selected speech engine, cloud services included. The voice panel is the sign that it is still recording.
 </Aside>
+
+## Stop keys
+
+Besides the voice key, other keys can end a tap to record session. The default is Enter, the keypad's Enter included. What you said is still recognized and committed.
+
+A stop key does not reach the application, so pressing Enter in a chat window ends the recording without sending the message. To send it, press Enter again once the last sentence has appeared.
+
+Switch keys on and off under 「短按录音停止键」 in 「语音输入 · 采集」; a change applies to the next key press. The voice key is always a stop key, there can be at most ten counting it, and you can switch Enter off. Add a key that the panel does not list from the command line, shown below.
+
+A stop key goes to the application or to pinyin as usual when:
+
+- another modifier is held, as in `Shift+Enter` or `Ctrl+Enter`;
+- a password field has focus;
+- Pinshuo is composing pinyin;
+- nothing is recording, or the recording has ended and the last sentences are being recognized.
+
+A modifier such as `Shift` used as a stop key counts only when pressed and released on its own. With fcitx5, when another input method is active, Pinshuo cannot see whether it is composing, so a stop key still ends the recording.
 
 ## Silence timeout
 
@@ -54,11 +71,12 @@ In a very noisy room Pinshuo may keep hearing speech, and then the countdown doe
 
 ## Command line
 
-If you built the `pinshuo` command line from source, you can set both there:
+If you built the `pinshuo` command line from source, you can set all of these there:
 
 ```bash
 pinshuo config set voice-key-mode toggle      # a plain tap starts tap to record; hold is hold to record
 pinshuo config set voice-idle-timeout 60      # seconds; off disables the timeout
+pinshuo config set voice-stop-keys Return,F9  # X11 key names, up to 9; none leaves only the voice key
 ```
 
 ## Speech engine requirements
