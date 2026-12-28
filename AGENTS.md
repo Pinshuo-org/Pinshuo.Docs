@@ -12,20 +12,20 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `src/content/docs/` | 文档内容。简体中文在根路由(内容基线),英文在 `en-US/`,两边路径相同。分组:`user-guide/`(使用指南)、`architecture/`、`decisions/`、`faq/`、`blog/`。`user-guide/custom-themes.mdx` 写自定义配色主题,依据是产品仓库的决策 0073(`docs/decisions/0073-configurable-themes.md`)和 `crates/pinshuo-config/src/themes.rs`,主题文件规则或 `pinshuo theme list` 的输出变了要同步改中英两份。`user-guide/macos-install.mdx` 写 macOS 的安装,依据是产品仓库的决策 0074、`frontends/macos/` 和 `deploy/macos/pinshuo-install.sh`;脚本的子命令、安装路径或「还没在真 Mac 上验收」的状态变了要同步改中英两份,首页 `src/data/home.ts` 的 `mac` 结果卡也一起看 |
+| `src/content/docs/` | 文档内容。简体中文在根路由(内容基线),英文在 `en-US/`,两边路径相同。分组:`user-guide/`(使用指南)、`architecture/`、`decisions/`、`faq/`、`blog/`。`user-guide/custom-themes.mdx` 写自定义配色主题,依据是产品仓库的决策 0073(`docs/decisions/0073-configurable-themes.md`)和 `crates/pinshuo-config/src/themes.rs`,主题文件规则或 `pinshuo theme list` 的输出变了要同步改中英两份。`user-guide/macos-install.mdx` 写 macOS 的安装,依据是产品仓库的决策 0074、`frontends/macos/` 和 `deploy/macos/pinshuo-install.sh`;脚本的子命令、安装路径或「还没在真 Mac 上验收」的状态变了要同步改中英两份,首页 `src/data/home.ts` 的 `mac` 结果卡也一起看。`user-guide/voice-input.mdx` 写语音键的长按录音和短按录音,依据是产品仓库的决策 0078–0081(`docs/decisions/`)和 `skills/pinshuo/references/settings.md`;按键行为、超时、停止键或 `voice-*` 设置项变了要同步改中英两份 |
 | `src/content/docs/research/` | 研究报告。目前一页:`fusion-voting.mdx`(融合效果实验报告,中英各一份)。数字来自 `experiments/fusion-eval/results/`,集中放在 `src/data/fusion-eval.ts`(图 8、9 的 `DROP_ONE`、`COST`、`CHOICES` 来自 `results/minimal_subset.md`、`results/cost_subset.md`);实验重跑后先改这个文件,再核对两份正文里写出的数字。正文「生产里的四种融合策略(离线评分)」一节的表没有放进这个文件,数字直接写在两份 `fusion-voting.mdx` 里,来源是 `results/strategy_scores.md`,重算后两份一起改。另一页 `pinyin-profiles.mdx`(中英各一份)是设置页「拼音输入」里五个内置方案的说明,表里的数字抄自 `results/cost_subset.md`,产品仓库 `pinshuo` 的 `frontends/ui/src/profiles.rs` 里还有一份同样的数字(设置页的链接指向这一页:`/research/pinyin-profiles/` 和 `/en-US/research/pinyin-profiles/`,改路径要同步改它),重跑实验后三处一起改 |
 | `src/components/fusion/` | 报告里的图(`FigSlope`、`FigBallot`、`FigRanks`、`FigForest`、`FigAgree`、`FigK`、`FigScenes`、`FigDrop`(图 8,逐个剔除)、`FigChoice`(图 9,各候选组合的效果和成本),外壳 `Plate.astro`)。构建时生成 SVG 或 HTML,不带脚本;样式在 `src/styles/fusion-report.css`,橙色是融合、青色是最强单引擎、灰褐是其余引擎,各图一致。唯一带脚本的是方法演示 `MethodLab.astro`(「方法」一节,五步:取数据、问引擎、投票、评分、比较):样式 `src/styles/fusion-method.css`,投票和重采样的逻辑在 `method-core.ts`(构建时渲染和浏览器共用),数据 `src/data/fusion-method.json` 是生成物,由 `experiments/fusion-eval/scripts/method_demo.py` 从语料和引擎原始回答生成(用 python,不要加 `-I`,它要 numpy;生成后删掉 `scripts/__pycache__`)。关掉脚本时五步依次全部展开(`@media (scripting: none)`);`pnpm run test:fusion-method` 校验浏览器端投票与 Python 一致、差值与报告里的 −0.6、+4.4 一致 |
 | `src/config/sidebar.ts` | 侧边栏构建器,没有页面的分组不显示 |
 | `src/data/` | 数据文件。`release-notes/index.json` 目前是空列表 |
 | `src/i18n/locales/` | UI 文案的 YAML 源(`en-US` 为基准,`zh-CN` 为目标);`src/i18n/generated/` 是生成物,不要手改 |
 | `src/integrations/starlight-blog-no-tags/` | 本地博客集成,不生成标签路由 |
-| `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,取自产品仓库 `docs/architecture/`(svg 和 png 一起复制) |
+| `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,最初取自产品仓库 `docs/architecture/`(svg 和 png 一起复制)。产品仓库的 svg 在 2026-12-18 已改成英文,本站的是中文,不要直接覆盖;`pinshuo-usecases.svg` 的文字在本站单独改过,同名 png 没有跟着改(页面只引用 svg) |
 | `src/assets/mini/` | 拼说mini 的 9 张图(AVIF,中英文各一份),是产品仓库 `pinshuo-mini` 的 `docs/images/` 的副本,改图时两边同步。页面里用 `src/components/MiniFigure.astro` 引用,不要用 Markdown 图片语法(Astro 会把它转成 WebP,站点要的是 AVIF) |
 | `src/assets/records/` | 记录中心总览页的截图(AVIF,中英文各一份),用产品仓库 `repos/pinshuo` 的 `records/web` 配合合成数据(不用真实使用记录)在 1280 宽、亮色主题下截的;记录中心页面改版后重拍。页面里用 `src/components/RecordsFigure.astro` 引用,不要用 Markdown 图片语法(理由同 `mini`) |
 | `src/components/home/InstallGuide.astro` | 首页「该装拼说mini,还是完整版」:两个问题(要什么、什么系统)得到一张结果卡和一条可复制的安装命令,下面画出装完得到的部件。文案在 `src/data/home.ts` 的 `installGuide`(中英各一份);命令由 `site.config.mjs` 的 `MINI_SCRIPT_URL`、`INSTALL_SCRIPT_URL` 拼出,改安装方式时和 `mini-install.mdx`、`download.mdx` 一起改。不依赖脚本,脚本只负责按浏览器预选系统和复制按钮;样式在 `src/styles/install-guide.css` |
 | `src/pages/` | 只有 `robots.txt.ts`,首页是 `src/content/docs/index.mdx` |
 | `scripts/` | i18n 生成器、博客校验、残留检查、registry 中立检查、部署后预热 |
-| `tests/` | 上述脚本的 node 测试 |
+| `tests/` | 上述脚本、首页组件(`home-theme`、`home-voicediff`)和融合方法演示(`fusion-method`)的 node 测试。`home-*` 两个没有 `package.json` 脚本,CI 也不跑,改了 `src/components/home/` 的主题或语音差异逻辑后运行 `node --test tests/home-theme.test.mjs tests/home-voicediff.test.mjs` |
 | `.github/workflows/` | `docs-ci.yml`(PR 与 main 的校验)和 `docs-deploy-gh-pages.yml`(发布) |
 | `.github/gh-pages/wrangler.jsonc` | 发布到 `gh-pages` 的 Worker 配置 |
 | `.gitea/workflows/sync-main.yml` | NAS 到 GitHub 的 `main` 中转(见下) |
@@ -55,6 +55,7 @@ pnpm 版本固定在 `package.json` 的 `packageManager`;`pnpm-lock.yaml` 是唯
 - 值:`https://pinshuo.hagicode.com`,由 Cloudflare Worker `pinshuo-docs` 的自定义域名提供。规范链接、站点地图和 `robots.txt` 都跟随它。
 - 页面里的项目链接从 `site.config.mjs` 导入(`REPO_URL`、`ISSUES_URL`),不要在内容里直接写地址。
 - 当前正式版本号也在 `site.config.mjs`:`FULL_VERSION`(完整版)和 `MINI_VERSION`(拼说mini)。首页(`src/data/home.ts`)、`download.mdx`、`mini-install.mdx`、`user-guide/macos-install.mdx` 和 `release-notes.mdx`(中英各一份)都从这里读,发版时只改这两个常量,不要在页面里再写死版本号。
+- 在线演示的地址是 `site.config.mjs` 的 `DEMO_URL`(仓库 `pinshuo-demo`)。链到它的地方:首页首屏和底部按钮(`src/data/home.ts` 的 `tryDemo`)、侧边栏(`src/config/sidebar.ts`)、产品概览、仓库页、记录中心(`/records/`)、自定义主题(`?tour=card-themes`)、语音输入(`?tour=voice-choice`),中英各一份。导览 id 由演示仓库的 `src/tours.ts` 定义。
 - macOS 安装脚本的地址是 `site.config.mjs` 的 `MACOS_INSTALL_SCRIPT_URL`,只有 `user-guide/macos-install.mdx`(中英各一份)使用它。
 
 ## 部署流程(action / workflow)
