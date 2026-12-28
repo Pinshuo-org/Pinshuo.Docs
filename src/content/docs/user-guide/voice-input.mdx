@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from "@astrojs/starlight/components"
+import { DEMO_URL } from "../../../../site.config.mjs"
 
 语音键(默认右 Alt)有两种用法。说一两句话用长按录音,要连着说一大段用短按录音。语音输入目前只在 Linux 上可用(fcitx5 和 IBus)。
 
@@ -22,7 +23,7 @@ import { Aside } from "@astrojs/starlight/components"
 
 ## 长按录音
 
-这是默认方式。按住语音键说话,松开后识别并上屏;很快点一下不算说话。几个语音引擎的结果不一致时会出选择卡。录音或识别中按 `Esc` 放弃这一次。
+这是默认方式。按住语音键说话,松开后识别并上屏;很快点一下不算说话。几个语音引擎的结果不一致时会出选择卡,<a href={`${DEMO_URL}/?tour=voice-choice`}>在线演示</a>里能看到它(语音是编好的,不会录音)。录音或识别中按 `Esc` 放弃这一次。
 
 ## 短按录音
 

@@ -6,11 +6,14 @@ sidebar:
 ---
 
 import { Aside } from "@astrojs/starlight/components"
+import { DEMO_URL } from "../../../../../site.config.mjs"
 
 Pinshuo draws three pieces of interface itself: the candidate card, the floating toolbar and the settings panel. They share one colour theme. The settings panel is in Chinese. The 配色 (Colours) group on its 通用 (General) page has two entries:
 
 - **配色主题 (Colour theme):** 跟随系统 (follow the system) by default, or one of the five built-in themes: Dai (teal), Indigo, Amber, Rouge and Moss.
 - **明暗 (Light/dark):** follow the system, light, or dark. Every theme has a dark and a light version, so switching light/dark keeps the theme, and switching the theme keeps light/dark.
+
+To compare the built-in themes on the candidate card, switch between them in the <a href={`${DEMO_URL}/?tour=card-themes`}>online demo</a>.
 
 If none of the five suits you, write your own. A theme is one JSON file in the `themes` folder of the config directory.
 

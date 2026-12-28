@@ -6,12 +6,13 @@ sidebar:
 ---
 
 import RecordsFigure from "../../../components/RecordsFigure.astro"
+import { DEMO_URL } from "../../../../site.config.mjs"
 
 记录中心是产品仓库里的一个独立容器(`records/`,决策 0050),回答"每天打了多少字、拼音选得准不准、几个语音引擎谁更靠谱"。它是采集器下游的一份参考实现:只读采集器写下的事件文件,不连 Gateway,不写任何文件。
 
 <RecordsFigure name="records-overview" lang="zh" alt="记录中心的概览页:今日输出和每日趋势,下面是拼音质量、语音引擎对比、按小时分布和数据状态四个面板" />
 
-截图用的是合成数据,不是真实的使用记录。
+截图用的是合成数据,不是真实的使用记录。想自己点一点,可以打开<a href={`${DEMO_URL}/records/`}>在线演示里的记录中心</a>,页面源码和产品里的一样,数据是编的。
 
 ## 总览页
 

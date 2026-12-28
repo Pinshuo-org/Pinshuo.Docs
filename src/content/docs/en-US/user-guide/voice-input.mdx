@@ -6,6 +6,7 @@ sidebar:
 ---
 
 import { Aside } from "@astrojs/starlight/components"
+import { DEMO_URL } from "../../../../../site.config.mjs"
 
 The voice key (right Alt by default) works two ways. Use hold to record (长按录音 in the settings panel) for a sentence or two, and tap to record (短按录音) for long dictation. Voice input is currently available on Linux only (fcitx5 and IBus).
 
@@ -22,7 +23,7 @@ Tap to record, the silence countdown and stop keys arrive in the versions after 
 
 ## Hold to record
 
-This is the default. Hold the voice key and speak; release it and the text is recognized and committed. A very quick press is ignored. When the speech engines disagree, a choice card appears. Press `Esc` while recording or recognizing to drop this one.
+This is the default. Hold the voice key and speak; release it and the text is recognized and committed. A very quick press is ignored. When the speech engines disagree, a choice card appears; the <a href={`${DEMO_URL}/?tour=voice-choice`}>online demo</a> shows one (the speech is scripted and nothing is recorded). Press `Esc` while recording or recognizing to drop this one.
 
 ## Tap to record
 

@@ -6,12 +6,13 @@ sidebar:
 ---
 
 import RecordsFigure from "../../../../components/RecordsFigure.astro"
+import { DEMO_URL } from "../../../../../site.config.mjs"
 
 The records center is a separate container in the product repository (`records/`, decision 0050). It answers "how much did I type each day, how accurate are my pinyin picks, and which speech engine is more reliable". It is a reference implementation of the collector's downstream: it only reads the event files the collector writes, does not connect to the Gateway, and writes no files.
 
 <RecordsFigure name="records-overview" lang="en" alt="The records center overview: today's output with the daily trend, then four panels for pinyin quality, speech engine comparison, hour of the day and data status" />
 
-The screenshot uses synthetic data, not real usage records.
+The screenshot uses synthetic data, not real usage records. To click through it yourself, open the <a href={`${DEMO_URL}/records/`}>records center in the online demo</a>: the page is built from the product's source, over made-up data.
 
 ## The overview page
 
