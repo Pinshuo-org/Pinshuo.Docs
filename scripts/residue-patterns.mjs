@@ -9,9 +9,9 @@ export const RESIDUE_PATTERNS = [
   { name: "sibling product name (first)", regex: new RegExp("Mod" + "Sift", "i") },
   { name: "sibling product name (second)", regex: new RegExp("Super" + "Ducky", "i") },
   { name: "sibling product name (zh)", regex: new RegExp("超级" + "丫丫") },
-  // The parent brand domain is allowed only as this site's own subdomain (pinshuo.hagicode.com), and as the PostHog proxy host
-  // (t.hagicode.com) that Hagilight's PostHog loader calls.
-  { name: "parent brand site or repository", regex: new RegExp("(?<!pinshuo\\.|t\\.)hagi" + "code\\.com|hagi" + "code-org|(?:sd|mod" + "sift)\\." + "hagi" + "code", "i") },
+  // The parent brand domain is allowed only as this site's own subdomain (pinshuo.hagicode.com), the product's web demo
+  // (pinshuo-demo.hagicode.com), and as the PostHog proxy host (t.hagicode.com) that Hagilight's PostHog loader calls.
+  { name: "parent brand site or repository", regex: new RegExp("(?<!pinshuo\\.|pinshuo-demo\\.|t\\.)hagi" + "code\\.com|hagi" + "code-org|(?:sd|mod" + "sift)\\." + "hagi" + "code", "i") },
 ]
 
 // Analytics markers that must be absent from the built site (D5 as amended: only PostHog, through Hagilight's consent gate).

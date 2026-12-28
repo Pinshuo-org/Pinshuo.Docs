@@ -45,7 +45,7 @@ test("the site's own subdomain is allowed, other parent-brand hosts are not", ()
   const brand = "hagi" + "code.com"
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pinshuo-brand-"))
   try {
-    fs.writeFileSync(path.join(tmp, "page.mdx"), `own pinshuo.${brand}\nother sd.${brand}\n`, "utf8")
+    fs.writeFileSync(path.join(tmp, "page.mdx"), `own pinshuo.${brand}\nother sd.${brand}\ndemo pinshuo-demo.${brand}\n`, "utf8")
     const lines = [...new Set(scanResidue(tmp, ["page.mdx"]).map((hit) => hit.line))]
     assert.deepEqual(lines, [2])
   } finally {
