@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { DEMO_URL } from "../../site.config.mjs"
 
 // Sidebar builder for the Pinshuo docs.
 // A group appears only when its directory holds at least one page, so an empty category never renders.
@@ -16,10 +17,12 @@ export type SidebarItem = SidebarLink | SidebarGroup
 type Section =
   | { kind: "link"; slug: string; label: string; en: string }
   | { kind: "group"; directory: string; label: string; en: string }
+  | { kind: "external"; href: string; label: string; en: string }
 
 // Order of the sidebar. Chinese is the baseline label; en-US is the translation.
 export const DOCS_SECTIONS: Section[] = [
   { kind: "link", slug: "product-overview", label: "产品概览", en: "Product Overview" },
+  { kind: "external", href: DEMO_URL, label: "在线演示", en: "Online Demo" },
   { kind: "link", slug: "download", label: "下载与安装", en: "Download and Install" },
   { kind: "link", slug: "mini-install", label: "拼说mini 安装", en: "Install Pinshuo mini" },
   { kind: "group", directory: "user-guide", label: "使用指南", en: "User Guide" },
@@ -47,6 +50,10 @@ function hasPages(directory: string): boolean {
 export function buildDocsSidebar(contentRoot: string = DOCS_CONTENT_ROOT, sections: Section[] = DOCS_SECTIONS): SidebarItem[] {
   const items: SidebarItem[] = []
   for (const section of sections) {
+    if (section.kind === "external") {
+      items.push({ label: section.label, link: section.href, translations: { "en-US": section.en } })
+      continue
+    }
     if (section.kind === "link") {
       if (existsSync(path.join(contentRoot, `${section.slug}.mdx`)) || existsSync(path.join(contentRoot, `${section.slug}.md`))) {
         items.push({ label: section.label, link: `/${section.slug}/`, translations: { "en-US": section.en } })
