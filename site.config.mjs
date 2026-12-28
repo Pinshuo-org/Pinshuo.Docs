@@ -13,6 +13,9 @@ export const MACOS_INSTALL_SCRIPT_URL = "https://github.com/Pinshuo-org/pinshuo/
 export const ISSUES_URL = "https://github.com/Pinshuo-org/pinshuo/issues"
 export const DOCS_REPO_URL = "https://github.com/Pinshuo-org/Pinshuo.Docs"
 
+// The browser demo (repository pinshuo-demo). Pages link to `/`, `/records/` and `/?tour=<id>`.
+export const DEMO_URL = "https://pinshuo-demo.hagicode.com"
+
 // The trimmed-down edition, pinshuo-mini: its own repository, releases and signed APT repository (see the mini-install page).
 export const MINI_REPO_URL = "https://github.com/Pinshuo-org/pinshuo-mini"
 export const MINI_RELEASES_URL = "https://github.com/Pinshuo-org/pinshuo-mini/releases"
