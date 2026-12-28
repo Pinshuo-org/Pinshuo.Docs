@@ -1,6 +1,6 @@
 // Copy and data for the homepage (src/components/home/Home.astro). One entry per locale; keep both in step.
 import type { PinyinLane, VoiceLane } from "../components/home/preferred"
-import { FULL_VERSION, MINI_VERSION } from "../../site.config.mjs"
+import { DEMO_URL, FULL_VERSION, MINI_VERSION } from "../../site.config.mjs"
 
 export type HomeLocale = "zh-CN" | "en-US"
 
@@ -155,6 +155,8 @@ export interface HomeCopy {
   platformNote: string
   primary: { text: string; href: string }
   secondary: { text: string; href: string }
+  /** The browser demo, a button in the hero and in the closing band. */
+  tryDemo: { text: string; href: string }
   heroAlt: string
   demo: DemoCopy
   /** Pinyin experiment figures under the demo (pillar one). Only numbers the research report states. */
@@ -276,6 +278,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     platformNote: "语音目前在 Linux 上可用;Windows 和 macOS 只有拼音。",
     primary: { text: "下载与安装", href: "/download/" },
     secondary: { text: "看它怎么工作", href: "#ph-prefer-title" },
+    tryDemo: { text: "在线演示", href: DEMO_URL },
     heroAlt: "一个沿拼图缝切成两半的对话气泡,橙色一半是排字方块与拼音笔画,青色一半是声波竖条,正在合拢。",
     demo: {
       title: "同时问,一起答,|择优上屏。",
@@ -565,6 +568,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     platformNote: "Voice works on Linux today. Windows and macOS have pinyin only.",
     primary: { text: "Download and Install", href: "/en-US/download/" },
     secondary: { text: "See how it works", href: "#ph-prefer-title" },
+    tryDemo: { text: "Online demo", href: DEMO_URL },
     heroAlt: "A speech bubble cut along a jigsaw seam into two halves sliding together: the orange half made of type blocks and a pinyin stroke, the teal half of vertical sound-wave bars.",
     demo: {
       title: "Ask together, answer together,| pick the best.",
