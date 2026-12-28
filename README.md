@@ -26,7 +26,8 @@ pnpm run test:sidebar    # node 测试,其余 test:* 脚本见 AGENTS.md
 
 - `src/`:站点源码,页面、组件、i18n 与本地博客集成
 - `scripts/`:i18n 生成、博客与残留校验、部署后预热
-- `tests/`:脚本的 node 测试
+- `tests/`:脚本与首页、报告组件逻辑的 node 测试
+- `experiments/`:融合效果实验的语料、脚本与结果
 - `.github/`:CI 与发布到 `gh-pages` 的工作流,`gh-pages/wrangler.jsonc`
 - `.gitea/`:NAS 到 GitHub 的 `main` 同步工作流
 - `site.config.mjs`:站点域名与项目链接,唯一写主机名的文件
