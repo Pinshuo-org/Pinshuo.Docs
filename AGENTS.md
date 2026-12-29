@@ -12,7 +12,7 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `src/content/docs/` | 文档内容。简体中文在根路由(内容基线),英文在 `en-US/`,两边路径相同。分组:`user-guide/`(使用指南)、`architecture/`、`decisions/`、`faq/`、`blog/`。`user-guide/custom-themes.mdx` 写自定义配色主题,依据是产品仓库的决策 0073(`docs/decisions/0073-configurable-themes.md`)和 `crates/pinshuo-config/src/themes.rs`,主题文件规则或 `pinshuo theme list` 的输出变了要同步改中英两份。`user-guide/macos-install.mdx` 写 macOS 的安装,依据是产品仓库的决策 0074、`frontends/macos/` 和 `deploy/macos/pinshuo-install.sh`;脚本的子命令、安装路径或「还没在真 Mac 上验收」的状态变了要同步改中英两份,首页 `src/data/home.ts` 的 `mac` 结果卡也一起看。`user-guide/voice-input.mdx` 写语音键的长按录音和短按录音,依据是产品仓库的决策 0078–0081(`docs/decisions/`)和 `skills/pinshuo/references/settings.md`;按键行为、超时、停止键或 `voice-*` 设置项变了要同步改中英两份 |
+| `src/content/docs/` | 文档内容。简体中文在根路由(内容基线),英文在 `en-US/`,两边路径相同。分组:`user-guide/`(使用指南)、`compare/`(对比)、`architecture/`、`decisions/`、`faq/`、`blog/`。`user-guide/custom-themes.mdx` 写自定义配色主题,依据是产品仓库的决策 0073(`docs/decisions/0073-configurable-themes.md`)和 `crates/pinshuo-config/src/themes.rs`,主题文件规则或 `pinshuo theme list` 的输出变了要同步改中英两份。`user-guide/macos-install.mdx` 写 macOS 的安装,依据是产品仓库的决策 0074、`frontends/macos/` 和 `deploy/macos/pinshuo-install.sh`;脚本的子命令、安装路径或「还没在真 Mac 上验收」的状态变了要同步改中英两份,首页 `src/data/home.ts` 的 `mac` 结果卡也一起看。`user-guide/voice-input.mdx` 写语音键的长按录音和短按录音,依据是产品仓库的决策 0078–0081(`docs/decisions/`)和 `skills/pinshuo/references/settings.md`;按键行为、超时、停止键或 `voice-*` 设置项变了要同步改中英两份 |
 | `src/content/docs/research/` | 研究报告。目前一页:`fusion-voting.mdx`(融合效果实验报告,中英各一份)。数字来自 `experiments/fusion-eval/results/`,集中放在 `src/data/fusion-eval.ts`(图 8、9 的 `DROP_ONE`、`COST`、`CHOICES` 来自 `results/minimal_subset.md`、`results/cost_subset.md`);实验重跑后先改这个文件,再核对两份正文里写出的数字。正文「生产里的四种融合策略(离线评分)」一节的表没有放进这个文件,数字直接写在两份 `fusion-voting.mdx` 里,来源是 `results/strategy_scores.md`,重算后两份一起改。另一页 `pinyin-profiles.mdx`(中英各一份)是设置页「拼音输入」里五个内置方案的说明,表里的数字抄自 `results/cost_subset.md`,产品仓库 `pinshuo` 的 `frontends/ui/src/profiles.rs` 里还有一份同样的数字(设置页的链接指向这一页:`/research/pinyin-profiles/` 和 `/en-US/research/pinyin-profiles/`,改路径要同步改它),重跑实验后三处一起改 |
 | `src/components/fusion/` | 报告里的图(`FigSlope`、`FigBallot`、`FigRanks`、`FigForest`、`FigAgree`、`FigK`、`FigScenes`、`FigDrop`(图 8,逐个剔除)、`FigChoice`(图 9,各候选组合的效果和成本),外壳 `Plate.astro`)。构建时生成 SVG 或 HTML,不带脚本;样式在 `src/styles/fusion-report.css`,橙色是融合、青色是最强单引擎、灰褐是其余引擎,各图一致。唯一带脚本的是方法演示 `MethodLab.astro`(「方法」一节,五步:取数据、问引擎、投票、评分、比较):样式 `src/styles/fusion-method.css`,投票和重采样的逻辑在 `method-core.ts`(构建时渲染和浏览器共用),数据 `src/data/fusion-method.json` 是生成物,由 `experiments/fusion-eval/scripts/method_demo.py` 从语料和引擎原始回答生成(用 python,不要加 `-I`,它要 numpy;生成后删掉 `scripts/__pycache__`)。关掉脚本时五步依次全部展开(`@media (scripting: none)`);`pnpm run test:fusion-method` 校验浏览器端投票与 Python 一致、差值与报告里的 −0.6、+4.4 一致 |
 | `src/config/sidebar.ts` | 侧边栏构建器,没有页面的分组不显示 |
@@ -25,6 +25,7 @@
 | `src/components/home/InstallGuide.astro` | 首页「该装拼说mini,还是完整版」:两个问题(要什么、什么系统)得到一张结果卡和一条可复制的安装命令,下面画出装完得到的部件。文案在 `src/data/home.ts` 的 `installGuide`(中英各一份);命令由 `site.config.mjs` 的 `MINI_SCRIPT_URL`、`INSTALL_SCRIPT_URL` 拼出,改安装方式时和 `mini-install.mdx`、`download.mdx` 一起改。不依赖脚本,脚本只负责按浏览器预选系统和复制按钮;样式在 `src/styles/install-guide.css` |
 | `src/pages/` | 只有 `robots.txt.ts`,首页是 `src/content/docs/index.mdx` |
 | `scripts/` | i18n 生成器、博客校验、残留检查、registry 中立检查、部署后预热 |
+| `experiments/fusion-eval/` | 融合效果实验的语料、脚本与结果(用法见其中的 `README.md`),研究页面里的数字出自这里 |
 | `tests/` | 上述脚本、首页组件(`home-theme`、`home-voicediff`)和融合方法演示(`fusion-method`)的 node 测试。`home-*` 两个没有 `package.json` 脚本,CI 也不跑,改了 `src/components/home/` 的主题或语音差异逻辑后运行 `node --test tests/home-theme.test.mjs tests/home-voicediff.test.mjs` |
 | `.github/workflows/` | `docs-ci.yml`(PR 与 main 的校验)和 `docs-deploy-gh-pages.yml`(发布) |
 | `.github/gh-pages/wrangler.jsonc` | 发布到 `gh-pages` 的 Worker 配置 |
@@ -110,6 +111,12 @@ pnpm run check:registry
 pnpm run test:residue
 pnpm run test:sidebar
 pnpm run test:warm-deployment-domains
+pnpm run test:fusion-method
+pnpm run test:blog-heading-validation
+pnpm run test:blog-seo-description
+pnpm run test:blog-i18n-completeness
+pnpm run test:generate-i18n-resources
+pnpm run test:registry
 ```
 
 在仓库根目录运行(mono 中的 `repos/Pinshuo.Docs/`)。
