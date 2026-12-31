@@ -1,0 +1,93 @@
+---
+title: "Vocabulary and the personal pinyin lexicon: teaching Pinshuo your words"
+description: "Pinshuo has two voice vocabularies (hotwords and voice terms) and one pinyin lexicon (the personal lexicon). This page covers what each does, how to add and remove entries in the settings panel and on the command line, when they take effect and where they are stored."
+sidebar:
+  order: 7
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+Three things do three different jobs and do not affect each other:
+
+| Name | What it does | Who writes it | When it works |
+| --- | --- | --- | --- |
+| Voice hotwords | Bias speech recognition toward a word | You add them | The Gateway can read the vocabulary directory |
+| Voice terms | Replace a misheard spelling with the correct one | You add them | Same as above |
+| Personal pinyin lexicon | Ordering and extra words for pinyin candidates | The Gateway learns from words you pick, and you can add entries | At least two pinyin backends |
+
+There are no "hotwords" for pinyin. To make a word easy to type or rank first when typing, use the personal lexicon, not voice hotwords.
+
+## Voice hotwords and voice terms
+
+A hotword is just the word. A term is written "correct spelling ← misheard spelling", and one correct spelling can have several misheard ones, for example replacing `哈基扣` with `HagiCode`.
+
+**In the settings panel:** open the 语音输入 (Voice input) page. Under the 归并投票 (merging) stage of the timeline there are two groups, 语音热词 (hotwords) and 语音术语 (terms). You can add entries one at a time or in bulk (one per line; if any line is wrong, nothing is written), delete them, and filter a long list. The 词表文件 (vocabulary files) group below shows the actual vocabulary folder.
+
+**On the command line:**
+
+```bash
+pinshuo voice-hotword add 拼说
+pinshuo voice-hotword list
+pinshuo voice-term add HagiCode 哈基扣 哈吉code
+pinshuo voice-term remove HagiCode 哈基扣    # remove one misheard spelling only
+pinshuo voice-term remove HagiCode           # remove every line for this spelling
+```
+
+A change takes effect on the next utterance, with no restart. The `pinshuo` command is not shipped in the installation packages yet; install it from the product repository with `cargo install --path tools/pinshuo-cli`.
+
+### How they work
+
+- **Local replacement:** when a recognition result arrives, the Gateway first replaces misheard spellings with the correct ones from your terms. If the engines' results then match, the text is committed without a choice card. When one misheard spelling maps to two different correct spellings, the Gateway skips that spelling altogether, and you are warned when you add it.
+- **Ordering:** when choice card items have the same number of votes, results containing hotwords or terms come first. This changes only the order, not which item the countdown picks.
+- **Sent to engines:** only the Azure speech backend declares vocabulary support. The Gateway sends it the correct spellings and hotwords (at most 1000) as phrase hints. Azure is a cloud service, so these words go into its recognition requests.
+- **Correction by pronunciation:** optional, `voice_fuzzy_correction` in `gateway.toml`. It is off by default in the Gateway and turned on in the repository's `deploy/gateway.toml`. It handles only Chinese hotwords of three or more characters that sound the same or close, plus some English proper names. Ordinary words with the same sound can be changed by mistake: with `锁文件` as a hotword, `压缩文件` becomes `压锁文件`.
+
+### Where they are stored
+
+The vocabulary directory is `~/.local/share/pinshuo/vocabulary` by default, with `hotwords/*.txt` and `voice-terms/*.txt` inside; `PINSHUO_VOCABULARY_DIR` changes it. If that directory does not exist and the Taijie input method's `taijie-ime/vocabulary` does, the latter is read, and your changes affect Taijie too. Windows has no default directory, so set the environment variable first.
+
+With `deploy/pinshuo.sh`, the vocabulary directory is mounted read-only into the Gateway. The one-command install script starts pinyin only and does not mount it.
+
+## Personal pinyin lexicon
+
+The Gateway records the words you **picked yourself** among pinyin candidates (space, number keys or a click), ranks them higher next time, or adds them to the candidates when no engine offers them. It is on by default, but it learns and applies only with two or more pinyin backends. With one backend (for example the one-command install, which runs only Wanxiang) it does nothing.
+
+Rules for learning and applying:
+
+- Only words of two or more characters that are not plain ASCII, at most 8 characters. Long sentences need several picks.
+- The first pick is only recorded; ordering changes from the second one on.
+- The score grows with use and decays with time (half-life 30 days). A word can replace the first candidate only when its score reaches about 5 (roughly five recent picks).
+- Added words take the last slot of the first page, at most 3 per composition. When a whole-sentence candidate spells a word differently from the lexicon, a version in the lexicon's spelling is offered right after it.
+- A Backspace right after committing (within 5 seconds) undoes that learning.
+- Nothing is learned in password fields. fcitx5 and IBus tell Pinshuo the field type; the Windows TSF frontend cannot yet (decision 0037).
+- Capacity is 5000 entries; the lowest-scoring ones are dropped first.
+
+### Viewing and editing
+
+The lexicon lives in the Gateway's memory, so you edit it on the command line; the settings panel only has switches. While the Gateway runs, the command talks to it and changes take effect at once:
+
+```bash
+pinshuo lexicon list                          # pinyin, word, count, days since last use
+pinshuo lexicon add pinshuo 拼说              # count defaults to 5
+pinshuo lexicon remove 拼说
+pinshuo lexicon import words.txt --dry-run    # one "word pinyin" per line; preview first
+pinshuo lexicon import words.txt              # imported count defaults to 3, too low to take first place
+pinshuo lexicon clear --yes                   # clear everything; cannot be undone
+```
+
+In the settings panel, 拼音输入 (Pinyin input) → 候选整理 (candidate shaping) can switch off the lexicon, word injection and sentence correction. The settings are `pinyin-lexicon`, `pinyin-lexicon-inject` and `pinyin-lexicon-correct`.
+
+<Aside type="caution" title="The lexicon is a record of your typing">
+The lexicon file is `~/.local/share/pinshuo/lexicon.jsonl` by default (`~/.local/share/pinshuo/history/lexicon.jsonl` with `deploy/pinshuo.sh`), mode 0600, kept on your machine only, not encrypted and not sent to any backend. Do not paste it or its exports elsewhere.
+</Aside>
+
+### Moving the lexicon between devices
+
+Lexicon sync (decision 0061) is still **Proposed**. v0.20.0 has only export and a merge preview. Both work on files only, never connect to the Gateway and never change the lexicon:
+
+```bash
+pinshuo lexicon export lexicon-a.json              # export this machine's counts and deletions
+pinshuo lexicon merge --dry-run lexicon-b.json     # print how much merging another device's export would change
+```
+
+Actual merging, automatic sync between devices and encryption are not implemented.

@@ -1,0 +1,93 @@
+---
+title: "词表与个人拼音词库:让拼说认得你的词"
+description: "拼说有两套语音词表(热词、语音术语)和一个拼音词库(个人词库)。本页写它们各管什么、在设置面板和命令行里怎么增删、什么条件下生效,以及存在哪里。"
+sidebar:
+  order: 7
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+三样东西管三件不同的事,互相不影响:
+
+| 名称 | 管什么 | 谁来写 | 生效条件 |
+| --- | --- | --- | --- |
+| 语音热词 | 让语音识别偏向这个词 | 你添加 | Gateway 能读到词表目录 |
+| 语音术语 | 把听错的写法换成正确写法 | 你添加 | 同上 |
+| 个人拼音词库 | 拼音候选的排序和补词 | Gateway 从你选过的词里学,你也可以添加 | 至少两个拼音后端 |
+
+拼音没有"热词"。想让某个词打字时好打、排前面,用个人词库,不要用语音热词。
+
+## 语音热词和语音术语
+
+热词只写词本身;术语写成"正确写法 ← 误识别写法",一个正确写法可以有多个误识别写法。比如把 `哈基扣` 换成 `HagiCode`。
+
+**在设置面板里**:打开「语音输入」页,时间线「归并投票」阶段下有「语音热词」「语音术语」两组,可以逐条添加、批量添加(每行一条,有一行写错就整批不写入)、删除,条目多时有过滤框。下面的「词表文件」显示词表文件夹的实际位置。
+
+**在命令行里**:
+
+```bash
+pinshuo voice-hotword add 拼说
+pinshuo voice-hotword list
+pinshuo voice-term add HagiCode 哈基扣 哈吉code
+pinshuo voice-term remove HagiCode 哈基扣    # 只删一个误识别写法
+pinshuo voice-term remove HagiCode           # 删掉这个正确写法的所有行
+```
+
+改动在下一段语音生效,不用重启。命令行 `pinshuo` 目前不随安装包发布,在产品仓库里运行 `cargo install --path tools/pinshuo-cli` 安装。
+
+### 它们怎么起作用
+
+- **本地替换:** 识别结果到达后,Gateway 先按术语表把误识别写法换成正确写法,换完几路结果一样就直接上屏,不出选择卡。同一个误识别写法对应了两个不同的正确写法时,Gateway 对它整条不替换,添加时会提醒你。
+- **排序:** 选择卡上票数相同时,含热词或术语的结果排前面。它只影响顺序,不改变倒计时自动选哪一项。
+- **推给引擎:** 目前只有 Azure 语音后端声明支持词表,Gateway 把正确写法和热词(最多 1000 条)发给它作提示词。Azure 是云服务,这些词会进入它的识别请求。
+- **按读音纠正:** 可选功能,`gateway.toml` 里的 `voice_fuzzy_correction`。Gateway 默认关闭,仓库自带的 `deploy/gateway.toml` 打开了它。它只处理三个字以上、读音相同或相近的中文热词,和一些英文专名;同音的普通词可能被误改,例如热词里有 `锁文件` 时,`压缩文件` 会被改成 `压锁文件`。
+
+### 存在哪里
+
+词表目录默认是 `~/.local/share/pinshuo/vocabulary`,里面有 `hotwords/*.txt` 和 `voice-terms/*.txt`,环境变量 `PINSHUO_VOCABULARY_DIR` 可以改。如果这个目录不存在而台阶输入法的 `taijie-ime/vocabulary` 存在,会读后者,改动也会影响台阶。Windows 没有默认目录,要先设这个环境变量。
+
+用 `deploy/pinshuo.sh` 起服务时,词表目录会只读挂进 Gateway;一键安装脚本只起拼音,不挂词表。
+
+## 个人拼音词库
+
+Gateway 记录你在拼音候选里**亲手选过**的词(空格、数字键、点选),下次把它排得更前,或在引擎没给出时补进候选。它默认开启,但只在接了两个及以上拼音后端时学习和生效;只有一个后端(例如一键安装只装了万象)时,它什么也不做。
+
+学习和生效的规则:
+
+- 只记两个字以上、非纯英文的词,最长 8 个字。长句要分几次选。
+- 第一次选只记下来,第二次起才影响排序。
+- 分数按使用次数算,并随时间衰减(半衰期 30 天)。分数达到 5 左右(大约最近选过五次),才可能替换第一候选。
+- 补进来的词放在第一页最后一位,每段拼音最多补 3 个。整句候选里有一个词和词库写法不同时,还会紧跟着给一个按词库改过的版本。
+- 上屏后紧接着按退格(5 秒内),会撤掉这次学习。
+- 密码框里不学。fcitx5 和 IBus 会告诉拼说输入框类型;Windows 的 TSF 前端目前报不了(决策 0037)。
+- 容量 5000 条,超出时淘汰分数最低的。
+
+### 查看和修改
+
+词库在 Gateway 内存里,所以要用命令行改,设置面板只有开关。Gateway 在运行时命令会连它修改,立即生效:
+
+```bash
+pinshuo lexicon list                          # 拼音、词、次数、距上次使用的天数
+pinshuo lexicon add pinshuo 拼说              # 默认次数 5
+pinshuo lexicon remove 拼说
+pinshuo lexicon import words.txt --dry-run    # 每行"词 拼音",先预览
+pinshuo lexicon import words.txt              # 导入次数默认 3,到不了第一候选
+pinshuo lexicon clear --yes                   # 全部清空,不能撤销
+```
+
+设置面板「拼音输入」页的「候选整理」里可以关掉个人词库、补词和整句纠正,对应的设置项是 `pinyin-lexicon`、`pinyin-lexicon-inject` 和 `pinyin-lexicon-correct`。
+
+<Aside type="caution" title="词库是你的输入记录">
+词库文件默认是 `~/.local/share/pinshuo/lexicon.jsonl`(`deploy/pinshuo.sh` 部署时在 `~/.local/share/pinshuo/history/lexicon.jsonl`),权限 0600,只在本机,没有加密,不发给任何后端。不要把它和它的导出文件贴到别处。
+</Aside>
+
+### 在设备之间搬词库
+
+词库同步(决策 0061)还是 **Proposed**。v0.20.0 里只有导出和预览合并两步,都只读写文件,不连 Gateway,不改词库:
+
+```bash
+pinshuo lexicon export lexicon-a.json              # 导出本机的次数和删除记录
+pinshuo lexicon merge --dry-run lexicon-b.json     # 只打印合并另一台设备的导出会改多少条
+```
+
+真正合并、设备间自动同步和加密都还没有实现。
