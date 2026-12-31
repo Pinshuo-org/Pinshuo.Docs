@@ -165,7 +165,8 @@
 .mx-root:has(#mx-mini:checked):has(#mx-os-windows:checked) .mx-result[data-result="mini-windows"],
 .mx-root:has(#mx-full:checked):has(#mx-os-linux:checked) .mx-result[data-result="full-linux"],
 .mx-root:has(#mx-full:checked):has(#mx-os-windows:checked) .mx-result[data-result="full-windows"],
-.mx-root:has(#mx-os-mac:checked) .mx-result[data-result="mac"] {
+.mx-root:has(#mx-mini:checked):has(#mx-os-mac:checked) .mx-result[data-result="mini-mac"],
+.mx-root:has(#mx-full:checked):has(#mx-os-mac:checked) .mx-result[data-result="full-mac"] {
   display: block;
 }
 .pin-home .mx-result {
@@ -316,7 +317,7 @@
   background: var(--ph-ink-2);
 }
 
-/* What you get: the typing path under the answer. macOS has nothing to install, so there is nothing to draw. */
+/* What you get: the typing path under the answer. Hidden on macOS: the parts differ there (one speech engine, containers for the services). */
 .mx-parts {
   margin-top: clamp(2rem, 5vw, 3.5rem);
 }

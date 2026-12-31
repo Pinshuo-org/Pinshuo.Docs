@@ -20,7 +20,7 @@ const commands: Partial<Record<GuideKey, string>> = {
 // Copy files hold `@name` instead of an address; the addresses live in site.config.mjs.
 const external: Record<string, string> = { "@mini-releases": MINI_RELEASES_URL, "@repo": REPO_URL }
 const hrefOf = (action: GuideAction) => (action.href ? (external[action.href] ?? action.href) : undefined)
-const keys: GuideKey[] = ["mini-linux", "mini-windows", "full-linux", "full-windows", "mac"]
+const keys: GuideKey[] = ["mini-linux", "mini-windows", "full-linux", "full-windows", "mini-mac", "full-mac"]
 const systems = [
   { id: "linux", label: m.os.linux },
   { id: "windows", label: m.os.windows },

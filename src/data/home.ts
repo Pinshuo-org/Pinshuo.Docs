@@ -33,7 +33,7 @@ export interface GuideResult {
 }
 
 /** Result keys: version x system, plus one for systems neither version supports. */
-export type GuideKey = "mini-linux" | "mini-windows" | "full-linux" | "full-windows" | "mac"
+export type GuideKey = "mini-linux" | "mini-windows" | "full-linux" | "full-windows" | "mini-mac" | "full-mac"
 
 /** The "which one to install" band: two questions, one answer, and the parts that answer gives you drawn on one typing path. */
 export interface InstallGuideCopy {
@@ -275,7 +275,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { text: "语音", href: "#ph-voice-title" },
       { text: "可扩展", href: "#ph-engines-title" },
     ],
-    platformNote: "语音目前在 Linux 上可用;Windows 和 macOS 只有拼音。",
+    platformNote: "语音在 Linux 上可用;macOS 从 v0.20.0 起有语音,还没用真实麦克风试过;Windows 只有拼音。",
     primary: { text: "下载与安装", href: "/download/" },
     secondary: { text: "看它怎么工作", href: "#ph-prefer-title" },
     tryDemo: { text: "在线演示", href: DEMO_URL },
@@ -352,10 +352,10 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       facts: [
         { term: "一致就上屏", text: "归一后(忽略标点、空白、大小写和同音字)结果一致,直接合并上屏。" },
         { term: "有分歧,你来选", text: "出选择卡。倒计时到点自动选用高亮的一路;指针停在卡片上或焦点在卡片里时暂停;也可以选「都不使用」。" },
-        { term: "在哪里听", text: "Qwen3-ASR、Fun-ASR-Nano、SenseVoice 在本机 CPU 上运行。Azure Speech 需要联网,会上传录音。" },
+        { term: "在哪里听", text: "Qwen3-ASR、Fun-ASR-Nano、SenseVoice 在本机 CPU 上运行,实验性的 tinyasr 也一样。Azure Speech 和 Azure Live 需要联网,会上传录音。" },
         { term: "热词和修正", text: "词表与引擎无关,由 Gateway 在本地替换,再交给能用的后端。换引擎不用重配。" },
       ],
-      caveat: "语音目前只在 Linux 上端到端可用,Windows 前端还没有语音。Qwen3-ASR 只测了协议层。",
+      caveat: "语音在 Linux 上端到端可用。macOS 只有本机 SenseVoice 一个引擎,没用真实麦克风试过;Windows 前端没有语音。Qwen3-ASR 只测了协议层。",
       link: { text: "多引擎语音怎么工作", href: "/architecture/multi-engine-speech/" },
     },
     extend: {
@@ -366,7 +366,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "排顺序", text: "`pinyin_engines`、`speech_engines` 里的顺序就是优先级;不写,按引擎自己声明的优先级排。" },
         { title: "随时开关", text: "拼音引擎可以在设置页临时关掉几个,下一次拼写生效,不用重启。" },
       ],
-      also: "也可以自己调:热词和语音修正,候选卡片的 5 套主题(明暗成对)。",
+      also: "也可以自己调:热词和语音修正;候选卡片有 5 套内置主题(明暗成对),设置页还能从主题站搜索安装更多。",
       caveat: "拼说mini 默认只接万象一个拼音后端;更多引擎要自己准备数据并登记。",
       links: [
         { text: "协议与契约", href: "/architecture/protocols/" },
@@ -391,12 +391,16 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 2 },
       { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "本地语音识别", tag: "本机 CPU", speech: 3 },
       { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 4 },
+      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe 实时转写", tag: "音频上传云端", speech: 5 },
+      { id: "tinyasr", name: "tinyasr", badge: "T", desc: "实验,需自己构建", tag: "本机 CPU", speech: 6 },
     ],
     ledgerCaption: "验证到哪一步,照实写",
     ledgerHead: ["对象", "范围", "验证到哪一步"],
     ledger: [
       ["多个拼音引擎的融合", "Gateway", "用假后端和单元测试验证过;没有用真实的多个拼音引擎测过"],
       ["Qwen3-ASR", "语音", "只测了协议层"],
+      ["macOS 前端", "拼音", "真机上只验收过在「文本编辑」里打拼音,其余验收项没跑"],
+      ["macOS 语音", "语音", "只用合成音频测过,没用过真实麦克风(决策 0085,Proposed)"],
     ],
     principlesTitle: "几条不动的规矩",
     principles: [
@@ -411,17 +415,19 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       "多拼音引擎并发询问、融合排序,界面标出每个候选来自谁",
       "多引擎语音,结果不一致时出选择卡",
       "后端登记、能力发现、健康检查、超时与降级",
-      "Windows 拼音前端(第一版:薄 TSF DLL 加代理进程)",
-      "macOS 拼音前端(第一版:InputMethodKit,用系统候选窗)",
+      "Windows 拼音前端(薄 TSF DLL 加代理进程,带界面辅助进程)",
+      "macOS 前端:拼音和语音(InputMethodKit,带界面辅助进程)",
+      "事件导出、采集器和记录中心",
+      "Linux 上可不装容器,只装拼音;Gateway 也可以放在局域网的另一台机器上",
     ],
     todoTitle: "还没有做的",
-    todo: ["在真 Mac 上验收 macOS 前端", "Windows 和 macOS 上的语音", "Gateway 的外发出口", "Reducer 与下游记录中心"],
+    todo: ["macOS 其余的验收项、签名和公证", "Windows 上的语音", "Reducer"],
     cta: {
       title: "拿到拼说",
       text: `拼说mini(v${MINI_VERSION})和完整版(v${FULL_VERSION})均已在 GitHub Releases 及多个平台发布正式发行版。GitHub 发布页除正式版(Latest / vX.Y.Z)外也包含预发布或测试标签,下载时请选标注为 Latest 的正式发行版。`,
       packages: [
-        { title: `拼说mini(精简版 · v${MINI_VERSION})`, text: "只做拼音,开箱即用。Linux 提供 Fedora COPR、Ubuntu PPA、签名 APT 仓库、AUR、RPM/DEB 及一键脚本;Windows 提供 x86_64 安装器。" },
-        { title: `完整版(拼音+语音 · v${FULL_VERSION})`, text: "Linux 提供 fcitx5/IBus(common、pinyin、voice)与 pinshuo-ui 的 RPM/DEB、COPR、PPA、APT、AUR 及一键脚本;Windows 提供 x86_64 安装器与免安装包。" },
+        { title: `拼说mini(精简版 · v${MINI_VERSION})`, text: "只做拼音,开箱即用。Linux 提供 Fedora COPR、Ubuntu PPA、签名 APT 仓库、AUR、RPM/DEB 及一键脚本;Windows 提供 x86_64 安装器;macOS 提供通用 zip。" },
+        { title: `完整版(拼音+语音 · v${FULL_VERSION})`, text: "Linux 提供 fcitx5/IBus(common、pinyin、voice)与 pinshuo-ui 的 RPM/DEB、COPR、PPA、APT、AUR 及一键脚本;Windows 提供 x86_64 安装器与免安装包;macOS 提供通用 pkg。" },
         { title: "容器后端与发行渠道", text: "Gateway 与万象、语音后端镜像发布在 ghcr.io/pinshuo-org/。GitHub Releases 含正式版与非正式预发布/测试构建,请以 Latest 正式版为准。" },
       ],
       download: "完整版下载指南",
@@ -484,7 +490,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         "full-windows": {
           title: "完整版在 Windows 上只有拼音",
           version: `v${FULL_VERSION}`,
-          why: "语音目前只能在 Linux 上用。完整版的 Windows 前端第一版只含拼音,还没有语音。",
+          why: "Windows 上还没有语音。完整版的 Windows 前端只含拼音,候选卡片和悬浮工具栏由界面辅助进程画。",
           before: [
             "要用语音:把上面的系统改成 Linux。",
             "只想在 Windows 上打拼音:拼说mini 同样只做拼音,也可以装它。",
@@ -492,12 +498,25 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
           primary: { text: "只要拼音:改选拼说mini", switchTo: "mini" },
           secondary: { text: "完整版的 Windows 安装", href: "/download/#安装-windows-前端" },
         },
-        mac: {
-          title: "完整版在 macOS 上只有拼音,还没验收",
+        "mini-mac": {
+          title: "装拼说mini",
+          version: `v${MINI_VERSION}`,
+          why: "只打拼音。macOS 版从 0.6.0 起提供,下载里只有输入法,后台服务在容器里跑。",
+          before: [
+            "要有容器运行时(Docker Desktop、OrbStack、Colima 或 Podman)和 Git。",
+            "应用没有用 Developer ID 签名和公证,要手动去掉隔离标记。",
+            "在一台 arm64 Mac 上打出过中文,选词、翻页和多个应用没有细查。",
+          ],
+          primary: { text: "拼说mini 的 macOS 安装", href: "/mini-install/#macos" },
+          secondary: { text: "去发布页下载", href: "@mini-releases" },
+        },
+        "full-mac": {
+          title: "完整版在 macOS 上:拼音和语音,只验收过一部分",
           version: `v${FULL_VERSION}`,
-          why: "完整版从 v0.14.1 起有 macOS 前端,第一版只含拼音,还没有人在真 Mac 上用它打过字。拼说mini 没有 macOS 版。",
+          why: "从 v0.20.0 起有语音和界面辅助进程。真机上只验收过打拼音,语音还没用真实麦克风试过。",
           before: [
             "先用安装脚本在 Docker Desktop、OrbStack 或 Podman 里起 Gateway 和万象,再装 pkg。",
+            "语音要从源码在本机构建 SenseVoice 镜像。",
             "pkg 没有签名,第一次打开要在「隐私与安全性」里放行。",
           ],
           primary: { text: "在 macOS 上安装拼说", href: "/user-guide/macos-install/" },
@@ -515,7 +534,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         gateway: { title: "Gateway", text: "前端只连它:路由、健康检查、超时降级" },
         wanxiang: { title: "万象拼音", text: "拼音后端,librime 加万象方案,放在容器里" },
         pinyinMore: { title: "更多拼音引擎", text: "同时给候选,由 Gateway 融合成一份(只用假后端验证过)" },
-        voice: { title: "语音引擎", text: "Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 同时识别" },
+        voice: { title: "语音引擎", text: "Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 等同时识别" },
       },
       summaryMini: "拼说mini 是最短的一条路径:前端经 Gateway 连万象,只出拼音候选,用输入法框架自带的候选窗。它和完整版走同一套协议,以后要加语音,不用换前端。",
       summaryFull: "完整版在同一条路径上多了三块:界面辅助进程、更多拼音引擎和语音引擎。拼音和语音共用一个输入会话。",
@@ -527,8 +546,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         ["拼音引擎", "默认只接万象一个后端,也可以换成雾凇、白霜、青简或 libime", "多个后端同时给候选,融合成一份(只用假后端验证过)"],
         ["语音", "没有", "多个引擎同时识别,一致就合并,不一致就出选择卡"],
         ["候选窗", "输入法框架自带的候选窗,没有界面辅助进程", "界面辅助进程画候选卡、语音面板和选择卡(原型)"],
-        ["平台", "Linux(fcitx5 5.1.9 以上、IBus)和 Windows(TSF)", "Linux(fcitx5、IBus);Windows 和 macOS 前端目前只有拼音"],
-        ["安装包", "pinshuo-mini-fcitx5、pinshuo-mini-ibus(COPR、PPA、APT、AUR、RPM/DEB、一键脚本)及 Windows 安装器", "按 common、pinyin、voice 拆分,另有 pinshuo-ui(COPR、PPA、APT、AUR、RPM/DEB、一键脚本)、Windows 安装器和 macOS pkg"],
+        ["平台", "Linux(fcitx5 5.1.9 以上、IBus)、Windows(TSF)、macOS", "Linux(fcitx5、IBus)、macOS(拼音和语音);Windows 只有拼音"],
+        ["安装包", "pinshuo-mini-fcitx5、pinshuo-mini-ibus(COPR、PPA、APT、AUR、RPM/DEB、一键脚本)、Windows 安装器、macOS zip", "按 common、pinyin、voice 拆分,另有 pinshuo-ui 和 pinshuo-services(COPR、PPA、APT、RPM/DEB、一键脚本)、Windows 安装器和 macOS pkg"],
         ["成熟度", `v${MINI_VERSION} 正式版已发布(实机打字仍在持续扩大桌面覆盖)`, `v${FULL_VERSION} 正式版已发布,端到端在 Linux 上;多引擎融合只用假后端验证过`],
       ],
       shared: "两者都是 Apache-2.0,都用万象的方案和词库。拼说mini 不会让拼音候选更准,它只是更短、更容易试。",
@@ -565,7 +584,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { text: "Voice", href: "#ph-voice-title" },
       { text: "Extensible", href: "#ph-engines-title" },
     ],
-    platformNote: "Voice works on Linux today. Windows and macOS have pinyin only.",
+    platformNote: "Voice works on Linux. macOS has it from v0.20.0, not yet tried with a real microphone. Windows has pinyin only.",
     primary: { text: "Download and Install", href: "/en-US/download/" },
     secondary: { text: "See how it works", href: "#ph-prefer-title" },
     tryDemo: { text: "Online demo", href: DEMO_URL },
@@ -642,10 +661,10 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       facts: [
         { term: "Agree, and it commits", text: "When results match after normalising (ignoring punctuation, whitespace, case and homophones), they are merged and committed." },
         { term: "Differ, and you pick", text: "A selection card appears. When the countdown ends, the highlighted result is used; it pauses while the pointer or focus is on the card, and you can pick none." },
-        { term: "Where it listens", text: "Qwen3-ASR, Fun-ASR-Nano and SenseVoice run on your own CPU. Azure Speech needs the network and uploads the recording." },
+        { term: "Where it listens", text: "Qwen3-ASR, Fun-ASR-Nano and SenseVoice run on your own CPU, as does the experimental tinyasr. Azure Speech and Azure Live need the network and upload the recording." },
         { term: "Hotwords and corrections", text: "The word lists do not belong to any engine. The Gateway applies them locally, then hands them to the backends that can use them, so they carry over when you change engines." },
       ],
-      caveat: "Voice is end to end on Linux only; the Windows frontend has no voice yet. Qwen3-ASR is tested at the protocol layer only.",
+      caveat: "Voice is end to end on Linux. macOS has one local engine, SenseVoice, not yet tried with a real microphone; the Windows frontend has no voice. Qwen3-ASR is tested at the protocol layer only.",
       link: { text: "How multi-engine voice works", href: "/en-US/architecture/multi-engine-speech/" },
     },
     extend: {
@@ -656,7 +675,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         { title: "Set the order", text: "The order in `pinyin_engines` and `speech_engines` is the priority; left out, it follows the priority each engine declares." },
         { title: "Switch it on and off", text: "Pinyin engines can be turned off for a while in the settings panel, from the next composition, with no restart." },
       ],
-      also: "Also yours to adjust: hotwords and voice corrections, and five themes for the candidate card, each with a matched light and dark.",
+      also: "Also yours to adjust: hotwords and voice corrections. The candidate card has five built-in themes, each with a matched light and dark, and the settings panel can search the theme site and install more.",
       caveat: "Pinshuo mini connects only Wanxiang for pinyin by default; further engines need their data prepared and registered by you.",
       links: [
         { text: "Protocols and contracts", href: "/en-US/architecture/protocols/" },
@@ -681,12 +700,16 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 2 },
       { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "Local speech recognition", tag: "local CPU", speech: 3 },
       { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 4 },
+      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe, realtime", tag: "audio goes to the cloud", speech: 5 },
+      { id: "tinyasr", name: "tinyasr", badge: "T", desc: "Experimental, build it yourself", tag: "local CPU", speech: 6 },
     ],
     ledgerCaption: "How far it is verified, as it is",
     ledgerHead: ["Subject", "Scope", "How far it is verified"],
     ledger: [
       ["Fusing several pinyin engines", "Gateway", "Verified with fake backends and unit tests; never tested with several real pinyin engines"],
       ["Qwen3-ASR", "Voice", "Tested at the protocol layer only"],
+      ["macOS frontend", "Pinyin", "On a real Mac only typing pinyin in TextEdit was checked; the rest of the acceptance list has not run"],
+      ["macOS voice", "Voice", "Tested with synthesized audio only, never with a real microphone (decision 0085, Proposed)"],
     ],
     principlesTitle: "A few rules that stay put",
     principles: [
@@ -701,11 +724,13 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       "Several pinyin engines asked at once and fused, with each candidate marked by who gave it",
       "Multi-engine voice, with a selection card when results differ",
       "Backend registry, capability discovery, health checks, timeouts and fallback",
-      "A Windows pinyin frontend (first version: a thin TSF DLL plus a proxy process)",
-      "A macOS pinyin frontend (first version: InputMethodKit with the system candidate window)",
+      "A Windows pinyin frontend (a thin TSF DLL plus a proxy process, with the UI helper)",
+      "A macOS frontend with pinyin and voice (InputMethodKit, with the UI helper)",
+      "Event export, the collector and the records center",
+      "Pinyin on Linux without containers, and a Gateway on another machine of the LAN",
     ],
     todoTitle: "Not done",
-    todo: ["Checking the macOS frontend on a real Mac", "Voice on Windows and macOS", "The Gateway's outbound egress", "Reducer and the downstream record centre"],
+    todo: ["The remaining macOS acceptance, signing and notarization", "Voice on Windows", "The Reducer"],
     cta: {
       title: "Get Pinshuo",
       text: `Both Pinshuo mini (v${MINI_VERSION}) and the full version (v${FULL_VERSION}) now have official releases on GitHub Releases and multiple package platforms. GitHub Releases also lists non-official pre-releases and test tags—pick the Latest official release.`,
@@ -774,7 +799,7 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         "full-windows": {
           title: "The full version on Windows is pinyin only",
           version: `v${FULL_VERSION}`,
-          why: "Voice works on Linux only for now. The first Windows frontend of the full version has pinyin only, no voice yet.",
+          why: "There is no voice on Windows yet. The full version's Windows frontend is pinyin only, with the candidate card and floating toolbar drawn by the UI helper.",
           before: [
             "For voice: change the system above to Linux.",
             "To type pinyin on Windows: Pinshuo mini is also pinyin only, and you can install that instead.",
@@ -782,13 +807,26 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
           primary: { text: "Pinyin only: pick Pinshuo mini", switchTo: "mini" },
           secondary: { text: "Full version install on Windows", href: "/en-US/download/#install-the-windows-frontend" },
         },
-        mac: {
-          title: "The full version on macOS: pinyin only, not yet checked",
+        "mini-mac": {
+          title: "Install Pinshuo mini",
+          version: `v${MINI_VERSION}`,
+          why: "Pinyin only. There is a macOS version from 0.6.0; the download holds the input method, and the services run in containers.",
+          before: [
+            "You need a container runtime (Docker Desktop, OrbStack, Colima or Podman) and Git.",
+            "The app has no Developer ID signature or notarization, so you remove the quarantine mark yourself.",
+            "Chinese was typed with it on one arm64 Mac; candidate selection, paging and several applications were not checked.",
+          ],
+          primary: { text: "Pinshuo mini on macOS", href: "/en-US/mini-install/#macos" },
+          secondary: { text: "Download from releases", href: "@mini-releases" },
+        },
+        "full-mac": {
+          title: "The full version on macOS: pinyin and voice, partly checked",
           version: `v${FULL_VERSION}`,
-          why: "The full version has a macOS frontend from v0.14.1 on. Its first version is pinyin only, and nobody has typed with it on a real Mac yet. Pinshuo mini has no macOS version.",
+          why: "Voice and the UI helper are there from v0.20.0. On a real Mac only pinyin typing was checked; voice has not been tried with a real microphone.",
           before: [
             "First start the Gateway and Wanxiang with the setup script in Docker Desktop, OrbStack or Podman, then install the pkg.",
-            "The pkg is unsigned, so the first time you open it you have to allow it under Privacy & Security.",
+            "Voice needs a SenseVoice image built from source on the Mac.",
+            "The pkg is unsigned, so allow it under Privacy & Security the first time.",
           ],
           primary: { text: "Install Pinshuo on macOS", href: "/en-US/user-guide/macos-install/" },
           secondary: { text: "Project repository", href: "@repo" },
@@ -817,8 +855,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
         ["Pinyin engines", "Wanxiang as the one default backend; it can be swapped for Rime Ice, Rime Frost, Qingjian or libime", "Several backends offer candidates at once, fused into one (tested only with fake backends)"],
         ["Voice", "None", "Several engines recognise at once; merged when they agree, a selection card when they do not"],
         ["Candidate window", "The input framework's own window; no UI helper", "The UI helper draws candidate cards, the voice panel and the selection card (prototype)"],
-        ["Platforms", "Linux (fcitx5 5.1.9 or later, IBus) and Windows (TSF)", "Linux (fcitx5, IBus); the Windows and macOS frontends have pinyin only for now"],
-        ["Packages", "pinshuo-mini-fcitx5, pinshuo-mini-ibus (COPR, PPA, APT, AUR, RPM/DEB, one-command script) and Windows installer", "Split into common, pinyin and voice, plus pinshuo-ui (COPR, PPA, APT, AUR, RPM/DEB, script), a Windows installer and a macOS pkg"],
+        ["Platforms", "Linux (fcitx5 5.1.9 or later, IBus), Windows (TSF), macOS", "Linux (fcitx5, IBus) and macOS (pinyin and voice); Windows is pinyin only"],
+        ["Packages", "pinshuo-mini-fcitx5, pinshuo-mini-ibus (COPR, PPA, APT, AUR, RPM/DEB, one-command script), Windows installer, macOS zip", "Split into common, pinyin and voice, plus pinshuo-ui and pinshuo-services (COPR, PPA, APT, RPM/DEB, script), a Windows installer and a macOS pkg"],
         ["Maturity", `v${MINI_VERSION} official release is out (expanding real-desktop testing)`, `v${FULL_VERSION} official release is out; end to end on Linux; multi-engine fusion tested only with fake backends`],
       ],
       shared: "Both are Apache-2.0 and both use Wanxiang's schema and dictionary. Pinshuo mini does not make pinyin candidates more accurate; it is shorter and easier to try.",
