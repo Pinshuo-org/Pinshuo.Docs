@@ -1,0 +1,103 @@
+---
+title: "记录中心:开启、查看和隐私"
+description: "记录中心按天统计拼说的输入和输出,比较拼音候选和语音引擎,还能列出留存的语音。本页写怎么在 Linux 上开启、每个页面看什么、数据存在哪里、怎么关掉。"
+sidebar:
+  order: 10
+---
+
+import { Aside } from "@astrojs/starlight/components"
+import RecordsFigure from "../../../components/RecordsFigure.astro"
+import { DEMO_URL, REPO_URL } from "../../../../site.config.mjs"
+
+记录中心是一个只读网页,回答"每天打了多少字、拼音选得准不准、几个语音引擎谁更靠谱"。它的原理和统计口径见[架构里的记录中心](/architecture/records-center/),本页只写怎么用。想先看看长什么样,可以打开<a href={`${DEMO_URL}/records/`}>在线演示里的记录中心</a>,数据是编的。
+
+<RecordsFigure name="records-overview" lang="zh" alt="记录中心的概览页:今日输出和每日趋势,下面是拼音质量、语音引擎对比、按小时分布和数据状态四个面板" />
+
+## 能不能用
+
+记录中心的镜像没有随版本发布,一键安装脚本也不装它。目前要在 Linux 上克隆<a href={REPO_URL}>产品仓库</a>,用 `deploy/pinshuo.sh` 构建和运行整套服务(需要 rootless podman)。
+
+数据链路有三段,缺一段页面就没有数据:
+
+1. **Gateway 导出事件。** 配置里写了 `export_listen` 才导出。
+2. **收集服务 `pinshuo-collector`** 把事件按天写成文件,默认在 `~/.local/share/pinshuo/collector`。
+3. **记录中心 `pinshuo-records`** 只读这个目录,提供网页。
+
+<Aside type="caution" title="仓库自带的配置默认开着采集和录音留存">
+`deploy/gateway.toml` 里 `export_listen`、语音录音留存(`speech_audio_retain_dir`)和评测语料(`speech_corpus`)三行都没有注释掉。直接用这份配置启动,这些功能就是开着的。先看一遍[会存下什么](#会存下什么),不想要的行删掉或注释掉,或者用环境变量 `PINSHUO_GATEWAY_CONFIG` 指向你自己的配置文件。
+</Aside>
+
+## 开启
+
+在产品仓库根目录:
+
+```bash
+bash deploy/pinshuo.sh build gateway      # 已经构建过可以跳过
+bash deploy/pinshuo.sh build collector
+bash deploy/pinshuo.sh build records
+bash deploy/pinshuo.sh down               # 停掉正在运行的整套服务
+bash deploy/pinshuo.sh up
+```
+
+然后打开 `http://127.0.0.1:8787`。端口可以用 `PINSHUO_RECORDS_PORT` 改。`build` 不带参数时不包含收集服务和记录中心,所以两个都要单独构建;镜像不存在时,`up` 只打印一行提示并跳过它们。
+
+用过几次输入法,页面上才有数字。没有数据时,先看收集服务和记录中心有没有在运行:
+
+```bash
+bash deploy/pinshuo.sh status
+bash deploy/pinshuo.sh logs collector
+bash deploy/pinshuo.sh logs records
+```
+
+只重建了记录中心时,用 `bash deploy/pinshuo.sh restart-records` 重启它就够了,不影响 Gateway 和后端。
+
+## 页面里有什么
+
+左侧菜单分组如下。右上角可以把统计范围换成近 7、30 或 90 天(词汇、语音记录和数据状态不按时间范围)。页面有中英文和亮暗主题切换。
+
+| 菜单 | 页面 | 看什么 |
+| --- | --- | --- |
+| 概览 | 概览 | 今日输出、拼音质量、语音引擎对比、按小时分布、数据状态五个面板,点开进详情 |
+| 输入输出统计 | 每日输出、每日输入、按天明细、按小时分布 | 每天上屏了多少字,打了多少拼音字母、说了多少段 |
+| 质量与对比 | 拼音质量、语音引擎对比 | 首选命中率、撤销率、选中的词排第几;几个引擎多久一致一次、各自用时和失败次数 |
+| 引擎表现 | 拼音候选来源、语音被选引擎、语音选定方式 | 选中的词来自哪个后端,选中的语音来自哪个引擎,是自动定的还是你点的 |
+| 词汇统计 | 全部、中文、英文词汇 | 上屏文字里出现得多的词,可以搜索和翻页 |
+| 语音记录 | 语音记录 | 留存的每一句:时间、最终文字、各引擎听到的文字,可以播放 |
+| 数据状态 | 数据状态 | 最近一次事件的时间、事件文件和决策数、Gateway 重启和丢失的事件 |
+
+读数字时注意两点:
+
+- **语音引擎的选中率**只算你自己决定过的选择卡,自动选定的不算,因为它说明不了哪个引擎对。手动决定不足 20 次时页面不给推荐。
+- **有断档时**(Gateway 重启或缓冲被覆盖),这段时间的统计偏低,数据状态页会写明原因。
+
+词汇统计里看到常说、常打的词,可以自己加进热词或个人词库,用 `pinshuo voice-hotword add` 或 `pinshuo lexicon add`。目前没有自动把记录变成词表的功能(决策 0059 是 Proposed,还没有代码)。
+
+## 语音记录页
+
+这一页只有挂载了录音目录才有内容。按上面的默认目录,在留存过录音之后运行一次 `bash deploy/pinshuo.sh restart-records`,脚本发现 `~/.local/share/pinshuo/history/audio` 存在就会只读挂载它。
+
+只有 Gateway 自己采集音频的语音引擎能留下录音(声明了 `audio-input` 的引擎;用 `deploy/pinshuo.sh` 部署时,设置环境变量 `PINSHUO_AUDIO_INPUT=1` 让语音容器改用推送的音频)。页面上没有删除和下载按钮,删除和导出用命令行 `pinshuo voice-audio`。
+
+## 会存下什么
+
+| 内容 | 由哪一项打开 | 位置 |
+| --- | --- | --- |
+| 事件:拼音字母、候选、上屏文字、各语音引擎听到的文字 | `export_listen` | `~/.local/share/pinshuo/collector`(目录权限 0700) |
+| 语音录音(Opus 文件) | `speech_audio_retain_dir` | `~/.local/share/pinshuo/history/audio`(0700) |
+| 评测语料:你在选择卡上确认过的句子 | `speech_corpus` | `~/.local/share/pinshuo/history/speech-corpus.jsonl`(0600) |
+
+密码框里的输入不记录。这些文件只在本机,没有加密。录音默认保留 30 天,总量超过 256 MiB 时从最旧的删起。
+
+临时停掉某一项,不用改配置文件,下一次输入前生效:
+
+```bash
+pinshuo config set tap-decision-log off      # 停止记录事件
+pinshuo config set tap-audio-retention off   # 停止留存录音
+pinshuo config set tap-eval-corpus off       # 停止写评测语料
+```
+
+`pinshuo config unset <名字>` 恢复为跟随 Gateway 配置。已经存下的文件不会被删:事件文件直接删掉 `collector` 目录里的 `events-*.jsonl`,录音用 `pinshuo voice-audio clear`。彻底关掉采集,删掉 `gateway.toml` 里的 `export_listen` 行并重启 Gateway。
+
+## 谁能看到
+
+记录中心没有登录和认证。脚本默认只在本机回环地址上发布端口;为了让本机的反向代理能访问,它还会发布到 `docker0` 地址(有的话),由 `PINSHUO_RECORDS_PROXY_BIND` 控制。要让别的设备访问,请放在带认证的反向代理后面:语音记录页会显示文字、播放你的声音,放开访问就等于把这些一起放开。页面可以作为 PWA 安装(需要 HTTPS),`/api/` 的数据不做缓存。

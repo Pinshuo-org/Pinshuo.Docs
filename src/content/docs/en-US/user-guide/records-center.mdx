@@ -1,0 +1,103 @@
+---
+title: "Records center: turning it on, reading it, privacy"
+description: "The records center counts what Pinshuo takes in and puts out each day, compares pinyin candidates and speech engines, and lists retained utterances. This page covers turning it on under Linux, what each page shows, where the data lives and how to switch it off."
+sidebar:
+  order: 10
+---
+
+import { Aside } from "@astrojs/starlight/components"
+import RecordsFigure from "../../../../components/RecordsFigure.astro"
+import { DEMO_URL, REPO_URL } from "../../../../../site.config.mjs"
+
+The records center is a read-only web page that answers "how much did I type each day, how often was the first pinyin candidate right, and which speech engine is more reliable". How it works and how each number is computed is on [Records center in the architecture section](/en-US/architecture/records-center/); this page is about using it. To see it first, open the <a href={`${DEMO_URL}/records/`}>records center in the online demo</a>, which shows made-up data.
+
+<RecordsFigure name="records-overview" lang="en" alt="The records center overview: today's output with the daily trend, and below it the pinyin quality, speech engine comparison, hour of day and data status panels" />
+
+## Can you use it
+
+The records center image is not published with releases, and the one-command install script does not install it. For now you clone the <a href={REPO_URL}>product repository</a> on Linux and build and run the whole stack with `deploy/pinshuo.sh` (rootless podman required).
+
+The data passes through three parts. If any of them is missing, the page stays empty:
+
+1. **The Gateway exports events.** It does so only when `export_listen` is set in its config.
+2. **The collector, `pinshuo-collector`,** writes the events to one file per day, by default in `~/.local/share/pinshuo/collector`.
+3. **The records center, `pinshuo-records`,** reads that directory and serves the page.
+
+<Aside type="caution" title="The bundled config turns collection and audio retention on">
+In `deploy/gateway.toml` the lines `export_listen`, speech audio retention (`speech_audio_retain_dir`) and the evaluation corpus (`speech_corpus`) are all uncommented. If you start with this file as it is, those features are on. Read [What gets stored](#what-gets-stored) first, then delete or comment out the lines you do not want, or point the `PINSHUO_GATEWAY_CONFIG` environment variable at your own config file.
+</Aside>
+
+## Turn it on
+
+From the root of the product repository:
+
+```bash
+bash deploy/pinshuo.sh build gateway      # skip if already built
+bash deploy/pinshuo.sh build collector
+bash deploy/pinshuo.sh build records
+bash deploy/pinshuo.sh down               # stop the running stack
+bash deploy/pinshuo.sh up
+```
+
+Then open `http://127.0.0.1:8787`. `PINSHUO_RECORDS_PORT` changes the port. A plain `build` with no target leaves out the collector and the records center, so build both on their own. When an image is missing, `up` prints a notice and skips it.
+
+The numbers appear after you have used the input method a few times. If there is no data, check that the collector and the records center are running:
+
+```bash
+bash deploy/pinshuo.sh status
+bash deploy/pinshuo.sh logs collector
+bash deploy/pinshuo.sh logs records
+```
+
+After rebuilding only the records center, `bash deploy/pinshuo.sh restart-records` restarts it and leaves the Gateway and backends alone.
+
+## What the pages show
+
+The menu on the left is grouped as below. The control at the top right switches the statistics window between the last 7, 30 and 90 days (vocabulary, utterances and data status do not use it). The page has English and Chinese, and light and dark themes.
+
+| Menu | Pages | What you see |
+| --- | --- | --- |
+| Overview | Overview | Five panels: today's output, pinyin quality, speech engines, hour of day and data status. Click one for details |
+| Input and output statistics | Daily output, Daily input, Daily breakdown, Hour of the day | Characters committed per day, pinyin letters typed and utterances spoken |
+| Quality and comparison | Pinyin quality, Speech engine comparison | First-choice rate, undo rate, rank of the chosen word; how often engines agree, their answer times and failures |
+| Engine performance | Pinyin candidate sources, Speech engines chosen, Speech selection modes | Which backend the chosen word came from, which engine the chosen speech text came from, whether it was picked automatically or by you |
+| Vocabulary stats | All words, Chinese words, English words | Words that show up often in committed text, with search and paging |
+| Utterances | Utterances | Each retained utterance: time, final text, what each engine heard, and a player |
+| Data status | Data status | Time of the latest event, event files and decision counts, Gateway restarts and lost events |
+
+Two things to keep in mind when reading the numbers:
+
+- **An engine's pick rate** counts only the choice cards you decided yourself. Automatic choices are left out because they say nothing about which engine was right. With fewer than 20 decisions by hand, the page recommends no engine.
+- **When there is a gap** (the Gateway restarted or the buffer was overwritten), the numbers for that period are low, and the data status page says why.
+
+If a word you often say or type shows up in the vocabulary pages, you can add it yourself with `pinshuo voice-hotword add` or `pinshuo lexicon add`. Turning records into vocabulary automatically does not exist yet (decision 0059 is Proposed and has no code).
+
+## The utterances page
+
+This page has content only when the audio directory is mounted. With the default directory, after some audio has been retained, run `bash deploy/pinshuo.sh restart-records` once; when the script finds `~/.local/share/pinshuo/history/audio` it mounts it read-only.
+
+Only speech engines whose audio the Gateway captures itself leave recordings (engines that declare `audio-input`; with `deploy/pinshuo.sh`, set `PINSHUO_AUDIO_INPUT=1` so the speech containers take pushed audio). The page has no delete or download buttons. Delete and export with the `pinshuo voice-audio` command.
+
+## What gets stored
+
+| Content | Turned on by | Location |
+| --- | --- | --- |
+| Events: pinyin letters, candidates, committed text, what each speech engine heard | `export_listen` | `~/.local/share/pinshuo/collector` (directory mode 0700) |
+| Speech recordings (Opus files) | `speech_audio_retain_dir` | `~/.local/share/pinshuo/history/audio` (0700) |
+| Evaluation corpus: sentences you confirmed on a choice card | `speech_corpus` | `~/.local/share/pinshuo/history/speech-corpus.jsonl` (0600) |
+
+Input in password fields is not recorded. These files stay on your machine and are not encrypted. Recordings are kept for 30 days by default, and the oldest are deleted when the total passes 256 MiB.
+
+To stop one of these for a while without editing the config, effective before your next input:
+
+```bash
+pinshuo config set tap-decision-log off      # stop recording events
+pinshuo config set tap-audio-retention off   # stop keeping audio
+pinshuo config set tap-eval-corpus off       # stop writing the corpus
+```
+
+`pinshuo config unset <name>` goes back to following the Gateway config. Files already stored are not removed: delete the `events-*.jsonl` files in the `collector` directory, and clear recordings with `pinshuo voice-audio clear`. To switch collection off for good, remove the `export_listen` line from `gateway.toml` and restart the Gateway.
+
+## Who can see it
+
+The records center has no login and no authentication. The script publishes the port on the host loopback; so that a local reverse proxy can reach it, it also publishes on the `docker0` address when there is one, which `PINSHUO_RECORDS_PROXY_BIND` controls. To let other devices in, put it behind a reverse proxy with authentication: the utterances page shows text and plays your voice, so opening access opens those too. The page can be installed as a PWA (needs HTTPS), and data under `/api/` is never cached.
