@@ -50,6 +50,8 @@ The UI helper draws the card (see [The UI helper](/en-US/architecture/ui-helper/
 - `CONFIRM` confirms one item.
 - Esc is still `SpeechCancel`, meaning none of them.
 
+The card lines up the differing characters of the lanes in columns. From v0.20.0 they are coloured by reading: lanes that read a spot the same way share a colour, different readings get different colours, and the reading most engines gave is amber.
+
 The countdown is 3 seconds plus 1.4 times log2 of the number of differing characters, at most 10 seconds, and it stops once the user moves the highlight. When it runs out the Gateway picks the highest-priority lane itself and pushes `SpeechFinal`. A frontend that records learning data must remember that an automatic choice and a human one look the same in the events, so a countdown pick must not be taken as the user's judgement.
 
 ## Choosing engines per press
