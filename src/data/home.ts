@@ -10,7 +10,7 @@ export interface RosterEngine {
   badge: string
   desc: string
   tag?: string
-  /** 1-based priority in `pinyin_engines` / `speech_engines` of the product repository's deploy/gateway.toml. */
+  /** 1-based default rank: the priorities set in the product repository's deploy/gateway.toml and deploy/pinshuo.sh (lower number there wins). */
   pinyin?: number
   speech?: number
 }
@@ -254,12 +254,12 @@ const PINYIN_LANES = (names: { wanxiang: string; a: string; b: string }, badges:
   },
 ]
 
-// Illustrative speech results for one utterance. Priority follows speech_engines.
+// Illustrative speech results for one utterance. Order follows the default speech priority of deploy/pinshuo.sh (network recognizers first).
 const VOICE_LANES = (names: { qwen: string; funasr: string; sensevoice: string; azure: string }): VoiceLane[] => [
-  { id: "qwen", name: names.qwen, badge: "Q", color: COLORS.qwen, text: "下午三点开会" },
-  { id: "funasr", name: names.funasr, badge: "F", color: COLORS.funasr, text: "下午3点开会。" },
+  { id: "azure", name: names.azure, badge: "A", color: COLORS.azure, text: "下午三点开会" },
   { id: "sensevoice", name: names.sensevoice, badge: "S", color: COLORS.sensevoice, text: "下午三点开会" },
-  { id: "azure", name: names.azure, badge: "A", color: COLORS.azure, text: "下午三点开会议" },
+  { id: "funasr", name: names.funasr, badge: "F", color: COLORS.funasr, text: "下午3点开会。" },
+  { id: "qwen", name: names.qwen, badge: "Q", color: COLORS.qwen, text: "下午三点开会议" },
 ]
 
 export const HOME: Record<HomeLocale, HomeCopy> = {
@@ -387,11 +387,11 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterNew: { title: "你的引擎", text: "一个新容器,让 Gateway 认识它" },
     roster: [
       { id: "wanxiang", name: "万象", badge: "万", desc: "Rime 引擎,万象拼音方案", tag: "开源", pinyin: 1 },
-      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 1 },
-      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 2 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX 模型", tag: "本机 CPU", speech: 5 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "本机 CPU", speech: 4 },
       { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "本地语音识别", tag: "本机 CPU", speech: 3 },
-      { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 4 },
-      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe 实时转写", tag: "音频上传云端", speech: 5 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "流式识别", tag: "音频上传云端", speech: 1 },
+      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe 实时转写", tag: "音频上传云端", speech: 2 },
       { id: "tinyasr", name: "tinyasr", badge: "T", desc: "实验,需自己构建", tag: "本机 CPU", speech: 6 },
     ],
     ledgerCaption: "验证到哪一步,照实写",
@@ -561,6 +561,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { title: "下载与安装", text: "各平台的安装包、校验方法、安装步骤,以及各后端怎么准备。", href: "/download/" },
       { title: "产品概览", text: "拼说是什么,由哪些部分组成,以及目前做到哪一步。", href: "/product-overview/" },
       { title: "架构总览", text: "前端、界面辅助进程、Gateway 和后端怎样连在一起。", href: "/architecture/overview/" },
+      { title: "使用指南", text: "引擎部署、词表、记录中心、命令行和排错。先从语音引擎与部署看起。", href: "/user-guide/speech-engines/" },
+      { title: "排错", text: "打不出字、引擎没起来时从这里查。", href: "/user-guide/troubleshooting/" },
       { title: "多引擎语音", text: "说话时几个引擎同时识别,一致就合并,不一致就让你选。", href: "/architecture/multi-engine-speech/" },
       { title: "协议与契约", text: "client、engine、ui、ingest 四份契约的范围和演进规则。", href: "/architecture/protocols/" },
       { title: "决策记录", text: "为什么是原生前端加容器后端,为什么是 gRPC。", href: "/decisions/" },
@@ -696,11 +698,11 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
     rosterNew: { title: "Your engine", text: "A new container the Gateway can find" },
     roster: [
       { id: "wanxiang", name: "Wanxiang", badge: "万", desc: "Rime engine, Wanxiang schema", tag: "open source", pinyin: 1 },
-      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 1 },
-      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 2 },
+      { id: "qwen", name: "Qwen3-ASR", badge: "Q", desc: "ONNX model", tag: "local CPU", speech: 5 },
+      { id: "funasr", name: "Fun-ASR-Nano", badge: "F", desc: "sherpa-onnx", tag: "local CPU", speech: 4 },
       { id: "sensevoice", name: "SenseVoice", badge: "S", desc: "Local speech recognition", tag: "local CPU", speech: 3 },
-      { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 4 },
-      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe, realtime", tag: "audio goes to the cloud", speech: 5 },
+      { id: "azure", name: "Azure Speech", badge: "A", desc: "Streaming recognition", tag: "audio goes to the cloud", speech: 1 },
+      { id: "azurelive", name: "Azure Live", badge: "L", desc: "gpt-live-transcribe, realtime", tag: "audio goes to the cloud", speech: 2 },
       { id: "tinyasr", name: "tinyasr", badge: "T", desc: "Experimental, build it yourself", tag: "local CPU", speech: 6 },
     ],
     ledgerCaption: "How far it is verified, as it is",
@@ -870,6 +872,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       { title: "Download and Install", text: "Packages for each platform, how to verify them, how to install, and how to prepare each backend.", href: "/en-US/download/" },
       { title: "Product Overview", text: "What Pinshuo is, what it is made of, and how far it has got.", href: "/en-US/product-overview/" },
       { title: "Architecture", text: "How the frontend, UI helper, Gateway and engines connect.", href: "/en-US/architecture/overview/" },
+      { title: "User guide", text: "Engine deployment, vocabulary, records center, command line and troubleshooting. Starts at speech engines.", href: "/en-US/user-guide/speech-engines/" },
+      { title: "Troubleshooting", text: "Where to look when nothing types or an engine does not start.", href: "/en-US/user-guide/troubleshooting/" },
       { title: "Multi-engine voice", text: "Several engines recognise at once; merge when they agree, ask when they do not.", href: "/en-US/architecture/multi-engine-speech/" },
       { title: "Protocols and contracts", text: "The scope and evolution rules of the client, engine, ui and ingest contracts.", href: "/en-US/architecture/protocols/" },
       { title: "Decision records", text: "Why native frontends with container backends, and why gRPC.", href: "/en-US/decisions/" },

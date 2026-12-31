@@ -29,7 +29,7 @@ Linux 可以用一键脚本,或从 COPR、PPA、APT、AUR 装包;Windows 运行�
 
 ## 有哪些引擎可以用?
 
-拼音:万象(基于 Rime,开源)。语音:Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)、Azure Speech 和 Azure 的实时转写 `azurelive`(云服务,会上传录音);另有实验性的 `tinyasr`,决策还是 Proposed,没有发布镜像,要自己构建。万象默认不启动,需要在编排里单独带上;各引擎的验证程度不同,见[产品概览](/product-overview/)里的验证状态。
+拼音:万象(基于 Rime,开源)。语音:Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)、Azure Speech 和 Azure 的实时转写 `azurelive`(云服务,会上传录音);另有实验性的 `tinyasr`,决策还是 Proposed,没有发布镜像,要自己构建。万象默认不启动,需要在编排里单独带上;各引擎的验证程度不同,见[产品概览](/product-overview/)里的验证状态。每个引擎要准备什么见[语音引擎与部署](/user-guide/speech-engines/),拼音引擎的开关和顺序见[拼音引擎与融合](/user-guide/pinyin-engines/)。
 
 ## 一个后端不可用,会影响输入吗?
 
@@ -84,4 +84,4 @@ Gateway 把对应能力标为不可用,在后台重连,恢复后自动可用。�
 
 ## 在哪里反馈问题?
 
-在项目仓库的<a href={ISSUES_URL}>问题页</a>。
+先按[排错](/user-guide/troubleshooting/)查一遍。还解决不了,到项目仓库的<a href={ISSUES_URL}>问题页</a>反馈。

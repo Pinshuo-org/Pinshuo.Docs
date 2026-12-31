@@ -29,6 +29,10 @@ The order is the priority, and it is written in `pinyin_engines` and `speech_eng
 
 How the parts fit together is in the [architecture overview](/en-US/architecture/overview/), and what each component depends on is in [Components and dependencies](/en-US/architecture/components/). The reasoning behind each choice is in the [decision records](/en-US/decisions/).
 
+## Using it
+
+Once it is installed, the user guide is organised by task: [voice input](/en-US/user-guide/voice-input/), [speech engines and deployment](/en-US/user-guide/speech-engines/), [voice post-processing and translation](/en-US/user-guide/voice-postprocess/), [pinyin engines and fusion](/en-US/user-guide/pinyin-engines/), [vocabulary and personal lexicon](/en-US/user-guide/vocabulary/), [records center](/en-US/user-guide/records-center/), [command line](/en-US/user-guide/command-line/), [settings](/en-US/user-guide/settings/), [custom themes](/en-US/user-guide/custom-themes/) and [troubleshooting](/en-US/user-guide/troubleshooting/).
+
 ## How far it has got
 
 The end-to-end path today is on Linux: the fcitx5 and IBus frontends talk gRPC to the Gateway, and the Gateway talks the engine protocol to the engine containers. Pinyin and voice share one session. The Gateway provides engine registration, capability discovery, health checks, timeouts and degradation, and both pinyin and voice can run several engines at once. The vocabulary (hot words and voice corrections) is independent of the engine: the Gateway replaces text locally and then sends it on to the engines that can use it. The system tray shows the state of the Gateway and each engine. The UI helper is a prototype and places the card next to the caret on KDE Wayland and X11. The Windows and macOS packages carry the UI helper too. From v0.20.0 the Gateway can also run on another machine at home, with the frontend reaching it over plain TCP on the LAN (decision 0086, Proposed; there is no authentication, so a firewall has to restrict who can connect).

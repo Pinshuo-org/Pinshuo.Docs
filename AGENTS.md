@@ -19,7 +19,7 @@
 | `src/data/` | 数据文件。`release-notes/index.json` 目前是空列表 |
 | `src/i18n/locales/` | UI 文案的 YAML 源(`en-US` 为基准,`zh-CN` 为目标);`src/i18n/generated/` 是生成物,不要手改 |
 | `src/integrations/starlight-blog-no-tags/` | 本地博客集成,不生成标签路由 |
-| `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,最初取自产品仓库 `docs/architecture/`(svg 和 png 一起复制)。产品仓库的 svg 在 2026-12-18 已改成英文,本站的是中文,不要直接覆盖;`pinshuo-usecases.svg` 的文字在本站单独改过,同名 png 没有跟着改(页面只引用 svg) |
+| `src/assets/architecture/` | 架构图、用例图和多引擎语音时序图,最初取自产品仓库 `docs/architecture/`(svg 和 png 一起复制)。产品仓库的 svg 在 2026-12-18 已改成英文,本站的是中文,不要直接覆盖;`pinshuo-usecases.svg` 的文字在本站单独改过,同名 png 没有跟着改(页面只引用 svg)。架构总图 `pinshuo-architecture.svg` 按 v0.20.0 改过 macOS、语音后端、事件导出和记录中心几处文字(直接改 svg,`.png` 没有重生成),中英文页面共用这一张 |
 | `src/assets/mini/` | 拼说mini 的 9 张图(AVIF,中英文各一份),是产品仓库 `pinshuo-mini` 的 `docs/images/` 的副本,改图时两边同步。页面里用 `src/components/MiniFigure.astro` 引用,不要用 Markdown 图片语法(Astro 会把它转成 WebP,站点要的是 AVIF) |
 | `src/assets/records/` | 记录中心总览页的截图(AVIF,中英文各一份),用产品仓库 `repos/pinshuo` 的 `records/web` 配合合成数据(不用真实使用记录)在 1280 宽、亮色主题下截的;记录中心页面改版后重拍。页面里用 `src/components/RecordsFigure.astro` 引用,不要用 Markdown 图片语法(理由同 `mini`) |
 | `src/components/home/InstallGuide.astro` | 首页「该装拼说mini,还是完整版」:两个问题(要什么、什么系统)得到一张结果卡和一条可复制的安装命令,下面画出装完得到的部件。文案在 `src/data/home.ts` 的 `installGuide`(中英各一份);命令由 `site.config.mjs` 的 `MINI_SCRIPT_URL`、`INSTALL_SCRIPT_URL` 拼出,改安装方式时和 `mini-install.mdx`、`download.mdx` 一起改。不依赖脚本,脚本只负责按浏览器预选系统和复制按钮;样式在 `src/styles/install-guide.css` |
