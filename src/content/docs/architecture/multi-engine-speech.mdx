@@ -70,7 +70,7 @@ Gateway 可以让几个语音引擎同时识别同一段话:长按录音时每�
 - 优先级只来自配置顺序。不做"记住用户常选哪个引擎、据此调整优先级"。
 - 每次按住都同时占用所有选中的引擎。识别服务里没有互斥,所以适配后端不声明独占。多个引擎同时读麦克风,CPU 和费用(Azure 这类云服务)都按引擎数乘。
 - Qwen 的识别服务没有在测试机上运行,适配后端只用假 JSON 服务测过它的协议部分。
-- Azure 需要联网并会上传录音,按引擎数乘的费用和隐私影响要自己评估;SenseVoice、Fun-ASR 和 Qwen3-ASR 在本机 CPU 上运行,不上传音频。
+- Azure 和 `azurelive` 需要联网并会上传录音,按引擎数乘的费用和隐私影响要自己评估;SenseVoice、Fun-ASR、Qwen3-ASR 和实验性的 `tinyasr` 在本机 CPU 上运行,不上传音频。`azurelive` 是另一个 Azure 引擎,走 `gpt-live-transcribe` 的实时接口(决策 0077);`tinyasr` 的决策 0084 还是 Proposed,没有发布镜像。
 
 ## 可调项
 

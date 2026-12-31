@@ -12,7 +12,7 @@ The contracts are independent of any programming language; the implementations l
 | `protocol/client/` | Frontend ↔ Gateway | Contains `client.proto`. Service state (available, degraded, unavailable) is reported per capability |
 | `protocol/engine/` | Gateway ↔ pinyin and voice engines | Contains `engine.proto`. An engine declares capabilities with `GetCapabilities` and reports health with `GetHealth`. This contract decides whether an engine can be replaced |
 | `protocol/ui/` | Frontend ↔ UI helper | Contains `ui.proto`. The frontend sends the whole UI state and the helper answers with a result. See [The UI helper](/en-US/architecture/ui-helper/) |
-| `protocol/ingest/` | Gateway → a future Reducer | Reserved, notes only |
+| `protocol/ingest/` | A downstream such as the collector ↔ Gateway | Contains `ingest.proto`. Decision event export: the Gateway keeps events in a bounded in-memory buffer that the downstream pulls from; off by default (decision 0049) |
 
 ## The main calls
 
@@ -23,6 +23,7 @@ The contracts are independent of any programming language; the implementations l
 | `OpenSession`, `CloseSession`, `GetCapabilities` | Session and capability queries |
 | `PinyinKey`, `PinyinPage`, `PinyinSelect`, `PinyinReset` | Pinyin keystroke, paging, picking, reset |
 | `SpeechPress`, `SpeechRelease`, `SpeechCancel` | Voice press, release, cancel |
+| `SpeechAudioUpload` | Client stream: uploads audio when the frontend records it (macOS uses this, decision 0085) |
 | `SpeechChoose` | Move the highlight or confirm on the multi-engine choice card |
 | `SessionEvents` | Server stream: capability state, voice phase, level, drafts, final text, per-lane state, the choice card |
 
@@ -32,11 +33,11 @@ The contracts are independent of any programming language; the implementations l
 
 ## Transport
 
-`client`, `engine` and `ui` use gRPC, with the contracts described in Protocol Buffers. The reasons are that streamed events (keystrokes, voice state, drafts) suit bidirectional streams, that a `.proto` is language-independent, and that the HTTP/2 connection is persistent. Between the frontend and the Gateway the default is a local Unix socket (permissions 0600), and loopback TCP is also supported; the UI protocol uses a local socket.
+`client`, `engine` and `ui` use gRPC, with the contracts described in Protocol Buffers. The reasons are that streamed events (keystrokes, voice state, drafts) suit bidirectional streams, that a `.proto` is language-independent, and that the HTTP/2 connection is persistent. Between the frontend and the Gateway the default is a local Unix socket (permissions 0600), and loopback TCP is also supported (from v0.20.0 a frontend also accepts a private IPv4 address, to reach a Gateway on another machine at home: decision 0086, Proposed, no authentication); the UI protocol uses a local socket.
 
 The implementation is already built on gRPC (decision 0003). The status of decision 0002 is still **proposed**, and it becomes accepted only after a minimal prototype has verified the latency from the frontend to the Gateway and how a Windows frontend integrates. See [Decision records](/en-US/decisions/).
 
-`ingest` has no transport yet; one will be chosen when the Reducer is built.
+`ingest` also uses gRPC, with the downstream pulling from the Gateway (decision 0049).
 
 ## Evolution rules
 

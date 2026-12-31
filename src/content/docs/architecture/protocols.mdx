@@ -12,7 +12,7 @@ sidebar:
 | `protocol/client/` | 前端 ↔ Gateway | 含 `client.proto`。服务状态(可用、降级、不可用)按能力分开报告 |
 | `protocol/engine/` | Gateway ↔ 拼音、语音后端 | 含 `engine.proto`。后端用 `GetCapabilities` 声明能力,用 `GetHealth` 报告健康。这份契约决定后端能不能替换 |
 | `protocol/ui/` | 前端 ↔ 界面辅助进程 | 含 `ui.proto`。前端发整份界面状态,辅助进程回结果。见[界面辅助进程](/architecture/ui-helper/) |
-| `protocol/ingest/` | Gateway → 以后的 Reducer | 预留,只有说明 |
+| `protocol/ingest/` | 采集器等下游 ↔ Gateway | 含 `ingest.proto`。决策事件导出:Gateway 先放进内存里的有限缓冲,下游来拉取;默认关闭(决策 0049) |
 
 ## 主要的调用
 
@@ -23,6 +23,7 @@ sidebar:
 | `OpenSession`、`CloseSession`、`GetCapabilities` | 会话和能力查询 |
 | `PinyinKey`、`PinyinPage`、`PinyinSelect`、`PinyinReset` | 拼音按键、翻页、选词、重置 |
 | `SpeechPress`、`SpeechRelease`、`SpeechCancel` | 语音按下、松开、取消 |
+| `SpeechAudioUpload` | 客户端流:由前端录音时上传音频(macOS 走这条,决策 0085) |
 | `SpeechChoose` | 多引擎选择卡上移动高亮或确认 |
 | `SessionEvents` | 服务端流:能力状态、语音阶段、电平、草稿、最终文字、各路状态、选择卡 |
 
@@ -32,11 +33,11 @@ sidebar:
 
 ## 传输方式
 
-`client`、`engine` 和 `ui` 使用 gRPC,契约用 Protocol Buffers 描述。理由是流式事件(按键、语音状态、草稿)适合双向流,`.proto` 与语言无关,并且是持久的 HTTP/2 连接。前端到 Gateway 默认走本机 Unix socket(权限 0600),也支持回环 TCP;界面协议走本机 socket。
+`client`、`engine` 和 `ui` 使用 gRPC,契约用 Protocol Buffers 描述。理由是流式事件(按键、语音状态、草稿)适合双向流,`.proto` 与语言无关,并且是持久的 HTTP/2 连接。前端到 Gateway 默认走本机 Unix socket(权限 0600),也支持回环 TCP;从 v0.20.0 起,前端还接受私有网段的 IPv4 地址,连家里另一台机器上的 Gateway(决策 0086,Proposed,没有认证);界面协议走本机 socket。
 
 实现已经按 gRPC 落地(决策 0003)。决策 0002 的状态仍是**提议**,等用最小原型验证前端到 Gateway 的延迟和 Windows 前端的集成方式后,才改为已接受。详见[决策记录](/decisions/)。
 
-`ingest` 暂不定传输方式,等 Reducer 要做时再选。
+`ingest` 也用 gRPC,方向是下游向 Gateway 拉取(决策 0049)。
 
 ## 演进规则
 

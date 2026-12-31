@@ -14,12 +14,13 @@ import { DEMO_URL } from "../../../../site.config.mjs"
 | 仓库 | 公开 | 内容 |
 | --- | --- | --- |
 | `pinshuo` | 公开 | 主仓库。四份契约 `protocol/`、前端、界面辅助进程、Gateway、开源后端(万象拼音、语音适配后端、假后端)、校验程序、编排文件、决策记录和架构图。Apache-2.0 |
-| `pinshuo-mini` | 公开 | 拼说的精简版:只做拼音,只接万象一个拼音后端,不做语音和界面辅助进程。用来走通最短的一条路径,协议是完整版的子集,代码从主仓库复制后精简,不引用主仓库 |
+| `pinshuo-mini` | 公开 | 拼说的精简版:只做拼音,只接万象一个拼音后端,不做语音和界面辅助进程,有 Linux、Windows 和 macOS 版。用来走通最短的一条路径,协议是完整版的子集,代码从主仓库复制后精简,不引用主仓库 |
 | `pinshuo-rime-themes` | 公开 | Rime 候选窗主题:一份与平台无关的源,生成小狼毫(Windows)、鼠须管(macOS)和 fcitx5-rime(Linux)的产物。与拼说自己的候选卡片配色一致 |
 | `Pinshuo.Docs` | 公开 | 本文档站 |
 | `pinshuo-demo` | 公开 | <a href={DEMO_URL}>在线演示</a>:在浏览器里复刻的打字、语音和记录中心,语音和数据是编好的 |
 | `org-github` | 公开 | 组织主页和社区公共文件,10 个语言版本 |
 | `pinshuo-ime-adapters` | 私有 | 商业输入法的适配代码,每个输入法一个后端容器。不属于开源范围,本站不描述它们的实现 |
+| `pinshuo-voice-coach` | 私有 | 独立的离线英语口语练习工具,只处理主动选中的录音。本站不描述它的实现 |
 
 ## 后端容器放在哪里
 
@@ -28,7 +29,7 @@ import { DEMO_URL } from "../../../../site.config.mjs"
 | 后端 | 仓库 | 说明 |
 | --- | --- | --- |
 | 万象拼音 | `pinshuo`、`pinshuo-mini` | 开源。librime 加万象方案 |
-| 语音适配后端 | `pinshuo` | 开源。`sensevoice`、`funasr`、`qwen`、`azure` 四个识别服务各一个容器 |
+| 语音适配后端 | `pinshuo` | 开源。`sensevoice`、`funasr`、`qwen`、`azure`、`azurelive` 和实验性的 `tinyasr`,各一个容器;`tinyasr` 的解码器是单独的 GPL-3.0-or-later 程序 |
 | 假后端 | `pinshuo` | 开源,测试用 |
 | 商业输入法适配 | `pinshuo-ime-adapters` | 私有 |
 

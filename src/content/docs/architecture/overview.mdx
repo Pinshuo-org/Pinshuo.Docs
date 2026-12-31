@@ -7,7 +7,7 @@ sidebar:
 
 ![拼说架构:原生前端、界面辅助进程、Gateway、可换后端](../../../assets/architecture/pinshuo-architecture.svg)
 
-用户机器上是原生前端(fcitx5、IBus、Windows 的 TSF)和它拉起的界面辅助进程;前端只连 Gateway 容器,Gateway 再连多个后端容器(拼音、语音)。Gateway 负责后端登记、路由,以及拼音和语音的优选:同时询问多个后端,融合或合并它们的结果,再交回前端。除前端和界面辅助进程外,全部以容器部署。
+用户机器上是原生前端(fcitx5、IBus、Windows 的 TSF、macOS 的 InputMethodKit)和它拉起的界面辅助进程;前端只连 Gateway 容器,Gateway 再连多个后端容器(拼音、语音)。Gateway 负责后端登记、路由,以及拼音和语音的优选:同时询问多个后端,融合或合并它们的结果,再交回前端。除前端和界面辅助进程外,全部以容器部署。
 
 ## 运行时有哪几个进程
 
@@ -16,7 +16,7 @@ sidebar:
 | 前端 | 接收按键和语音键,把结果上屏。fcitx5 和 IBus 各一套适配,共用一个框架无关的核心;Windows 是薄 TSF DLL 加一个代理进程 | 用户机器,原生 |
 | 界面辅助进程 `pinshuo-ui` | 画候选卡片、语音面板、多引擎选择卡、悬浮工具栏、设置面板和系统托盘的状态面板。只显示,不处理按键,不连 Gateway | 用户机器,由前端拉起 |
 | Gateway | 后端登记、能力发现、健康检查、路由、降级;拼音与语音合并上屏;多引擎拼音的融合、多引擎语音的合并与选择;词表替换;向前端推送状态 | 容器 |
-| 后端 | 每个引擎一个容器:拼音有万象,语音有适配后端(Qwen3-ASR、Fun-ASR、SenseVoice、Azure),另有测试用的假后端 | 容器 |
+| 后端 | 每个引擎一个容器:拼音有万象,语音有适配后端(Qwen3-ASR、Fun-ASR、SenseVoice、Azure、Azure Live,以及实验性的 tinyasr),另有测试用的假后端 | 容器(Linux 只要拼音时也可用 systemd 用户服务) |
 
 ## 四份契约
 
@@ -25,7 +25,7 @@ sidebar:
 | `protocol/client/` | 前端 ↔ Gateway | gRPC | `client.proto` 已写 |
 | `protocol/engine/` | Gateway ↔ 拼音、语音后端 | gRPC | `engine.proto` 已写 |
 | `protocol/ui/` | 前端 ↔ 界面辅助进程 | 本机 gRPC 双向流 | `ui.proto` 已写 |
-| `protocol/ingest/` | Gateway → 以后的 Reducer | 未定 | 预留,只有说明 |
+| `protocol/ingest/` | Gateway → 采集器等下游(下游拉取) | gRPC | `ingest.proto` 已写,导出默认关闭 |
 
 `protocol/engine/` 这份契约决定后端能不能替换。细节见[协议与契约](/architecture/protocols/)。
 
@@ -38,7 +38,7 @@ sidebar:
 - Linux:fcitx5 和 IBus 两个前端都已实现并有测试。Windows 的 TSF 前端是薄 DLL 加代理进程,用 Rust 实现,只含拼音。macOS 前端用 InputMethodKit,也用 Rust 实现,从 v0.20.0 起有拼音和语音;真机只验收过在「文本编辑」里打拼音(见[安装页](/user-guide/macos-install/))。
 - 多拼音融合只用假后端和单元测试验证过;决策 0018 里的读深和逐页整合还没做。
 - 目前自带的开源拼音后端只有万象一个,多拼音融合还没有和两个真实的拼音后端一起测过。Qwen 的适配只测了协议层,Azure 需要联网。
-- Reducer 还没做,只是预留。外发出口的下游有一个参考实现,见[记录中心](/architecture/records-center/)。
+- Reducer 还没做。事件导出和采集器已经有了,下游的参考实现见[记录中心](/architecture/records-center/)。
 
 ## 用例
 

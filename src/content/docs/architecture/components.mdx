@@ -46,7 +46,7 @@ macOS 上的 Gateway 和万象仍以容器运行,由 `deploy/macos/pinshuo-insta
 | 前端 | Gateway | `protocol/client/`(gRPC) |
 | 前端 | 界面辅助进程 | `protocol/ui/`(本机 gRPC 双向流)。前端拉起它;不可用时前端退回系统自带候选窗 |
 | Gateway | 后端 | `protocol/engine/`(gRPC);后端在能力声明里说明自己提供拼音还是语音 |
-| Gateway | 以后的 Reducer | `protocol/ingest/`(预留,单向、异步) |
+| 采集器等下游 | Gateway | `protocol/ingest/`(下游拉取,默认关闭) |
 | Gateway、后端、界面辅助进程 | `pinshuo-proto` | 同一份由 `.proto` 生成的代码 |
 | 语音适配后端 | 同一个容器里的识别服务 | 容器内私有目录里的 socket(JSON 行协议) |
 

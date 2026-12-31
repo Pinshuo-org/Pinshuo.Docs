@@ -37,9 +37,9 @@ The frontend covers failures of the UI helper: when it gets no `SHOWN`, gets `FA
 
 ## Outbound exit
 
-The Gateway sends data to a future Reducer asynchronously and one way, without waiting for a reply. A slow or absent downstream must never delay candidates or affect typing.
+Exported data leaves the Gateway one way, without waiting for a reply. A slow or absent downstream must never delay candidates or affect typing.
 
-`protocol/ingest/` holds notes only, and the Reducer is not built yet. What exists: the decision events the Gateway records are written by the collector into per-day event files, and the [records center](/en-US/architecture/records-center/) reads those files for statistics. Downstreams such as message history and AI learning do not live in this repository.
+`protocol/ingest/` defines decision event export, off by default (decision 0049); the Reducer is not built. What exists: the collector pulls the decision events the Gateway records and writes them into per-day event files, and the [records center](/en-US/architecture/records-center/) reads those files for statistics. Downstreams such as message history and AI learning do not live in this repository.
 
 ## Privacy
 

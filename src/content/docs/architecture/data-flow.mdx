@@ -37,9 +37,9 @@ Gateway 经 `WatchStatus` 向前端推送完整状态,订阅不需要创建输�
 
 ## 外发出口
 
-Gateway 把数据异步、单向地发给以后的 Reducer,不等回复。下游慢或不在线,不能拖慢候选返回,也不能影响输入。
+导出的数据单向离开 Gateway,不等回复。下游慢或不在线,不能拖慢候选返回,也不能影响输入。
 
-`protocol/ingest/` 目前只有说明,Reducer 还没有做。已有的部分是:Gateway 记录的决策事件由采集器按天写成事件文件,[记录中心](/architecture/records-center/)读这些文件做统计。历史消息汇总、AI 学习等下游都不在本仓库。
+`protocol/ingest/` 定义决策事件导出,默认关闭(决策 0049);Reducer 还没做。已经有的是:Gateway 记下的决策事件由采集器拉走,按天写进事件文件,[记录中心](/architecture/records-center/)读这些文件做统计。消息历史、AI 学习这类下游不放在本仓库。
 
 ## 隐私
 

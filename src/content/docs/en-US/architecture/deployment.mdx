@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-Except for the frontend and the UI helper, the Gateway and every engine are deployed as containers, on the same machine, on the LAN or remotely. The frontend and the UI helper are not containerised; each platform packages them with its own native toolchain.
+Apart from the frontends and the UI helper, the Gateway and every engine are deployed as containers by default, on this machine, the LAN or somewhere remote. Frontends and the UI helper are not containerized; each platform packages them with its native toolchain. On Linux, pinyin alone also has a container-free host mode (decision 0076): `pinshuo-install.sh install --mode host` runs the Gateway and Wanxiang from the `pinshuo-services` package as systemd user services.
 
 ## Container orchestration
 
@@ -14,7 +14,7 @@ Except for the frontend and the UI helper, the Gateway and every engine are depl
 - `pinshuo.sh`: a plain rootless podman script that does not need `podman.socket`, and handles building, starting, stopping, status and logs (`build`, `up`, `down`, `status`, `logs`). `up --gateway-only` starts only the Gateway, to check the connection path.
 - `compose.yaml`: a standard Compose file for environments with the user-level `podman.socket` enabled or with Docker Compose.
 
-There are six services: `gateway`, `wanxiang`, and four voice containers, `asr-sensevoice`, `asr-funasr`, `asr-azure` and `asr-qwen`. `wanxiang` is not started by default; add it with `--profile wanxiang`.
+By default the compose file has `gateway` and the voice containers `asr-sensevoice`, `asr-funasr`, `asr-azure` and `asr-qwen`. The rest need `--profile`: the pinyin engines `wanxiang`, `rime-ice`, `rime-frost`, `qingjian` and `libime`, the voice engine `asr-azurelive`, and the `collector` and `records` center. The experimental `tinyasr` is not in the compose file; build it with `pinshuo.sh build asr-tinyasr`.
 
 Enabling a pinyin engine takes two steps: register it in the Gateway configuration and add it to `pinyin_engines`. Registering without listing it makes two engines declare pinyin, and startup reports a conflict.
 
@@ -34,7 +34,7 @@ The Gateway reads one TOML file. An example is `deploy/gateway.example.toml` in 
 pinshuo-gateway --config deploy/gateway.example.toml
 ```
 
-- `[gateway] listen`: where the frontend connects, written as `unix:/absolute/path` or `tcp:127.0.0.1:port`. TCP accepts loopback addresses only.
+- `[gateway] listen`: where the frontend connects, written as `unix:/absolute/path` or `tcp:127.0.0.1:port`. TCP accepts loopback only by default; `listen_any_interface = true` allows a non-loopback address (decisions 0055 and 0086). The Gateway has no authentication, so on a LAN publish the port only on the machine's LAN address and restrict the source with a firewall.
 - `[[backend]]`: one entry per engine. `id` is unique within the file, and `address` is written as `unix:/absolute/path` or `tcp:host:port` (use the service name between containers).
 - Multi-engine pinyin: `pinyin_engines` and `pinyin_lane_wait_ms`; see [Multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/).
 - Multi-engine voice: `speech_engines`, `speech_choice_wait_ms` and `speech_straggler_wait_ms`; see [Multi-engine voice](/en-US/architecture/multi-engine-speech/).

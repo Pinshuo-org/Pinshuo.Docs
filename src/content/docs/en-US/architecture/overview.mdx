@@ -7,7 +7,7 @@ sidebar:
 
 ![Pinshuo architecture: native frontends, the UI helper, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
 
-On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests and picks the best result for pinyin and voice: it asks several engines at once, fuses or merges their results, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
+On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF, macOS InputMethodKit) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests and picks the best result for pinyin and voice: it asks several engines at once, fuses or merges their results, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
 
 ## Which processes run
 
@@ -16,7 +16,7 @@ On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF) a
 | Frontend | Takes keystrokes and the voice key, commits the result. fcitx5 and IBus each have an adapter on top of one framework-independent core; on Windows it is a thin TSF DLL plus a proxy process | User's machine, native |
 | UI helper `pinshuo-ui` | Draws the candidate card, the voice panel, the multi-engine choice card, the floating toolbar, the settings panel and the system tray status panel. It only displays: it does not handle keys and does not talk to the Gateway | User's machine, started by the frontend |
 | Gateway | Engine registration, capability discovery, health checks, routing, degradation; merges pinyin and voice commits; fuses several pinyin engines and merges and chooses between several voice engines; vocabulary replacement; pushes status to the frontend | Container |
-| Engines | One container per engine: pinyin has Wanxiang; voice has adapter engines (Qwen3-ASR, Fun-ASR, SenseVoice, Azure); plus a fake engine for tests | Container |
+| Engines | One container per engine: pinyin has Wanxiang; voice has adapter engines (Qwen3-ASR, Fun-ASR, SenseVoice, Azure, Azure Live, and the experimental tinyasr); plus a fake engine for tests | Container (on Linux, pinyin alone can also run as systemd user services) |
 
 ## The four contracts
 
@@ -25,7 +25,7 @@ On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF) a
 | `protocol/client/` | Frontend ↔ Gateway | gRPC | `client.proto` is written |
 | `protocol/engine/` | Gateway ↔ pinyin and voice engines | gRPC | `engine.proto` is written |
 | `protocol/ui/` | Frontend ↔ UI helper | Local gRPC bidirectional stream | `ui.proto` is written |
-| `protocol/ingest/` | Gateway → a future Reducer | Not chosen | Reserved, notes only |
+| `protocol/ingest/` | Gateway → downstreams such as the collector (they pull) | gRPC | `ingest.proto` written; export off by default |
 
 The `protocol/engine/` contract decides whether an engine can be replaced. Details are in [Protocols and contracts](/en-US/architecture/protocols/).
 
@@ -38,7 +38,7 @@ Pinyin and voice follow the same idea: the configuration lists several engines (
 - Linux: the fcitx5 and IBus frontends are both implemented and tested. The Windows TSF frontend is a thin DLL plus a proxy process written in Rust, with pinyin only. The macOS frontend uses InputMethodKit, is also written in Rust, and has pinyin and voice from v0.20.0 on; on a real Mac only typing pinyin in TextEdit has been checked (see the [install page](/en-US/user-guide/macos-install/)).
 - Multi-pinyin fusion has only been verified with fake engines and unit tests; reading deeper and integrating page by page (decision 0018) is not built.
 - Wanxiang is the only open-source pinyin engine shipped so far, so multi-pinyin fusion has not yet been tested with two real pinyin engines. The Qwen adapter has only had its protocol layer tested, and Azure needs network access.
-- The Reducer is not built; it is only reserved. The outbound exit's downstream has a reference implementation, the [records center](/en-US/architecture/records-center/).
+- The Reducer is not built. Event export and the collector exist; for a reference downstream see the [records center](/en-US/architecture/records-center/).
 
 ## Use cases
 

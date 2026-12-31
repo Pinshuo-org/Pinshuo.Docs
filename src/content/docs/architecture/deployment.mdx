@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 
-除前端和界面辅助进程外,Gateway 和每个后端引擎都以容器部署,位置可以是本机、局域网或远端。前端和界面辅助进程不容器化,各平台用自己的原生工具链打包。
+除前端和界面辅助进程外,Gateway 和每个后端引擎默认以容器部署,位置可以是本机、局域网或远端。前端和界面辅助进程不容器化,各平台用自己的原生工具链打包。Linux 上只要拼音时还有免容器的 host 模式(决策 0076):`pinshuo-install.sh install --mode host` 用 `pinshuo-services` 包把 Gateway 和万象作为 systemd 用户服务运行。
 
 ## 容器编排
 
@@ -14,7 +14,7 @@ sidebar:
 - `pinshuo.sh`:纯 rootless podman 脚本,不需要开启 `podman.socket`,负责构建、启动、停止、查看状态和日志(`build`、`up`、`down`、`status`、`logs`)。`up --gateway-only` 只起 Gateway,用来验证连接通路。
 - `compose.yaml`:标准 Compose 文件,适用于已启用用户态 `podman.socket` 或有 Docker Compose 的环境。
 
-编排里有六个服务:`gateway`、`wanxiang`,以及四个语音容器 `asr-sensevoice`、`asr-funasr`、`asr-azure`、`asr-qwen`。`wanxiang` 默认不启动,要用 `--profile wanxiang` 带上。
+编排里默认的服务有 `gateway` 和语音容器 `asr-sensevoice`、`asr-funasr`、`asr-azure`、`asr-qwen`。其余要用 `--profile` 带上:拼音后端 `wanxiang`、`rime-ice`、`rime-frost`、`qingjian`、`libime`,语音的 `asr-azurelive`,以及采集器 `collector` 和记录中心 `records`。实验性的 `tinyasr` 不在编排文件里,只能用 `pinshuo.sh build asr-tinyasr` 构建。
 
 启用一个拼音后端要同时做两件事:在 Gateway 配置里登记它,并把它写进 `pinyin_engines`。只登记不写,两个后端都声明拼音,启动会报冲突。
 
@@ -34,7 +34,7 @@ Gateway 读取一份 TOML 配置,示例在项目仓库的 `deploy/gateway.exampl
 pinshuo-gateway --config deploy/gateway.example.toml
 ```
 
-- `[gateway] listen`:前端监听地址,写成 `unix:/绝对路径` 或 `tcp:127.0.0.1:端口`。TCP 只允许回环地址。
+- `[gateway] listen`:前端监听地址,写成 `unix:/绝对路径` 或 `tcp:127.0.0.1:端口`。默认 TCP 只允许回环地址;设 `listen_any_interface = true` 才能监听非回环地址(决策 0055、0086)。Gateway 没有认证,放到局域网时要把端口只发布在本机的局域网地址上,并用防火墙限定来源。
 - `[[backend]]`:每个后端登记一项。`id` 在配置内唯一,`address` 写成 `unix:/绝对路径` 或 `tcp:主机:端口`(容器之间用服务名)。
 - 多引擎拼音:`pinyin_engines`、`pinyin_lane_wait_ms`,见[多引擎拼音](/architecture/multi-engine-pinyin/)。
 - 多引擎语音:`speech_engines`、`speech_choice_wait_ms`、`speech_straggler_wait_ms`,见[多引擎语音](/architecture/multi-engine-speech/)。

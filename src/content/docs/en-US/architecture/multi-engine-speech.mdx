@@ -70,7 +70,7 @@ With several engines there is no single route for voice: all listed engines avai
 - Priority comes only from configuration order. There is no "remember which engine the user prefers and adjust priority".
 - Every press occupies all selected engines. The recognition services have no mutual exclusion, so adapter engines do not declare exclusivity. Several engines read the microphone at once, and CPU and cost (cloud services such as Azure) multiply by the number of engines.
 - The Qwen recognition service was not running on the test machine; its adapter was only tested against a fake JSON service for the protocol part.
-- Azure needs network access and uploads the recording, so cost and privacy multiply by the number of engines and need your own judgement; SenseVoice, Fun-ASR and Qwen3-ASR run on the local CPU and upload no audio.
+- Azure and `azurelive` need the network and upload the recording, so weigh the cost and privacy, which multiply with the number of engines; SenseVoice, Fun-ASR, Qwen3-ASR and the experimental `tinyasr` run on your CPU and upload no audio. `azurelive` is a second Azure engine using the `gpt-live-transcribe` realtime interface (decision 0077); `tinyasr` is still Proposed (decision 0084) and has no published image.
 
 ## Tunables
 

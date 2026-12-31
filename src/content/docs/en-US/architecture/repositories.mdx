@@ -14,12 +14,13 @@ Pinshuo's code is split across several repositories, all under the GitHub organi
 | Repository | Public | Contents |
 | --- | --- | --- |
 | `pinshuo` | Public | The main repository. The four contracts in `protocol/`, the frontends, the UI helper, the Gateway, the open-source backends (Wanxiang pinyin, speech adapter backends, fake backend), the probe tool, the compose files, decision records and architecture diagrams. Apache-2.0 |
-| `pinshuo-mini` | Public | A trimmed-down Pinshuo: pinyin only, a single Wanxiang pinyin backend, no voice and no UI helper. It walks the shortest end-to-end path. Its protocol is a subset of the full one, and its code was copied from the main repository and trimmed, not referenced |
+| `pinshuo-mini` | Public | A trimmed-down Pinshuo: pinyin only, a single Wanxiang pinyin backend, no voice and no UI helper, with Linux, Windows and macOS versions. It walks the shortest end-to-end path; the protocol is a subset of the full one, and the code was copied from the main repository and cut down, without referencing it |
 | `pinshuo-rime-themes` | Public | Rime candidate-window themes: one platform-neutral source that generates artefacts for Weasel (Windows), Squirrel (macOS) and fcitx5-rime (Linux). The colours match Pinshuo's own candidate card |
 | `Pinshuo.Docs` | Public | This documentation site |
 | `pinshuo-demo` | Public | The <a href={DEMO_URL}>online demo</a>: typing, voice and the records center recreated in the browser, with made-up voice and data |
 | `org-github` | Public | The organisation profile and community health files, in 10 languages |
 | `pinshuo-ime-adapters` | Private | Adapter code for commercial input methods, one backend container per input method. It is outside the open-source scope and this site does not describe how they work |
+| `pinshuo-voice-coach` | Private | A standalone offline English speaking practice tool that only processes recordings you select. This site does not describe its implementation |
 
 ## Where the backend containers live
 
@@ -28,7 +29,7 @@ Every backend follows the same rule: one engine per container, talking to the Ga
 | Backend | Repository | Notes |
 | --- | --- | --- |
 | Wanxiang pinyin | `pinshuo`, `pinshuo-mini` | Open source. librime plus the Wanxiang schema |
-| Speech adapter backends | `pinshuo` | Open source. One container each for the `sensevoice`, `funasr`, `qwen` and `azure` recognition services |
+| Speech adapter backends | `pinshuo` | Open source. One container each for `sensevoice`, `funasr`, `qwen`, `azure`, `azurelive` and the experimental `tinyasr`; the `tinyasr` decoder is a separate GPL-3.0-or-later program |
 | Fake backend | `pinshuo` | Open source, for tests |
 | Commercial IME adapters | `pinshuo-ime-adapters` | Private |
 
