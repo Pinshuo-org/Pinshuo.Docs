@@ -13,8 +13,10 @@
   - mini-install 增加了 macOS 安装节(依据 v0.6.0 标签 README);首页随 A4。
 - [x] A4 首页 home.ts 与 components/home:平台说明、完成/未做清单、引擎名册(缺 azurelive、tinyasr[实验,Proposed])、主题数量与主题库、安装向导结果卡
   - 完成:平台说明、完成/未做清单(外发出口和记录中心原列在未做,实为已有)、名册加 azurelive、tinyasr、主题库一句、安装向导拆成 mini-mac 与 full-mac。主题站索引 pinshuo/themes.json 返回 200。名册里的序号沿用原来的示意顺序(deploy/pinshuo.sh 的默认优先级是 azure 30、azurelive 31、sensevoice 50、funasr 60、qwen 70、tinyasr 80,数字越小越优先;首页演示的顺序与它不同,未改,由主人定)。
-- [ ] A5 product-overview、faq:平台、引擎、"日志/记录"说法(记录中心现在可看话语文本与录音,决策 0053、0056、0058,faq 写"不读也不显示识别文字")、LAN Gateway(0.20.0)
-- [ ] A6 download.mdx:资产清单对照 v0.20.0 Release(pinshuo-services、pinshuo-install-macos.sh、ps1、arch 等)、Windows 安装方式对照产品 README
+- [x] A5 product-overview、faq:平台、引擎、"日志/记录"说法(记录中心现在可看话语文本与录音,决策 0053、0056、0058,faq 写"不读也不显示识别文字")、LAN Gateway(0.20.0)
+  - 完成:平台、引擎、记录中心与内容留存的说法、局域网 Gateway(标 Proposed)。
+- [x] A6 download.mdx:资产清单对照 v0.20.0 Release(pinshuo-services、pinshuo-install-macos.sh、ps1、arch 等)、Windows 安装方式对照产品 README
+  - 完成:资产表补 pinshuo-services、ps1;Linux 一键脚本与 --mode host;Windows 安装流程按产品 README。orig.tar.xz 是 PPA 源码包,没有列进下载表。
 - [x] A7 architecture/ 各页(components、deployment、overview、ui-helper、protocols、records-center、multi-engine-speech、repositories):对照 0.20.0 的后端目录(azurelive、tinyasr)、host services 模式(0076)、macOS 界面辅助进程、demo/voice-coach(私有仓库不写实现)
   - 完成:deployment、multi-engine-speech、protocols(SpeechAudioUpload、ingest 已实现、局域网)、overview、components、data-flow、ui-helper、records-center、repositories。架构图 svg/png 未改(来自产品仓库,产品侧已改英文,本站中文版是否补 macOS 和记录中心待主人定)。
 
