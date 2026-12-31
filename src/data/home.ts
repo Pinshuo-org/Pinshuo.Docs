@@ -737,8 +737,8 @@ export const HOME: Record<HomeLocale, HomeCopy> = {
       title: "Get Pinshuo",
       text: `Both Pinshuo mini (v${MINI_VERSION}) and the full version (v${FULL_VERSION}) now have official releases on GitHub Releases and multiple package platforms. GitHub Releases also lists non-official pre-releases and test tags—pick the Latest official release.`,
       packages: [
-        { title: `Pinshuo mini (v${MINI_VERSION})`, text: "Pinyin only, ready to try. Linux packages on Fedora COPR, Ubuntu PPA, signed APT repo, AUR, RPM/DEB and a one-command script; Windows x86_64 installer." },
-        { title: `Full version (v${FULL_VERSION})`, text: "Linux fcitx5/IBus (common, pinyin, voice) and pinshuo-ui via RPM/DEB, COPR, PPA, APT, AUR and install script; Windows x86_64 installer and zip." },
+        { title: `Pinshuo mini (v${MINI_VERSION})`, text: "Pinyin only, ready to try. Linux packages on Fedora COPR, Ubuntu PPA, signed APT repo, AUR, RPM/DEB and a one-command script; Windows x86_64 installer; macOS universal zip." },
+        { title: `Full version (v${FULL_VERSION})`, text: "Linux fcitx5/IBus (common, pinyin, voice) and pinshuo-ui via RPM/DEB, COPR, PPA, APT, AUR and install script; Windows x86_64 installer and zip; macOS universal pkg." },
         { title: "Containers & release channels", text: "Gateway, Wanxiang and speech backend images are on ghcr.io/pinshuo-org/. On GitHub Releases, distinguish Latest official releases from pre-release or test tags." },
       ],
       download: "Full version download guide",
