@@ -1,0 +1,98 @@
+---
+title: "Speech engines and backend deployment: what each needs, microphone, audio and LAN"
+description: "What each Pinshuo speech engine needs (a model or a cloud key), how to build and start it, why the container-free Linux mode has no voice, how to choose a microphone and keep audio, and how to run the Gateway on another machine of your network."
+sidebar:
+  order: 4
+---
+
+import { Aside } from "@astrojs/starlight/components"
+import { REPO_URL } from "../../../../../site.config.mjs"
+
+Voice input needs three things: a frontend with the voice package (the UI helper draws the voice panel and choice card), a Gateway, and at least one speech backend. This page is about the last two. For the keys, see [voice input](/en-US/user-guide/voice-input/); for how several engines' results are combined, see [multi-engine speech](/en-US/architecture/multi-engine-speech/).
+
+## Which speech engines
+
+These are the speech backends you can build from the public repository. Images contain no models or keys; put them in the matching directory, which is mounted read-only at runtime.
+
+| Engine id | What it is | What to prepare | Default directory | Where audio goes |
+| --- | --- | --- | --- | --- |
+| `sensevoice` | SenseVoice (sherpa-onnx, CPU) | Model with `model.int8.onnx` | `~/.local/share/local-asr-service/models/sense-voice` | Stays local |
+| `funasr` | Fun-ASR-Nano int8 (CPU) | Model with `llm.int8.onnx` | `~/.local/share/funasr-asr-service/models/funasr-nano-int8` | Stays local |
+| `qwen` | Qwen3-ASR-0.6B (CPU) | Model with `onnx_inference.py` | `~/.local/share/qwen-asr-service/models/qwen3-asr-0.6b` | Stays local |
+| `azure` | Azure Speech | `credentials.env`: `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | `~/.config/azure-speech-service` | Uploaded to Azure |
+| `azurelive` | Azure realtime transcription, `gpt-live-transcribe` | `credentials.env`: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT` | `~/.config/azure-live-transcribe` | Uploaded to Azure |
+| `tinyasr` | tinyasr Chinese model, with hotwords | `zh.tzf` and other model files | `~/.local/share/pinshuo/tinyasr-models` | Stays local |
+
+`tinyasr` is experimental (decision 0084, Proposed), not started by default and not part of `build asr`. Change model directories with `PINSHUO_<ENGINE>_MODEL_DIR` (SenseVoice, Fun-ASR, Qwen, tinyasr); for the two Azure engines use `PINSHUO_AZURE_CONFIG_DIR` and `PINSHUO_AZURELIVE_CONFIG_DIR`.
+
+## Build and start
+
+Speech backends are not part of the one-command install script. Use `deploy/pinshuo.sh` in the <a href={REPO_URL}>product repository</a> (rootless podman, Linux):
+
+```bash
+bash deploy/pinshuo.sh build gateway
+bash deploy/pinshuo.sh build asr-sensevoice     # pick your engine; asr builds all except tinyasr
+PINSHUO_AUDIO_INPUT=1 bash deploy/pinshuo.sh up
+bash deploy/pinshuo.sh status
+```
+
+If you used the one-command install, run `pinshuo-install down` first: both scripts use the same container names and cannot run together (they share data). When a model or key is missing, `up` prints a notice and skips that engine. Once an engine's socket appears, the Gateway registers it without a restart.
+
+Choose which engines to use on the 语音输入 (Voice input) page of the settings panel, or:
+
+```bash
+pinshuo config set speech-engines sensevoice azure
+pinshuo config set speech-engines-continuous sensevoice    # tap-to-record only
+```
+
+### Who records the audio
+
+By default each recognition container reads the microphone itself. With `PINSHUO_AUDIO_INPUT=1` the Gateway records and pushes the audio to the engines (decision 0045). Three features work only with engines fed this way: tap to record, choosing a microphone and keeping audio. To change it after starting, run `PINSHUO_AUDIO_INPUT=1 bash deploy/pinshuo.sh restart-asr <engine>`.
+
+## No containers: host mode
+
+`pinshuo-install install --mode host` runs the Gateway and Wanxiang as systemd user services (decision 0076). It supports **pinyin** only, on Linux, x86_64 Fedora and Debian/Ubuntu. Speech engines still need a container deployment.
+
+## Choosing a microphone
+
+It follows the system by default. To change it, use 采集 (capture) on the 语音输入 page, or:
+
+```bash
+pactl list short sources                              # list device names
+pinshuo config set audio-input-device <name>          # default follows the system
+```
+
+It applies from the next recording; the Gateway must be able to read the settings directory (`deploy/pinshuo.sh` mounts it). If the named device is missing, the system default is used, so voice input keeps working.
+
+## Keeping audio
+
+<Aside type="caution" title="This is your own voice">
+With `speech_audio_retain_dir` in `gateway.toml`, every utterance is saved as an Opus file. The repository's `deploy/gateway.toml` sets it by default; delete the line, or run `pinshuo config set tap-audio-retention off`, if you do not want that.
+</Aside>
+
+Only audio from engines the Gateway records for is saved, about 1 KB per second, by default in `~/.local/share/pinshuo/history/audio`, kept 30 days and at most 256 MiB (oldest deleted first), unencrypted. To look and delete:
+
+```bash
+pinshuo voice-audio list
+pinshuo voice-audio clear --before 2026-12-01 --yes
+```
+
+The [records center](/en-US/user-guide/records-center/#the-utterances-page) lists and plays them by time.
+
+## Another machine on your network
+
+<Aside type="caution" title="Proposed, no authentication, unencrypted">
+Decision 0086 is still Proposed. The Gateway has no authentication, and pinyin and voice cross your home network unencrypted, readable by anyone who can capture traffic. Use it only on a network you trust.
+</Aside>
+
+The frontends and the command line accept a loopback or private IPv4 address (no host names or public addresses; the Windows TSF proxy is unchanged). What to do:
+
+1. On the machine with the backends, have the Gateway listen on TCP: `listen = "tcp:0.0.0.0:50151"` with `listen_any_interface = true`, and publish the container port **only on that machine's LAN address**. The scripts have no option for this, so you adjust the orchestration yourself.
+2. Let the firewall allow only the client's fixed address. Treat the records center port the same way.
+3. On the client, point the Gateway address there with `PINSHUO_GATEWAY_ADDR` or a `gateway-addr` file in the config directory, for example `192.168.1.10:50151`.
+
+Backends still connect over Unix sockets next to the Gateway. When that machine is off or unreachable, there is no pinyin and no voice. See [deployment](/en-US/architecture/deployment/).
+
+## macOS
+
+macOS has only a local SenseVoice, which you build yourself, and voice has not been accepted with a real microphone (decision 0085 is Proposed); see [installing on macOS](/en-US/user-guide/macos-install/). The Windows version is pinyin only for now.

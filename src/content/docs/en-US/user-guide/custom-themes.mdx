@@ -1,6 +1,6 @@
 ---
 title: "Custom Colour Themes: Write a JSON File and Drop It in the themes Folder"
-description: "Pinshuo's candidate card, floating toolbar and settings panel share one colour theme. Besides the five built-in themes you can put your own theme files in the themes folder of the config directory: one JSON file per theme, with a dark and a light set of colours, picked up without a restart."
+description: "Pinshuo's candidate card, floating toolbar and settings panel share one colour theme. Besides the five built-in themes you can put your own theme files in the themes folder of the config directory: one JSON file per theme, with a dark and a light set of colours, picked up without a restart. Ready-made themes can also be installed from the theme library."
 sidebar:
   order: 1
 ---
@@ -84,6 +84,21 @@ No restart is needed once the file is in place:
   ```
 
 Edit a theme that is in use, save, and the next candidate card shows the new colours. Pinshuo remembers the name, size and modification time of each file in the folder and reads the files again only when they change.
+
+## Install from the theme library
+
+If you would rather not write one, search and install ready-made themes from the Pinshuo theme site (decision 0075). What gets installed is a JSON file in the `themes` folder, the same as a hand-written one.
+
+- **Settings panel:** in 主题库 (Theme library) on the 通用 (General) page, press 浏览主题库 (Browse). You can search, and each theme shows its dark and light swatches. Use 安装 (Install) or 使用 (Use); installed ones can be removed, and themes updated on the site offer 更新 (Update).
+- **Command line** (see [the command line](/en-US/user-guide/command-line/#themes)):
+
+  ```bash
+  pinshuo theme search green           # by id, name, English name or colour family
+  pinshuo theme install wechat --use
+  pinshuo theme remove wechat
+  ```
+
+The index is downloaded only when you browse or run these commands, never at start-up or when the panel opens. A custom theme with the same id is replaced (that is how updates arrive); built-in ids cannot be installed or removed. When the site is unreachable, nothing else is affected.
 
 ## When a theme does not show up
 

@@ -1,0 +1,76 @@
+---
+title: "语音后处理与翻译:上屏前再整理一遍"
+description: "拼说可以在语音文字上屏前补中英文间距、改写年份和百分数、去掉首尾语气词,或翻译成另一种语言。两者默认关闭,本页写怎么打开、要发什么出去、失败时会怎样。"
+sidebar:
+  order: 5
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+语音文字定稿时依次经过:词表替换(见[词表](/user-guide/vocabulary/)),后处理规则,翻译。之后前端再追加语音后缀(如果开了)。后处理和翻译默认都关着,选择卡上显示的始终是识别原文。
+
+<Aside type="note" title="部署前提">
+这一页的开关由 Gateway 读设置目录,需要用 `deploy/pinshuo.sh` 部署(它把 `~/.config/pinshuo` 只读挂进 Gateway)。一键安装脚本只起拼音,也不挂这个目录。
+</Aside>
+
+## 后处理规则
+
+三条本地规则,不联网,只做很窄的改动,拿不准就不动(决策 0060,仍是 Proposed):
+
+| 规则 | 做什么 | 默认(总开关打开后) |
+| --- | --- | --- |
+| 中英文间距 | `用Pinshuo` → `用 Pinshuo`,已有空格不删,数字不加 | 开 |
+| 数字写法 | `二零二六年` → `2026年`,`百分之五十` → `50%` | 开 |
+| 语气词 | 只删开头结尾、且被标点或空格隔开的 嗯、呃、额;`额度` 这类词不动 | 关 |
+
+打开:
+
+```bash
+pinshuo config set voice-postprocess on
+pinshuo config set voice-postprocess-fillers on     # 想去语气词时再开
+```
+
+或在设置面板「语音输入」页的「定稿后处理链」里点选,下一段语音生效。每条规则最多用 50 毫秒,超时或出错就原样上屏。密码框里语音本来就不可用。
+
+## 语音翻译
+
+把识别出来的句子翻译成另一种语言再上屏,目前只有中译英和英译中。
+
+<Aside type="caution" title="文字会发给在线服务">
+开了翻译,每一句被翻译的语音,其文字会发给你选的服务(Azure 翻译或谷歌网页接口)。不发音频和程序名。不能接受的话保持关闭。
+</Aside>
+
+要同时满足三项才会发出文字:
+
+1. 翻译总开关打开;
+2. 选定了服务,没有默认服务;
+3. 当前方向不是"关闭"。
+
+仓库自带的 `deploy/gateway.toml` 已经打开了总开关、服务选 `azure`,方向默认是关闭,所以在悬浮工具栏上选了方向之后才开始发送。
+
+### 设置
+
+在设置面板「语音输入」页的「语音翻译」里选方向、打开总开关、选服务、填密钥,下一句生效;悬浮工具栏上的按钮在各方向间轮换。命令行写法:
+
+```bash
+pinshuo config set voice-translate-provider azure
+echo "$KEY" | pinshuo config set voice-translate-azure-key -     # 密钥从标准输入读
+pinshuo config set voice-translate-azure-region westus2          # 区域资源才需要
+pinshuo config set voice-translate-enabled on
+pinshuo config set voice-translate zh-en                         # off、zh-en、en-zh
+```
+
+密钥也可以放在 `~/.config/pinshuo-translate/azure.key`(脚本只读挂进 Gateway)。页面里填的密钥存在配置目录,权限 0600,同一用户下运行的程序(包括能执行 `pinshuo config get` 的代理)读得到。
+
+### 选哪个服务
+
+- **Azure 翻译**(`azure`):要在 Azure 上建翻译资源,有免费额度,超出按字符计费,价格看它的定价页。没有用量统计和每月上限,请自己在 Azure 里设预算。
+- **谷歌网页接口**(`google`):不用密钥,是翻译网页自己在用的接口,没有任何保证,随时可能限流、改格式或停用。
+
+接口地址可以换(`voice-translate-azure-endpoint`、`voice-translate-google-endpoint`),例如另一个云里的 Azure 资源或代理。
+
+### 等多久,失败会怎样
+
+只翻译 2 到 175 个字符的句子,超出范围原样上屏。等待时间随长度增长,最少 1 秒,最多 8 秒。没有网络、没有密钥、超时、服务拒绝(例如 401、429)时,都上屏原文,语音面板会提示原因;Gateway 日志只记状态、方向、字数、耗时和原因,不记文字和密钥。
+
+选择卡、决策记录和评测语料里保存的都是翻译前的原文。已经上屏的文字不能事后翻译。

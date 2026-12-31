@@ -13,6 +13,7 @@ Settings can be changed in the settings panel or with `pinshuo config set <name>
 - Voice key: within a second, on the next keystroke. Recording settings are read when the next recording starts.
 - Voice panel, prompt sounds, colours: the next time the panel or card appears.
 - Post-processing, translation and collection switches (`voice-postprocess*`, `voice-translate*`, `tap-*`): the Gateway reads them before the next utterance. If the Gateway cannot read the config directory (no `settings_dir` mounted) they do nothing.
+- Post-processing, translation, collection switches, scheduled restart, microphone and gallery are read by the Gateway from the settings directory, which `deploy/pinshuo.sh` mounts and the one-command install script does not.
 - When a matching environment variable is set, it wins and editing the file shows no change. Environment variables are read at process start, so changing one needs a restart of the input method or backend.
 
 A default marked "follows Gateway" means that while you have not set it, `gateway.toml` decides; `pinshuo config unset` returns to that state.
@@ -27,7 +28,7 @@ A default marked "follows Gateway" means that while you have not set it, `gatewa
 | `voice-stop-keys` | `Return` | `none` or up to 9 key names | Stop keys for tap-to-record |
 | `audio-input-device` | `default` | `default` or a name from `pactl list short sources` | Which microphone |
 
-The two recording modes are described in [Voice input](/en-US/user-guide/voice-input/).
+The two recording modes are described in [Voice input](/en-US/user-guide/voice-input/), and the microphone in [speech engines](/en-US/user-guide/speech-engines/#choosing-a-microphone).
 
 ## Voice panel and sounds
 
@@ -68,6 +69,8 @@ The two recording modes are described in [Voice input](/en-US/user-guide/voice-i
 | `voice-translate-azure-endpoint` | empty | http(s) URL | Different Azure endpoint |
 | `voice-translate-google-endpoint` | empty | http(s) URL | Different Google endpoint |
 
+See [voice post-processing and translation](/en-US/user-guide/voice-postprocess/).
+
 ## Collection and retention switches
 
 These can only switch off, or let through, collection that the Gateway config already enables; they cannot turn it on from nothing. See [Records center](/en-US/user-guide/records-center/#what-gets-stored).
@@ -91,7 +94,7 @@ These can only switch off, or let through, collection that the Gateway config al
 | `pinyin-lexicon-correct` | `on` (follows Gateway) | `on`, `off` | In-sentence correction |
 | `pinyin-context-rerank` | `on` (follows Gateway) | `on`, `off` | Re-rank using text before the cursor |
 
-Apart from the engine list, these act only with two or more pinyin backends.
+Apart from the engine list, these act only with two or more pinyin backends, see [pinyin engines](/en-US/user-guide/pinyin-engines/).
 
 ## Picture candidates
 

@@ -1,0 +1,65 @@
+---
+title: "Troubleshooting: no typing, no voice, settings ignored"
+description: "Work through Pinshuo problems by symptom: Pinshuo missing from the input method list, no candidates, voice unavailable, settings with no effect, a lexicon that does not learn, an empty records center, and where to find logs and report problems."
+sidebar:
+  order: 11
+---
+
+import { ISSUES_URL } from "../../../../../site.config.mjs"
+
+Look at the services and logs first, then find your symptom below.
+
+```bash
+pinshuo-install doctor                  # one-command install: checks environment, services and frontend
+pinshuo-install status
+pinshuo-install logs wanxiang -f        # a backend's log; same for gateway
+
+bash deploy/pinshuo.sh status           # source deployment
+bash deploy/pinshuo.sh logs gateway
+```
+
+Logs record status, error codes and backend ids, never what you typed or said.
+
+## Pinshuo is not in the input method list, or the plugin does not load
+
+The frontend has no default address. When `PINSHUO_GATEWAY_ADDR` is missing or wrong, the plugin refuses to load and the log names the variable.
+
+- The one-command install writes it to `~/.config/environment.d/60-pinshuo.conf`, and **an fcitx5 or IBus that is already running cannot see it, so log out and back in**.
+- A process started by hand with `fcitx5 -d` or `fcitx5 -r` lacks the variable, the plugin fails to load, and fcitx5 also removes Pinshuo from its list. Start it through your normal login instead.
+- The address can only be `unix:/absolute/path`, or a loopback or private IPv4 address with a port.
+
+## Pinshuo is selected but no candidates appear
+
+1. Check that the Gateway and Wanxiang are running and healthy (`status`, `doctor`).
+2. The Wanxiang data directory must contain `wanxiang.schema.yaml`; without data the script skips that backend. The first deployment of the scheme takes some seconds, during which this backend shows as starting.
+3. When a capability shows as unavailable, the Gateway reconnects in the background and recovers when the backend does; no frontend restart is needed.
+
+## Voice is unavailable
+
+- Voice exists on Linux and macOS only; macOS has just a local SenseVoice, see [installing on macOS](/en-US/user-guide/macos-install/). The Windows version is pinyin only.
+- The one-command install and host mode run pinyin only; speech backends are deployed separately, see [speech engines and backend deployment](/en-US/user-guide/speech-engines/).
+- When a model or key is missing, `up` says which engine it skipped.
+- Tap to record saying voice is unavailable: it uses only engines the Gateway records for, so deploy with `PINSHUO_AUDIO_INPUT=1`.
+- Voice is refused in password fields.
+- The voice key does nothing while pinyin is being composed; commit first or press `Esc`.
+- Network engines (Azure and so on) may start before the network is ready at boot. The script's health check restarts such a container after about 90 seconds; wait, or run `restart-asr`.
+
+## A setting has no effect
+
+1. `pinshuo config get <name>` shows the current value. A matching environment variable wins over the file; change the variable and restart the input method.
+2. Do not write setting files by hand: unrecognised content is treated as the default.
+3. Post-processing, translation, scheduled restart, the recording device and the gallery are read by the Gateway, which must have the settings directory mounted (`deploy/pinshuo.sh` mounts it, the one-command install script does not).
+4. `pinyin-fusion`, the personal lexicon and similar act only with two or more pinyin backends.
+5. If a theme does not appear, `pinshuo theme list` says why it was skipped, see [custom themes](/en-US/user-guide/custom-themes/#when-a-theme-does-not-show-up).
+
+## The personal lexicon does not learn
+
+It needs two or more pinyin backends; with Wanxiang alone it does nothing. A word affects ordering from the second time you pick it, see [the personal lexicon](/en-US/user-guide/vocabulary/#personal-pinyin-lexicon).
+
+## The records center is empty
+
+Check in order that `export_listen` is set, that the `collector` and `records` images are built and running, and that you have actually typed something, see [records center](/en-US/user-guide/records-center/#turn-it-on).
+
+## Report a problem
+
+Open an issue on the project's <a href={ISSUES_URL}>issue page</a> with the version, distribution, desktop, input method framework and `doctor` output. Check logs and screenshots first: leave out anything you typed, lexicon files and keys.

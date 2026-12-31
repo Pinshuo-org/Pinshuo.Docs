@@ -39,7 +39,7 @@ bash deploy/pinshuo.sh down               # stop the running stack
 bash deploy/pinshuo.sh up
 ```
 
-Then open `http://127.0.0.1:8787`. `PINSHUO_RECORDS_PORT` changes the port. A plain `build` with no target leaves out the collector and the records center, so build both on their own. When an image is missing, `up` prints a notice and skips it.
+Then open `127.0.0.1:8787` in a browser. `PINSHUO_RECORDS_PORT` changes the port. A plain `build` with no target leaves out the collector and the records center, so build both on their own. When an image is missing, `up` prints a notice and skips it.
 
 The numbers appear after you have used the input method a few times. If there is no data, check that the collector and the records center are running:
 
@@ -76,7 +76,7 @@ If a word you often say or type shows up in the vocabulary pages, you can add it
 
 This page has content only when the audio directory is mounted. With the default directory, after some audio has been retained, run `bash deploy/pinshuo.sh restart-records` once; when the script finds `~/.local/share/pinshuo/history/audio` it mounts it read-only.
 
-Only speech engines whose audio the Gateway captures itself leave recordings (engines that declare `audio-input`; with `deploy/pinshuo.sh`, set `PINSHUO_AUDIO_INPUT=1` so the speech containers take pushed audio). The page has no delete or download buttons. Delete and export with the [`pinshuo voice-audio` command](/en-US/user-guide/command-line/#retained-audio).
+Only speech engines whose audio the Gateway captures itself leave recordings (engines that declare `audio-input`; with `deploy/pinshuo.sh`, set `PINSHUO_AUDIO_INPUT=1` so the speech containers take pushed audio, see [keeping audio](/en-US/user-guide/speech-engines/#keeping-audio)). The page has no delete or download buttons. Delete and export with the [`pinshuo voice-audio` command](/en-US/user-guide/command-line/#retained-audio).
 
 ## What gets stored
 

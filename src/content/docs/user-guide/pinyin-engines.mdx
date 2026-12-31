@@ -1,0 +1,84 @@
+---
+title: "拼音引擎与融合:接几个引擎、怎么合、定时重启"
+description: "拼说可以同时用几个拼音后端。本页写能接哪些开源后端、怎么启动、怎么挑引擎和融合方式、怎样定时重启,以及默认关闭的图片候选。"
+sidebar:
+  order: 6
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+拼音只接一个后端时,候选就是它给的。接两个及以上时,Gateway 同时问它们,把候选合成一份,并在候选旁标出是谁给的。融合规则见[多引擎拼音](/architecture/multi-engine-pinyin/),本页写怎么配。
+
+<Aside type="caution" title="验证程度">
+多引擎融合是用假后端和单元测试验证的,还没有用两个真实后端做过端到端测试。
+</Aside>
+
+## 能接哪些后端
+
+产品仓库里能自己构建的拼音后端如下。一键安装脚本只起万象,下面这些步骤用 `deploy/pinshuo.sh`。
+
+| 后端 id | 是什么 | 怎么准备 |
+| --- | --- | --- |
+| `wanxiang` | 万象拼音方案,librime 驱动 | `build wanxiang`;数据按 `backends/wanxiang/README.md` 放到 `~/.local/share/pinshuo/wanxiang` |
+| `rime-frost`、`rime-ice` | 白霜、雾凇,复用万象镜像 | 运行 `backends/wanxiang/scripts/prepare-rime-data.sh all` 取数据(GPL-3.0,只留在本机) |
+| `qingjian` | 青简,原型 | `build qingjian`(第一次要联网取源码) |
+| `libime` | fcitx5 的 libime,原型 | `build libime` |
+
+在产品仓库根目录运行 `bash deploy/pinshuo.sh build <名字>`,再 `bash deploy/pinshuo.sh up`。缺镜像或缺数据的后端只提示一行并跳过。仓库自带的 `deploy/gateway.toml` 打开了自动发现,后端的 socket 出现后,Gateway 不用重启就把它加进列表,顺序按各后端声明的优先级。
+
+## 挑引擎
+
+设置面板「拼音输入」页最上面是几张**方案**卡片,点一张就换一组引擎;下面还可以逐个开关。命令行写法:
+
+```bash
+pinshuo config set pinyin-engines wanxiang rime-frost
+pinshuo config unset pinyin-engines        # 回到 Gateway 配置里的全部后端
+```
+
+偏好只是从 Gateway 登记的后端里挑,不启动也不停止容器。偏好里的引擎一个都没有时,Gateway 改用全部可用的,不会因此打不出字。方案的数字和取舍见[拼音引擎方案](/research/pinyin-profiles/);有些方案里的引擎不在公开仓库里,卡片上会标出缺哪几路。
+
+## 融合方式
+
+`pinyin-fusion` 决定多份候选怎么合成一份,只在两个及以上后端时起作用:
+
+| 取值 | 做法 |
+| --- | --- |
+| `coverage-majority`(默认) | 整句和多数引擎都给出的候选优先,见[排序规则](/architecture/multi-engine-pinyin/#排序规则) |
+| `rrf` | 只按各引擎里的名次打分 |
+| `anchor` | 照主引擎的顺序,别的引擎只补充和去重 |
+| `majority` | 给出它的引擎越多越靠前 |
+| `weighted` | 名次打分再乘你给的权重 |
+
+```bash
+pinshuo config set pinyin-fusion weighted
+pinshuo config set pinyin-fusion-weights wanxiang=2,rime-frost=1     # 0.1 到 10,没写的算 1
+```
+
+合成之后依次是个人词库补词和重排、按光标前文字重排、整句纠正,顺序固定,每一步有开关(见[设置项总览](/user-guide/settings/#拼音))。改动从下一段拼音组合起生效。几种策略在公开语料上的离线评分见[融合效果实验报告](/research/fusion-voting/),那是离线数字,不代表你的打字体验。
+
+## 定时重启引擎
+
+长时间运行后,有些引擎进程占内存越来越多或状态变差。可以让 Gateway 每天到点重启引擎进程(决策 0051),容器不重建:
+
+```bash
+pinshuo config set engine-restart-times 04:00           # 本地时间,最多 4 个
+pinshuo config set engine-restart-engines wanxiang      # 不设就是全部接了 supervisor 的引擎
+pinshuo engine restart wanxiang                         # 现在就重启一个
+```
+
+设置面板「引擎维护」页改的是同一组文件。引擎一个一个重启,等前一个恢复健康再重启下一个;重启中的引擎会退出当前拼音组合,其余引擎继续。前提是引擎镜像带 supervisor(开源的万象、青简、libime 和语音识别镜像都带,旧镜像要重新构建),并且 Gateway 挂载了设置目录(`deploy/pinshuo.sh` 会挂,一键安装脚本不挂)。到点时 Gateway 没在运行,不会补做。
+
+## 图片候选
+
+<Aside type="caution" title="未经实机验收">
+图片候选的决策 0067 仍是 Proposed。代码在 v0.20.0 里,但还没有在真实会话里手动试过,IBus 和 Windows 前端没有做。
+</Aside>
+
+打开后,打拼音时可以从本机图库里发图:输入前缀加号码(默认 `#3`),或输入和某张图的关键词相符的字或拼音。选中后图片放到剪贴板,并尝试替你粘贴(经桌面的远程输入授权,会弹授权框);做不到时只通知你自己按 `Ctrl+V`。
+
+```bash
+pinshuo image add ./a.png --title 晚安猫 --keyword 晚安
+pinshuo config set images on
+```
+
+图库也能在设置面板「图库」页管理。默认关闭,密码框里不提供。需要 `deploy/pinshuo.sh` 部署(它把图库只读挂进 Gateway)。剪贴板管理器(例如 Klipper)会看到这张图。相关设置见[设置项总览](/user-guide/settings/#图片候选)。

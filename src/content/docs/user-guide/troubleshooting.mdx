@@ -1,0 +1,65 @@
+---
+title: "排错:打不出字、语音不可用、设置不生效"
+description: "按现象排查拼说:输入法列表里没有拼说、敲键没有候选、语音不可用、改了设置不起作用、个人词库不学习、记录中心没有数据,以及去哪里看日志和反馈问题。"
+sidebar:
+  order: 11
+---
+
+import { ISSUES_URL } from "../../../../site.config.mjs"
+
+先看服务和日志,再对照下面的现象。
+
+```bash
+pinshuo-install doctor                  # 一键安装脚本:逐项检查环境、服务和前端
+pinshuo-install status
+pinshuo-install logs wanxiang -f        # 某个后端的日志;gateway 同理
+
+bash deploy/pinshuo.sh status           # 从源码部署
+bash deploy/pinshuo.sh logs gateway
+```
+
+日志只记状态、错误码和后端标识,不记你打的字和说的话。
+
+## 输入法列表里没有拼说,或插件没加载
+
+前端没有默认地址:环境变量 `PINSHUO_GATEWAY_ADDR` 缺失或写错时,插件拒绝加载,日志会提到这个变量。
+
+- 一键安装把它写在 `~/.config/environment.d/60-pinshuo.conf`,**已经在运行的 fcitx5 或 IBus 读不到,要注销重新登录**。
+- 手动用 `fcitx5 -d` 或 `fcitx5 -r` 启动的进程没有这个变量,插件加载失败,fcitx5 还会把拼说从输入法列表里去掉。改回正常登录启动。
+- 地址只能是 `unix:/绝对路径`、回环地址或私有 IPv4 地址加端口。
+
+## 能切到拼说,但敲键没有候选
+
+1. 看 Gateway 和万象是否在运行、是否健康(`status`、`doctor`)。
+2. 万象数据目录里要有 `wanxiang.schema.yaml`;缺数据时脚本跳过这个后端。第一次部署方案要十几秒,这期间这一路显示为启动中。
+3. 能力显示不可用时,Gateway 会在后台重连,后端恢复后自动可用,不用重启前端。
+
+## 语音不可用
+
+- 语音只在 Linux 和 macOS 上有;macOS 只有本机 SenseVoice,见[在 macOS 上安装拼说](/user-guide/macos-install/)。Windows 版只有拼音。
+- 一键安装脚本和 host 模式只起拼音,语音后端要另外部署,见[语音引擎与后端部署](/user-guide/speech-engines/)。
+- 模型或密钥缺失时,`up` 会提示跳过了哪个引擎。
+- 短按录音提示「语音不可用」:它只用 Gateway 采音的引擎,部署时加 `PINSHUO_AUDIO_INPUT=1`。
+- 在密码框里语音本来就会被拒绝。
+- 拼音正在组合时按语音键不起作用;先上屏或按 `Esc`。
+- 联网引擎(Azure 等)的容器在开机时可能早于网络就绪。脚本的健康检查会在约 90 秒后重启这种容器,再等一会儿,或手动 `restart-asr`。
+
+## 改了设置没有效果
+
+1. `pinshuo config get <名字>` 看当前值。设了同名环境变量时它优先于文件,要改环境变量并重启输入法。
+2. 不要手写设置文件:认不出的内容按默认值处理。
+3. 后处理、翻译、定时重启、录音设备、图库这些由 Gateway 读,需要它挂载了设置目录(`deploy/pinshuo.sh` 会挂,一键安装脚本不挂)。
+4. `pinyin-fusion`、个人词库等只在两个及以上拼音后端时起作用。
+5. 主题没出现时用 `pinshuo theme list` 看被跳过的原因,见[自定义配色主题](/user-guide/custom-themes/#主题没出现时)。
+
+## 个人词库不学习
+
+需要同时接两个及以上拼音后端;只有万象一个时它什么也不做。同一个词第二次选才开始影响排序,见[词表与个人拼音词库](/user-guide/vocabulary/#个人拼音词库)。
+
+## 记录中心没有数据
+
+依次检查 `export_listen` 是否写了、`collector` 和 `records` 两个镜像是否构建并在运行、有没有实际打过字,见[记录中心](/user-guide/records-center/#开启)。
+
+## 反馈问题
+
+在项目仓库的<a href={ISSUES_URL}>问题页</a>提。附上版本、发行版、桌面环境、输入法框架和 `doctor` 的输出。提交前检查一遍日志和截图,不要带上你输入的内容、词库文件或密钥。

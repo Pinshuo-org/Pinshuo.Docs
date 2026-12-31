@@ -1,0 +1,84 @@
+---
+title: "Pinyin engines and fusion: which engines, how to combine them, scheduled restart"
+description: "Pinshuo can use several pinyin backends at once. This page covers which open-source backends you can run, how to start them, how to pick engines and the fusion strategy, how to schedule restarts, and picture candidates, which are off by default."
+sidebar:
+  order: 6
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+With one pinyin backend, the candidates are whatever it gives. With two or more, the Gateway asks them all, combines their candidates and shows next to each who gave it. The fusion rules are in [multi-engine pinyin](/en-US/architecture/multi-engine-pinyin/); this page is about configuring them.
+
+<Aside type="caution" title="How far it is verified">
+Multi-engine fusion is verified with fake backends and unit tests. It has not been tested end to end with two real backends.
+</Aside>
+
+## Which backends you can run
+
+These are the pinyin backends you can build from the product repository. The one-command install script starts only Wanxiang; the steps below use `deploy/pinshuo.sh`.
+
+| Backend id | What it is | How to prepare it |
+| --- | --- | --- |
+| `wanxiang` | Wanxiang pinyin scheme on librime | `build wanxiang`; put the data in `~/.local/share/pinshuo/wanxiang` as described in `backends/wanxiang/README.md` |
+| `rime-frost`, `rime-ice` | Rime Frost and Rime Ice, reusing the Wanxiang image | Fetch data with `backends/wanxiang/scripts/prepare-rime-data.sh all` (GPL-3.0, stays on your machine) |
+| `qingjian` | Qingjian, a prototype | `build qingjian` (fetches source over the network the first time) |
+| `libime` | fcitx5's libime, a prototype | `build libime` |
+
+From the repository root run `bash deploy/pinshuo.sh build <name>`, then `bash deploy/pinshuo.sh up`. A backend with a missing image or data is skipped with a one-line notice. The bundled `deploy/gateway.toml` turns on auto-discovery: once a backend's socket appears, the Gateway adds it without a restart, in the order of the priority each backend declares.
+
+## Picking engines
+
+The top of the 拼音输入 (Pinyin input) page in the settings panel has a few **profile** cards that swap the whole set, and there are switches per engine below. On the command line:
+
+```bash
+pinshuo config set pinyin-engines wanxiang rime-frost
+pinshuo config unset pinyin-engines        # back to all backends in the Gateway config
+```
+
+The preference only picks among backends the Gateway has registered; it starts and stops nothing. If none of the preferred engines exist, the Gateway uses all available ones, so typing does not break. The numbers and trade-offs of the profiles are in [pinyin engine profiles](/en-US/research/pinyin-profiles/); some profiles include engines that are not in the public repository, and the card shows which are missing.
+
+## Fusion strategy
+
+`pinyin-fusion` decides how several candidate lists become one. It acts only with two or more backends:
+
+| Value | What it does |
+| --- | --- |
+| `coverage-majority` (default) | Whole sentences and candidates most engines give come first, see [ranking](/en-US/architecture/multi-engine-pinyin/#ranking) |
+| `rrf` | Scores by rank within each engine only |
+| `anchor` | Keeps the main engine's order; others only add and de-duplicate |
+| `majority` | The more engines give it, the higher |
+| `weighted` | Rank scoring multiplied by your weights |
+
+```bash
+pinshuo config set pinyin-fusion weighted
+pinshuo config set pinyin-fusion-weights wanxiang=2,rime-frost=1     # 0.1 to 10; unlisted engines weigh 1
+```
+
+After fusion come personal lexicon injection and re-ranking, re-ranking by the text before the cursor, and in-sentence correction, in a fixed order, each with a switch (see the [settings reference](/en-US/user-guide/settings/#pinyin)). Changes apply from the next composition. Offline scores of the strategies on a public corpus are in the [fusion report](/en-US/research/fusion-voting/); they are offline numbers and do not describe your typing.
+
+## Scheduled engine restart
+
+After a long run, some engine processes use more and more memory or degrade. The Gateway can restart engine processes daily at set times (decision 0051) without recreating containers:
+
+```bash
+pinshuo config set engine-restart-times 04:00           # local time, up to 4
+pinshuo config set engine-restart-engines wanxiang      # unset means every engine with a supervisor
+pinshuo engine restart wanxiang                         # restart one now
+```
+
+The 引擎维护 (Engine maintenance) page in the settings panel edits the same files. Engines restart one at a time, each after the previous one is healthy again. A restarting engine drops out of the current composition and the others carry on. The engine image has to include the supervisor (the open-source Wanxiang, Qingjian, libime and speech recognition images do; rebuild old ones), and the Gateway has to mount the settings directory (`deploy/pinshuo.sh` does, the one-command install script does not). A time missed while the Gateway was not running is not made up.
+
+## Picture candidates
+
+<Aside type="caution" title="Not accepted on real hardware">
+Decision 0067 on picture candidates is still Proposed. The code is in v0.20.0, but it has not been tried by hand in a real session, and the IBus and Windows frontends are not done.
+</Aside>
+
+When on, you can send pictures from a gallery on your machine while typing pinyin: type a prefix and a number (`#3` by default), or type characters or pinyin that match a picture's keyword. Choosing one puts the picture on the clipboard and tries to paste it for you (through the desktop's remote-input permission, which shows a consent dialog); when that fails you get a notice to press `Ctrl+V` yourself.
+
+```bash
+pinshuo image add ./a.png --title 晚安猫 --keyword 晚安
+pinshuo config set images on
+```
+
+The gallery can also be managed on the 图库 (Gallery) page of the settings panel. It is off by default and never offered in password fields. It needs a `deploy/pinshuo.sh` deployment, which mounts the gallery read-only into the Gateway. Clipboard managers such as Klipper will see the picture. The settings are in the [settings reference](/en-US/user-guide/settings/#picture-candidates).

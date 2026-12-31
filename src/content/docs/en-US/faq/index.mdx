@@ -80,7 +80,7 @@ The full comparison and its costs are in [How to choose](/en-US/compare/choose/)
 
 ## Is the text I type recorded?
 
-Logs and error messages record only states, addresses, capability names, error codes and engine ids, never recognised text or pinyin content. Two features do store content, and you have to turn each on: event export (the files the collector writes hold the chosen words and what each engine heard) and speech audio retention. The overview and analysis pages of the records center give counts only; once the audio directory is mounted, its Utterances page lists the text of each utterance and plays the recording. The records center has no authentication and listens only on loopback by default, see [records center](/en-US/architecture/records-center/).
+Logs and error messages record only states, addresses, capability names, error codes and engine ids, never recognised text or pinyin content. Two features do store content (the one-command install enables neither; with `deploy/pinshuo.sh` from source, the repository's `gateway.toml` has both on, see [records center](/en-US/user-guide/records-center/#what-gets-stored)): event export (the files the collector writes hold the chosen words and what each engine heard) and speech audio retention. The overview and analysis pages of the records center give counts only; once the audio directory is mounted, its Utterances page lists the text of each utterance and plays the recording. The records center has no authentication and listens only on loopback by default, see [records center](/en-US/architecture/records-center/).
 
 ## Where do I report a problem?
 

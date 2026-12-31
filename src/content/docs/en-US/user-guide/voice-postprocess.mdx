@@ -1,0 +1,76 @@
+---
+title: "Voice post-processing and translation: tidying text before it is committed"
+description: "Before voice text is committed, Pinshuo can space Chinese and English, rewrite years and percentages, drop filler words at the edges, or translate it. Both are off by default; this page covers turning them on, what is sent out, and what happens on failure."
+sidebar:
+  order: 5
+---
+
+import { Aside } from "@astrojs/starlight/components"
+
+When voice text is finalized it passes, in order, through vocabulary replacement (see [vocabulary](/en-US/user-guide/vocabulary/)), the post-processing rules and translation. The frontend then appends the voice suffix, if on. Post-processing and translation are off by default, and the choice card always shows the raw recognition.
+
+<Aside type="note" title="Deployment requirement">
+The switches on this page are read by the Gateway from the settings directory, so they need a `deploy/pinshuo.sh` deployment, which mounts `~/.config/pinshuo` read-only into the Gateway. The one-command install script runs pinyin only and does not mount it.
+</Aside>
+
+## Post-processing rules
+
+Three local rules with no network access. They change little and leave text alone when unsure (decision 0060, still Proposed):
+
+| Rule | What it does | Default (once the master switch is on) |
+| --- | --- | --- |
+| Chinese/English spacing | `用Pinshuo` → `用 Pinshuo`; existing spaces stay and digits get none | On |
+| Numbers | `二零二六年` → `2026年`, `百分之五十` → `50%` | On |
+| Filler words | Removes 嗯, 呃, 额 only at the start or end and only when set off by punctuation or a space; words like `额度` stay | Off |
+
+Turn it on:
+
+```bash
+pinshuo config set voice-postprocess on
+pinshuo config set voice-postprocess-fillers on     # only if you want fillers removed
+```
+
+Or use 定稿后处理链 (post-processing chain) on the 语音输入 (Voice input) page of the settings panel; it applies from the next utterance. Each rule has 50 ms; on timeout or error the text is committed as it was. Voice input is not available in password fields at all.
+
+## Voice translation
+
+Translate the recognised sentence into another language before committing it. Only Chinese to English and English to Chinese for now.
+
+<Aside type="caution" title="The text goes to an online service">
+With translation on, the text of every translated utterance is sent to the service you chose (Azure Translator or Google's web endpoint). No audio and no application name are sent. Leave it off if that is not acceptable.
+</Aside>
+
+Text is sent only when all three hold:
+
+1. the translation switch is on;
+2. a service is chosen (there is no default);
+3. the current direction is not "off".
+
+The repository's `deploy/gateway.toml` already turns the switch on with `azure` as the service. The direction is off by default, so nothing is sent until you pick a direction on the floating toolbar.
+
+### Set it up
+
+Under 语音翻译 (Translation) on the 语音输入 page you can choose the direction, turn the switch on, pick the service and enter the key; it applies from the next utterance. The button on the floating toolbar cycles through the directions. On the command line:
+
+```bash
+pinshuo config set voice-translate-provider azure
+echo "$KEY" | pinshuo config set voice-translate-azure-key -     # key from standard input
+pinshuo config set voice-translate-azure-region westus2          # regional resources only
+pinshuo config set voice-translate-enabled on
+pinshuo config set voice-translate zh-en                         # off, zh-en, en-zh
+```
+
+The key can also live in `~/.config/pinshuo-translate/azure.key`, which the script mounts read-only into the Gateway. A key typed in the panel is stored in the config directory with mode 0600, so programs running as the same user can read it, including an agent that can run `pinshuo config get`.
+
+### Which service
+
+- **Azure Translator** (`azure`): needs a translator resource on Azure. There is a free tier; beyond it you pay per character (see its pricing page). Pinshuo keeps no usage count or monthly cap, so set a budget in Azure.
+- **Google web endpoint** (`google`): needs no key. It is the endpoint the translate web page uses, with no guarantee: it can be rate limited, change format or go away at any time.
+
+The addresses can be changed (`voice-translate-azure-endpoint`, `voice-translate-google-endpoint`), for example to an Azure resource in another cloud or to a proxy.
+
+### Waiting and failure
+
+Only sentences of 2 to 175 characters are translated; others are committed as they are. The wait grows with length, from 1 second up to 8. With no network or key, on timeout, or when the service refuses (401, 429 and so on), the original text is committed and the voice panel says why. The Gateway log records only status, direction, character count, time and reason, never the text or the key.
+
+The choice card, the decision log and the evaluation corpus keep the untranslated text. Text already committed cannot be translated afterwards.

@@ -39,7 +39,7 @@ bash deploy/pinshuo.sh down               # 停掉正在运行的整套服务
 bash deploy/pinshuo.sh up
 ```
 
-然后打开 `http://127.0.0.1:8787`。端口可以用 `PINSHUO_RECORDS_PORT` 改。`build` 不带参数时不包含收集服务和记录中心,所以两个都要单独构建;镜像不存在时,`up` 只打印一行提示并跳过它们。
+然后在浏览器打开 `127.0.0.1:8787`。端口可以用 `PINSHUO_RECORDS_PORT` 改。`build` 不带参数时不包含收集服务和记录中心,所以两个都要单独构建;镜像不存在时,`up` 只打印一行提示并跳过它们。
 
 用过几次输入法,页面上才有数字。没有数据时,先看收集服务和记录中心有没有在运行:
 
@@ -76,7 +76,7 @@ bash deploy/pinshuo.sh logs records
 
 这一页只有挂载了录音目录才有内容。按上面的默认目录,在留存过录音之后运行一次 `bash deploy/pinshuo.sh restart-records`,脚本发现 `~/.local/share/pinshuo/history/audio` 存在就会只读挂载它。
 
-只有 Gateway 自己采集音频的语音引擎能留下录音(声明了 `audio-input` 的引擎;用 `deploy/pinshuo.sh` 部署时,设置环境变量 `PINSHUO_AUDIO_INPUT=1` 让语音容器改用推送的音频)。页面上没有删除和下载按钮,删除和导出用[命令行](/user-guide/command-line/#语音录音)。
+只有 Gateway 自己采集音频的语音引擎能留下录音(声明了 `audio-input` 的引擎;用 `deploy/pinshuo.sh` 部署时,设置环境变量 `PINSHUO_AUDIO_INPUT=1` 让语音容器改用推送的音频,见[语音引擎与后端部署](/user-guide/speech-engines/#录音留存))。页面上没有删除和下载按钮,删除和导出用[命令行](/user-guide/command-line/#语音录音)。
 
 ## 会存下什么
 

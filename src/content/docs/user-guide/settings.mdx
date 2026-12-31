@@ -13,6 +13,7 @@ sidebar:
 - 语音键:最多一秒后,下一次按键。录音相关的几项在下一次开始录音时读。
 - 语音面板、提示音、配色:下次面板或卡片出现时。
 - 后处理、翻译和采集开关(`voice-postprocess*`、`voice-translate*`、`tap-*`):Gateway 在下一段语音前读。Gateway 读不到配置目录(没有挂载 `settings_dir`)时不生效。
+- 后处理、翻译、采集开关、定时重启、麦克风和图库由 Gateway 读设置目录,`deploy/pinshuo.sh` 会挂载它,一键安装脚本不挂。
 - 设了同名环境变量时,环境变量优先,改文件看不到效果。环境变量在进程启动时读,改它要重启输入法或后端。
 
 表里默认值为"跟随 Gateway"的项,没写过时由 `gateway.toml` 决定;`pinshuo config unset` 即回到这个状态。
@@ -27,7 +28,7 @@ sidebar:
 | `voice-stop-keys` | `Return` | `none` 或最多 9 个键名 | 短按录音的停止键 |
 | `audio-input-device` | `default` | `default` 或 `pactl list short sources` 里的名字 | 用哪个麦克风 |
 
-两种录音方式见[语音输入](/user-guide/voice-input/)。
+两种录音方式见[语音输入](/user-guide/voice-input/),麦克风见[语音引擎与后端部署](/user-guide/speech-engines/#选择麦克风)。
 
 ## 语音面板和提示音
 
@@ -68,6 +69,8 @@ sidebar:
 | `voice-translate-azure-endpoint` | 空 | http(s) 地址 | 换 Azure 接口地址 |
 | `voice-translate-google-endpoint` | 空 | http(s) 地址 | 换谷歌接口地址 |
 
+用法见[语音后处理与翻译](/user-guide/voice-postprocess/)。
+
 ## 采集和留存开关
 
 这几项只能关掉或放开 Gateway 配置里已经开启的采集,不能凭空打开。见[记录中心](/user-guide/records-center/#会存下什么)。
@@ -91,7 +94,7 @@ sidebar:
 | `pinyin-lexicon-correct` | `on`(跟随 Gateway) | `on`、`off` | 整句纠正 |
 | `pinyin-context-rerank` | `on`(跟随 Gateway) | `on`、`off` | 按光标前文字重排 |
 
-除引擎列表外,这几项只在两个及以上拼音后端时起作用。
+除引擎列表外,这几项只在两个及以上拼音后端时起作用,见[拼音引擎与融合](/user-guide/pinyin-engines/)。
 
 ## 图片候选
 
