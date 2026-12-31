@@ -33,7 +33,7 @@ pinshuo voice-term remove HagiCode 哈基扣    # remove one misheard spelling o
 pinshuo voice-term remove HagiCode           # remove every line for this spelling
 ```
 
-A change takes effect on the next utterance, with no restart. The `pinshuo` command is not shipped in the installation packages yet; install it from the product repository with `cargo install --path tools/pinshuo-cli`.
+A change takes effect on the next utterance, with no restart. For installing `pinshuo`, see [the command line page](/en-US/user-guide/command-line/).
 
 ### How they work
 
@@ -75,7 +75,7 @@ pinshuo lexicon import words.txt              # imported count defaults to 3, to
 pinshuo lexicon clear --yes                   # clear everything; cannot be undone
 ```
 
-In the settings panel, 拼音输入 (Pinyin input) → 候选整理 (candidate shaping) can switch off the lexicon, word injection and sentence correction. The settings are `pinyin-lexicon`, `pinyin-lexicon-inject` and `pinyin-lexicon-correct`.
+In the settings panel, 拼音输入 (Pinyin input) → 候选整理 (candidate shaping) can switch off the lexicon, word injection and sentence correction. The settings are listed in the [settings reference](/en-US/user-guide/settings/#pinyin).
 
 <Aside type="caution" title="The lexicon is a record of your typing">
 The lexicon file is `~/.local/share/pinshuo/lexicon.jsonl` by default (`~/.local/share/pinshuo/history/lexicon.jsonl` with `deploy/pinshuo.sh`), mode 0600, kept on your machine only, not encrypted and not sent to any backend. Do not paste it or its exports elsewhere.

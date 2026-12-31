@@ -70,13 +70,13 @@ bash deploy/pinshuo.sh logs records
 - **语音引擎的选中率**只算你自己决定过的选择卡,自动选定的不算,因为它说明不了哪个引擎对。手动决定不足 20 次时页面不给推荐。
 - **有断档时**(Gateway 重启或缓冲被覆盖),这段时间的统计偏低,数据状态页会写明原因。
 
-词汇统计里看到常说、常打的词,可以自己加进热词或个人词库,用 `pinshuo voice-hotword add` 或 `pinshuo lexicon add`。目前没有自动把记录变成词表的功能(决策 0059 是 Proposed,还没有代码)。
+词汇统计里看到常说、常打的词,可以自己加进热词或个人词库,见[词表与个人拼音词库](/user-guide/vocabulary/)。目前没有自动把记录变成词表的功能(决策 0059 是 Proposed,还没有代码)。
 
 ## 语音记录页
 
 这一页只有挂载了录音目录才有内容。按上面的默认目录,在留存过录音之后运行一次 `bash deploy/pinshuo.sh restart-records`,脚本发现 `~/.local/share/pinshuo/history/audio` 存在就会只读挂载它。
 
-只有 Gateway 自己采集音频的语音引擎能留下录音(声明了 `audio-input` 的引擎;用 `deploy/pinshuo.sh` 部署时,设置环境变量 `PINSHUO_AUDIO_INPUT=1` 让语音容器改用推送的音频)。页面上没有删除和下载按钮,删除和导出用命令行 `pinshuo voice-audio`。
+只有 Gateway 自己采集音频的语音引擎能留下录音(声明了 `audio-input` 的引擎;用 `deploy/pinshuo.sh` 部署时,设置环境变量 `PINSHUO_AUDIO_INPUT=1` 让语音容器改用推送的音频)。页面上没有删除和下载按钮,删除和导出用[命令行](/user-guide/command-line/#语音录音)。
 
 ## 会存下什么
 

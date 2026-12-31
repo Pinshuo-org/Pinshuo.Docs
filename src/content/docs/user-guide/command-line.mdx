@@ -1,0 +1,103 @@
+---
+title: "命令行 pinshuo:改设置、管词表、查引擎"
+description: "pinshuo 命令行改设置、管理热词、术语和个人词库、安装主题、管理图库和留存录音,还能列出和重启引擎。本页写怎么安装、有哪些命令、什么时候需要 Gateway 在运行。"
+sidebar:
+  order: 8
+---
+
+import { Aside } from "@astrojs/starlight/components"
+import { REPO_URL } from "../../../../site.config.mjs"
+
+`pinshuo` 读写的是输入法前端和 Gateway 在读的同一批文件,改完在下一次按键或下一段语音生效,不用重启。设置面板里能做的大部分事,它也能做。
+
+## 安装
+
+命令行目前没有随任何安装包发布,要从<a href={REPO_URL}>产品仓库</a>构建(需要 Rust 工具链):
+
+```bash
+cargo install --path tools/pinshuo-cli     # 装到 ~/.cargo/bin/pinshuo
+pinshuo paths                              # 看它实际读写哪些目录和文件
+```
+
+本页按 Linux 写;Windows 上配置目录是 `%APPDATA%\pinshuo`,其他平台上的行为没有单独验证过。
+
+## 要不要 Gateway 在运行
+
+多数命令只操作文件,Gateway 没开也能用。例外:
+
+- **个人词库:** Gateway 把词库放在内存里,`lexicon` 命令先通过 Gateway 改;连不上才改文件,结果里会写明走的是哪条路。`lexicon export` 和 `lexicon merge --dry-run` 只操作文件。
+- **引擎命令:** `engine list` 和 `engine restart` 只能通过 Gateway。
+
+Gateway 地址依次取 `--gateway`、环境变量 `PINSHUO_GATEWAY_ADDR`、配置目录里的 `gateway-addr`,最后是 `deploy/pinshuo.sh` 的默认 socket。
+
+## 命令
+
+### 设置
+
+```bash
+pinshuo config list                            # 全部设置和当前值
+pinshuo config get symbol-width
+pinshuo config set symbol-width full
+pinshuo config unset symbol-width              # 恢复默认
+pinshuo config set speech-engines doubao sensevoice    # 列表可以分开写
+```
+
+每个设置项的含义和取值见[设置项总览](/user-guide/settings/)。秘密值(翻译密钥)用 `-` 从标准输入读,免得留在 shell 历史里:
+
+```bash
+echo "$KEY" | pinshuo config set voice-translate-azure-key -
+```
+
+### 词表和个人词库
+
+`voice-hotword`、`voice-term`、`lexicon` 三组,用法见[词表与个人拼音词库](/user-guide/vocabulary/)。
+
+### 主题
+
+```bash
+pinshuo theme list                             # 可用主题,以及被跳过的文件和原因
+pinshuo theme search 绿                        # 在主题站里找(此时才联网下载索引)
+pinshuo theme install wechat --use             # 安装并启用
+pinshuo theme remove wechat                    # 删掉一个自定义主题文件
+```
+
+见[自定义配色主题](/user-guide/custom-themes/)。
+
+### 图库(图片候选)
+
+```bash
+pinshuo image add ./a.png --title 晚安猫 --keyword 晚安
+pinshuo image list
+pinshuo image edit 3 --add-keyword 好梦
+pinshuo image swap 3 5
+pinshuo image rm 3                             # 连文件一起删,不能撤销
+```
+
+图片候选默认关闭。
+
+### 语音录音
+
+开过录音留存才有内容:
+
+```bash
+pinshuo voice-audio list --limit 20            # 编号、时长、大小,不播放也不打印内容
+pinshuo voice-audio export ./audio --since 2026-12-01
+pinshuo voice-audio clear --before 2026-12-01 --yes    # 不能撤销;不带 --yes 只说会删什么
+```
+
+### 引擎
+
+```bash
+pinshuo engine list                            # 是否登记、是否健康、重启次数、进程运行时长
+pinshuo engine restart wanxiang                # 重启这个引擎的进程,容器不重建
+```
+
+重启期间这个引擎不可用,打字或说话时不要做。显示没有接入 supervisor 时说明镜像太旧,需要重新构建。命令行不负责启动和停止容器。
+
+## 脚本里使用
+
+加 `--json` 时标准输出只有一个 JSON 值。操作被拒绝时退出码是 1,标准错误是 `{"error": "..."}`;用法错误退出码是 2。`--config-dir`、`--vocabulary-dir` 可以指向临时目录,用来试验而不碰自己的数据。
+
+<Aside type="tip" title="给 AI 代理用">
+产品仓库的 `skills/pinshuo/` 是一份现成的 skill,说明了代理操作这个命令行时要遵守的规则(改之前先看、词库和录音按隐私数据处理)。
+</Aside>

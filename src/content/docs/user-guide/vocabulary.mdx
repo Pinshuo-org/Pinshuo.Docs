@@ -33,7 +33,7 @@ pinshuo voice-term remove HagiCode 哈基扣    # 只删一个误识别写法
 pinshuo voice-term remove HagiCode           # 删掉这个正确写法的所有行
 ```
 
-改动在下一段语音生效,不用重启。命令行 `pinshuo` 目前不随安装包发布,在产品仓库里运行 `cargo install --path tools/pinshuo-cli` 安装。
+改动在下一段语音生效,不用重启。`pinshuo` 的安装见[命令行 pinshuo](/user-guide/command-line/)。
 
 ### 它们怎么起作用
 
@@ -75,7 +75,7 @@ pinshuo lexicon import words.txt              # 导入次数默认 3,到不了�
 pinshuo lexicon clear --yes                   # 全部清空,不能撤销
 ```
 
-设置面板「拼音输入」页的「候选整理」里可以关掉个人词库、补词和整句纠正,对应的设置项是 `pinyin-lexicon`、`pinyin-lexicon-inject` 和 `pinyin-lexicon-correct`。
+设置面板「拼音输入」页的「候选整理」里可以关掉个人词库、补词和整句纠正,对应的设置项见[设置项总览](/user-guide/settings/#拼音)。
 
 <Aside type="caution" title="词库是你的输入记录">
 词库文件默认是 `~/.local/share/pinshuo/lexicon.jsonl`(`deploy/pinshuo.sh` 部署时在 `~/.local/share/pinshuo/history/lexicon.jsonl`),权限 0600,只在本机,没有加密,不发给任何后端。不要把它和它的导出文件贴到别处。

@@ -1,0 +1,103 @@
+---
+title: "The pinshuo command line: settings, vocabularies and engines"
+description: "The pinshuo command changes settings, manages hotwords, terms and the personal lexicon, installs themes, manages the picture gallery and retained audio, and lists and restarts engines. This page covers installation, the commands and when the Gateway has to be running."
+sidebar:
+  order: 8
+---
+
+import { Aside } from "@astrojs/starlight/components"
+import { REPO_URL } from "../../../../../site.config.mjs"
+
+`pinshuo` reads and writes the same files the input method frontends and the Gateway read, so changes apply on the next keystroke or utterance without a restart. It can do most of what the settings panel does.
+
+## Installation
+
+The command line is not shipped in any installation package yet. Build it from the <a href={REPO_URL}>product repository</a> (needs the Rust toolchain):
+
+```bash
+cargo install --path tools/pinshuo-cli     # installs to ~/.cargo/bin/pinshuo
+pinshuo paths                              # which directories and files it actually uses
+```
+
+This page is written for Linux. On Windows the config directory is `%APPDATA%\pinshuo`; behaviour on other platforms has not been separately verified.
+
+## Does the Gateway need to be running
+
+Most commands only work on files and are fine with the Gateway stopped. The exceptions:
+
+- **Personal lexicon:** the Gateway holds the lexicon in memory, so `lexicon` commands go through the Gateway first and edit the file only when it cannot be reached; the result says which path was used. `lexicon export` and `lexicon merge --dry-run` work on files only.
+- **Engine commands:** `engine list` and `engine restart` work only through the Gateway.
+
+The Gateway address is taken from `--gateway`, then the `PINSHUO_GATEWAY_ADDR` environment variable, then `gateway-addr` in the config directory, and finally the default socket of `deploy/pinshuo.sh`.
+
+## Commands
+
+### Settings
+
+```bash
+pinshuo config list                            # all settings and current values
+pinshuo config get symbol-width
+pinshuo config set symbol-width full
+pinshuo config unset symbol-width              # back to the default
+pinshuo config set speech-engines doubao sensevoice    # lists can be separate arguments
+```
+
+The meaning and values of each setting are in the [settings reference](/en-US/user-guide/settings/). For a secret (the translation key), use `-` to read it from standard input so it stays out of your shell history:
+
+```bash
+echo "$KEY" | pinshuo config set voice-translate-azure-key -
+```
+
+### Vocabularies and the personal lexicon
+
+The `voice-hotword`, `voice-term` and `lexicon` groups are described in [Vocabulary and the personal lexicon](/en-US/user-guide/vocabulary/).
+
+### Themes
+
+```bash
+pinshuo theme list                             # available themes, plus skipped files and why
+pinshuo theme search green                     # search the theme site (downloads its index only now)
+pinshuo theme install wechat --use             # install and use it
+pinshuo theme remove wechat                    # delete a custom theme file
+```
+
+See [custom colour themes](/en-US/user-guide/custom-themes/).
+
+### Picture gallery (picture candidates)
+
+```bash
+pinshuo image add ./a.png --title 晚安猫 --keyword 晚安
+pinshuo image list
+pinshuo image edit 3 --add-keyword 好梦
+pinshuo image swap 3 5
+pinshuo image rm 3                             # deletes the files too; cannot be undone
+```
+
+Picture candidates are off by default.
+
+### Retained audio
+
+There is content only if audio retention was on:
+
+```bash
+pinshuo voice-audio list --limit 20            # ids, lengths, sizes; never plays or prints audio
+pinshuo voice-audio export ./audio --since 2026-12-01
+pinshuo voice-audio clear --before 2026-12-01 --yes    # cannot be undone; without --yes it only says what it would delete
+```
+
+### Engines
+
+```bash
+pinshuo engine list                            # registered, healthy, restart count, process uptime
+pinshuo engine restart wanxiang                # restart this engine's process; the container is not recreated
+```
+
+The engine is unavailable while it restarts, so do not do it while typing or speaking. If it reports that the engine is not attached to a supervisor, the image is old and has to be rebuilt. The command line does not start or stop containers.
+
+## In scripts
+
+With `--json`, standard output is a single JSON value. A refused operation exits with code 1 and prints `{"error": "..."}` on standard error; a usage error exits with 2. `--config-dir` and `--vocabulary-dir` can point at temporary directories, to experiment without touching your own data.
+
+<Aside type="tip" title="For AI agents">
+`skills/pinshuo/` in the product repository is a ready-made skill with the rules an agent should follow when operating this command (look before changing; treat the lexicon and audio as private data).
+</Aside>

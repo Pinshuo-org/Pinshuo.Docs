@@ -1,0 +1,121 @@
+---
+title: "设置项总览"
+description: "拼说每个设置项的名字、默认值和取值,按语音、拼音、外观、翻译和维护分组,并说明改动什么时候生效、和 Gateway 配置是什么关系。"
+sidebar:
+  order: 9
+---
+
+设置可以在设置面板里改,也可以用[命令行](/user-guide/command-line/)的 `pinshuo config set <名字> <值>`。每个设置是配置目录(Linux 上是 `~/.config/pinshuo`,Windows 上是 `%APPDATA%\pinshuo`)里的一个同名文件。不要手写这些文件:前端读到认不出的内容会按默认值处理,看起来就像没生效。
+
+## 什么时候生效
+
+- 候选窗样式、全角半角、标点、拼音引擎偏好:下一次按键或下一段拼音组合。
+- 语音键:最多一秒后,下一次按键。录音相关的几项在下一次开始录音时读。
+- 语音面板、提示音、配色:下次面板或卡片出现时。
+- 后处理、翻译和采集开关(`voice-postprocess*`、`voice-translate*`、`tap-*`):Gateway 在下一段语音前读。Gateway 读不到配置目录(没有挂载 `settings_dir`)时不生效。
+- 设了同名环境变量时,环境变量优先,改文件看不到效果。环境变量在进程启动时读,改它要重启输入法或后端。
+
+表里默认值为"跟随 Gateway"的项,没写过时由 `gateway.toml` 决定;`pinshuo config unset` 即回到这个状态。
+
+## 语音键和录音
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `voice-key` | `Alt_R` | X11 键名 | 语音键。环境变量 `PINSHUO_VOICE_KEY` |
+| `voice-key-mode` | `hold` | `hold`、`toggle` | 单按语音键:长按录音或短按录音 |
+| `voice-idle-timeout` | `30` | `off`、10、15、30、60、120、300 | 短按录音多少秒没人说话就结束 |
+| `voice-stop-keys` | `Return` | `none` 或最多 9 个键名 | 短按录音的停止键 |
+| `audio-input-device` | `default` | `default` 或 `pactl list short sources` 里的名字 | 用哪个麦克风 |
+
+两种录音方式见[语音输入](/user-guide/voice-input/)。
+
+## 语音面板和提示音
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `voice-size` | `small` | `small`、`medium`、`large` | 面板大小。`PINSHUO_VOICE_SIZE` |
+| `voice-position` | `upper-middle` | `upper-middle`、`middle`、`lower-middle` | 面板位置。`PINSHUO_VOICE_POSITION` |
+| `voice-screen` | 空(主屏) | 屏幕号或输出名,逗号分隔 | 面板放哪块屏。`PINSHUO_VOICE_SCREENS` |
+| `voice-sound-start` | `on` | `on`、`off` | 开始录音提示音 |
+| `voice-sound-done` | `on` | `on`、`off` | 结束录音提示音 |
+| `voice-sound-style` | `woodblock` | `woodblock`、`sine`、`drop`、`bell`、`bubble`、`marimba`、`tick`、`glass`、`soft-fifth` | 音色 |
+| `voice-sound-volume` | `medium` | `low`、`medium`、`high` | 音量 |
+
+## 语音引擎
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `speech-engines` | 空(全部) | 引擎 id 列表 | 用哪些语音引擎。`PINSHUO_SPEECH_ENGINES` |
+| `speech-engines-continuous` | 空(同上) | 引擎 id 列表 | 只给短按录音用。`PINSHUO_SPEECH_ENGINES_CONTINUOUS` |
+
+## 语音上屏:后缀、后处理和翻译
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `voice-suffix-enabled` | `off` | `on`、`off` | 语音文字后追加括号后缀 |
+| `voice-suffix-text` | 空 | 单行文字 | 后缀内容,不用写括号 |
+| `voice-suffix-blacklist` | 空 | 程序标识,逗号分隔 | 不加后缀的程序(只有 fcitx5 拿得到标识) |
+| `voice-postprocess` | `off`(跟随 Gateway) | `on`、`off` | 后处理总开关 |
+| `voice-postprocess-spacing` | `on`(跟随 Gateway) | `on`、`off` | 中英文间距 |
+| `voice-postprocess-numbers` | `on`(跟随 Gateway) | `on`、`off` | 年份和百分数写法 |
+| `voice-postprocess-fillers` | `off`(跟随 Gateway) | `on`、`off` | 去掉首尾语气词 |
+| `voice-translate` | `off` | `off` 或方向,如 `zh-en` | 上屏前翻译;工具栏按钮写这一项 |
+| `voice-translate-directions` | `zh-en,en-zh` | 方向列表 | 工具栏按钮轮换的方向 |
+| `voice-translate-enabled` | `off`(跟随 Gateway) | `on`、`off` | 翻译总开关,开了会把文字发给在线服务 |
+| `voice-translate-provider` | 空(跟随 Gateway) | `azure`、`google` | 翻译服务,没有默认值 |
+| `voice-translate-azure-key` | 空 | 文字 | Azure 密钥,按秘密处理 |
+| `voice-translate-azure-region` | 空 | 文字 | Azure 资源区域 |
+| `voice-translate-azure-endpoint` | 空 | http(s) 地址 | 换 Azure 接口地址 |
+| `voice-translate-google-endpoint` | 空 | http(s) 地址 | 换谷歌接口地址 |
+
+## 采集和留存开关
+
+这几项只能关掉或放开 Gateway 配置里已经开启的采集,不能凭空打开。见[记录中心](/user-guide/records-center/#会存下什么)。
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `tap-decision-log` | `off`(跟随 Gateway) | `on`、`off` | 事件导出,需要 `export_listen` |
+| `tap-audio-retention` | `off`(跟随 Gateway) | `on`、`off` | 录音留存,需要 `speech_audio_retain_dir` |
+| `tap-eval-corpus` | `off`(跟随 Gateway) | `on`、`off` | 评测语料,需要 `speech_corpus` |
+| `tap-outcome-stats` | `on` | `on`、`off` | 在 Gateway 内存里数上屏和撤销次数,不记文字 |
+
+## 拼音
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `pinyin-engines` | 空(全部) | 引擎 id 列表 | 用哪些拼音后端。`PINSHUO_PINYIN_ENGINES` |
+| `pinyin-fusion` | `coverage-majority` | `coverage-majority`、`rrf`、`anchor`、`majority`、`weighted` | 多个后端的候选怎么合 |
+| `pinyin-fusion-weights` | 空(相等) | 如 `wanxiang=2,doubao=1` | 只给 `weighted` 用 |
+| `pinyin-lexicon` | `on`(跟随 Gateway) | `on`、`off` | 个人词库 |
+| `pinyin-lexicon-inject` | `full`(跟随 Gateway) | `off`、`full`、`prefix` | 补入引擎没给的词 |
+| `pinyin-lexicon-correct` | `on`(跟随 Gateway) | `on`、`off` | 整句纠正 |
+| `pinyin-context-rerank` | `on`(跟随 Gateway) | `on`、`off` | 按光标前文字重排 |
+
+除引擎列表外,这几项只在两个及以上拼音后端时起作用。
+
+## 图片候选
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `images` | `off` | `on`、`off` | 打拼音时提供图库里的图片 |
+| `images-prefix` | `#` | `#`、`@`、`/`、`\`、`~` | 按号码调图的起始键 |
+| `images-keywords` | `on` | `on`、`off` | 按关键词出图 |
+| `images-max` | `2` | 1 到 5 | 最多附加几张 |
+
+## 界面和符号
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `candidate-ui` | `custom` | `custom`、`system` | 拼说自己的候选卡片,或系统候选窗 |
+| `candidate-theme` | `system` | `system`、内置或自定义主题 id | 配色主题 |
+| `candidate-scheme` | `auto` | `auto`、`light`、`dark` | 深浅色 |
+| `toolbar` | `on` | `on`、`off` | 悬浮工具栏 |
+| `symbol-width` | `half` | `half`、`full` | 符号半角或全角 |
+| `punctuation` | `english` | `english`、`chinese` | 标点样式 |
+
+## 引擎维护
+
+| 名字 | 默认 | 取值 | 说明 |
+| --- | --- | --- | --- |
+| `engine-restart-times` | 空(不定时) | 本地时间 `HH:MM`,最多 4 个 | 定时重启引擎进程 |
+| `engine-restart-engines` | 空(全部) | 引擎 id 列表 | 参与定时重启的引擎 |

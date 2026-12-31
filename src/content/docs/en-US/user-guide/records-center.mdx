@@ -70,13 +70,13 @@ Two things to keep in mind when reading the numbers:
 - **An engine's pick rate** counts only the choice cards you decided yourself. Automatic choices are left out because they say nothing about which engine was right. With fewer than 20 decisions by hand, the page recommends no engine.
 - **When there is a gap** (the Gateway restarted or the buffer was overwritten), the numbers for that period are low, and the data status page says why.
 
-If a word you often say or type shows up in the vocabulary pages, you can add it yourself with `pinshuo voice-hotword add` or `pinshuo lexicon add`. Turning records into vocabulary automatically does not exist yet (decision 0059 is Proposed and has no code).
+If a word you often say or type shows up in the vocabulary pages, you can add it yourself; see [Vocabulary and the personal lexicon](/en-US/user-guide/vocabulary/). Turning records into vocabulary automatically does not exist yet (decision 0059 is Proposed and has no code).
 
 ## The utterances page
 
 This page has content only when the audio directory is mounted. With the default directory, after some audio has been retained, run `bash deploy/pinshuo.sh restart-records` once; when the script finds `~/.local/share/pinshuo/history/audio` it mounts it read-only.
 
-Only speech engines whose audio the Gateway captures itself leave recordings (engines that declare `audio-input`; with `deploy/pinshuo.sh`, set `PINSHUO_AUDIO_INPUT=1` so the speech containers take pushed audio). The page has no delete or download buttons. Delete and export with the `pinshuo voice-audio` command.
+Only speech engines whose audio the Gateway captures itself leave recordings (engines that declare `audio-input`; with `deploy/pinshuo.sh`, set `PINSHUO_AUDIO_INPUT=1` so the speech containers take pushed audio). The page has no delete or download buttons. Delete and export with the [`pinshuo voice-audio` command](/en-US/user-guide/command-line/#retained-audio).
 
 ## What gets stored
 

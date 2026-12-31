@@ -1,0 +1,121 @@
+---
+title: "Settings reference"
+description: "Every Pinshuo setting with its name, default and values, grouped into voice, pinyin, appearance, translation and maintenance, plus when changes take effect and how they relate to the Gateway config."
+sidebar:
+  order: 9
+---
+
+Settings can be changed in the settings panel or with `pinshuo config set <name> <value>` on the [command line](/en-US/user-guide/command-line/). Each setting is a file of the same name in the config directory (`~/.config/pinshuo` on Linux, `%APPDATA%\pinshuo` on Windows). Do not write these files by hand: the frontend treats content it does not recognise as the default, which looks like the change was ignored.
+
+## When changes take effect
+
+- Candidate window style, symbol width, punctuation, pinyin engine preference: next keystroke or next composition.
+- Voice key: within a second, on the next keystroke. Recording settings are read when the next recording starts.
+- Voice panel, prompt sounds, colours: the next time the panel or card appears.
+- Post-processing, translation and collection switches (`voice-postprocess*`, `voice-translate*`, `tap-*`): the Gateway reads them before the next utterance. If the Gateway cannot read the config directory (no `settings_dir` mounted) they do nothing.
+- When a matching environment variable is set, it wins and editing the file shows no change. Environment variables are read at process start, so changing one needs a restart of the input method or backend.
+
+A default marked "follows Gateway" means that while you have not set it, `gateway.toml` decides; `pinshuo config unset` returns to that state.
+
+## Voice key and recording
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `voice-key` | `Alt_R` | X11 key name | The voice key. Env `PINSHUO_VOICE_KEY` |
+| `voice-key-mode` | `hold` | `hold`, `toggle` | Pressing the voice key alone: hold to record or tap to record |
+| `voice-idle-timeout` | `30` | `off`, 10, 15, 30, 60, 120, 300 | Seconds of silence that end tap-to-record |
+| `voice-stop-keys` | `Return` | `none` or up to 9 key names | Stop keys for tap-to-record |
+| `audio-input-device` | `default` | `default` or a name from `pactl list short sources` | Which microphone |
+
+The two recording modes are described in [Voice input](/en-US/user-guide/voice-input/).
+
+## Voice panel and sounds
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `voice-size` | `small` | `small`, `medium`, `large` | Panel size. `PINSHUO_VOICE_SIZE` |
+| `voice-position` | `upper-middle` | `upper-middle`, `middle`, `lower-middle` | Panel position. `PINSHUO_VOICE_POSITION` |
+| `voice-screen` | empty (primary) | screen numbers or output names, comma-separated | Which screen. `PINSHUO_VOICE_SCREENS` |
+| `voice-sound-start` | `on` | `on`, `off` | Sound when recording starts |
+| `voice-sound-done` | `on` | `on`, `off` | Sound when recording ends |
+| `voice-sound-style` | `woodblock` | `woodblock`, `sine`, `drop`, `bell`, `bubble`, `marimba`, `tick`, `glass`, `soft-fifth` | Timbre |
+| `voice-sound-volume` | `medium` | `low`, `medium`, `high` | Volume |
+
+## Speech engines
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `speech-engines` | empty (all) | engine id list | Which speech engines. `PINSHUO_SPEECH_ENGINES` |
+| `speech-engines-continuous` | empty (same) | engine id list | For tap-to-record only. `PINSHUO_SPEECH_ENGINES_CONTINUOUS` |
+
+## Committing voice text: suffix, post-processing, translation
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `voice-suffix-enabled` | `off` | `on`, `off` | Append a bracketed suffix to voice text |
+| `voice-suffix-text` | empty | one line | Suffix content, without brackets |
+| `voice-suffix-blacklist` | empty | program identifiers, comma-separated | Programs that get no suffix (only fcitx5 can identify them) |
+| `voice-postprocess` | `off` (follows Gateway) | `on`, `off` | Post-processing master switch |
+| `voice-postprocess-spacing` | `on` (follows Gateway) | `on`, `off` | Spacing between Chinese and English |
+| `voice-postprocess-numbers` | `on` (follows Gateway) | `on`, `off` | How years and percentages are written |
+| `voice-postprocess-fillers` | `off` (follows Gateway) | `on`, `off` | Drop filler words at the start and end |
+| `voice-translate` | `off` | `off` or a direction such as `zh-en` | Translate before committing; the toolbar button writes this |
+| `voice-translate-directions` | `zh-en,en-zh` | list of directions | Directions the toolbar button cycles through |
+| `voice-translate-enabled` | `off` (follows Gateway) | `on`, `off` | Translation master switch; on sends text to an online service |
+| `voice-translate-provider` | empty (follows Gateway) | `azure`, `google` | Translation service; no default |
+| `voice-translate-azure-key` | empty | text | Azure key, treated as a secret |
+| `voice-translate-azure-region` | empty | text | Azure resource region |
+| `voice-translate-azure-endpoint` | empty | http(s) URL | Different Azure endpoint |
+| `voice-translate-google-endpoint` | empty | http(s) URL | Different Google endpoint |
+
+## Collection and retention switches
+
+These can only switch off, or let through, collection that the Gateway config already enables; they cannot turn it on from nothing. See [Records center](/en-US/user-guide/records-center/#what-gets-stored).
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `tap-decision-log` | `off` (follows Gateway) | `on`, `off` | Event export; needs `export_listen` |
+| `tap-audio-retention` | `off` (follows Gateway) | `on`, `off` | Audio retention; needs `speech_audio_retain_dir` |
+| `tap-eval-corpus` | `off` (follows Gateway) | `on`, `off` | Evaluation corpus; needs `speech_corpus` |
+| `tap-outcome-stats` | `on` | `on`, `off` | Counts commits and undos in Gateway memory, no text |
+
+## Pinyin
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `pinyin-engines` | empty (all) | engine id list | Which pinyin backends. `PINSHUO_PINYIN_ENGINES` |
+| `pinyin-fusion` | `coverage-majority` | `coverage-majority`, `rrf`, `anchor`, `majority`, `weighted` | How several backends' candidates are combined |
+| `pinyin-fusion-weights` | empty (equal) | e.g. `wanxiang=2,doubao=1` | Used by `weighted` only |
+| `pinyin-lexicon` | `on` (follows Gateway) | `on`, `off` | Personal lexicon |
+| `pinyin-lexicon-inject` | `full` (follows Gateway) | `off`, `full`, `prefix` | Add words the engines did not give |
+| `pinyin-lexicon-correct` | `on` (follows Gateway) | `on`, `off` | In-sentence correction |
+| `pinyin-context-rerank` | `on` (follows Gateway) | `on`, `off` | Re-rank using text before the cursor |
+
+Apart from the engine list, these act only with two or more pinyin backends.
+
+## Picture candidates
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `images` | `off` | `on`, `off` | Offer gallery pictures while typing pinyin |
+| `images-prefix` | `#` | `#`, `@`, `/`, `\`, `~` | Key that starts a picture by number |
+| `images-keywords` | `on` | `on`, `off` | Offer pictures by keyword |
+| `images-max` | `2` | 1 to 5 | Most pictures added |
+
+## Appearance and symbols
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `candidate-ui` | `custom` | `custom`, `system` | Pinshuo's candidate card, or the system window |
+| `candidate-theme` | `system` | `system`, a built-in or custom theme id | Colour theme |
+| `candidate-scheme` | `auto` | `auto`, `light`, `dark` | Light or dark |
+| `toolbar` | `on` | `on`, `off` | Floating toolbar |
+| `symbol-width` | `half` | `half`, `full` | Half-width or full-width symbols |
+| `punctuation` | `english` | `english`, `chinese` | Punctuation style |
+
+## Engine maintenance
+
+| Name | Default | Values | Meaning |
+| --- | --- | --- | --- |
+| `engine-restart-times` | empty (none) | local `HH:MM`, up to 4 | Scheduled engine process restart |
+| `engine-restart-engines` | empty (all) | engine id list | Engines in the scheduled restart |
