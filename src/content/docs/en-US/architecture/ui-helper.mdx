@@ -46,6 +46,7 @@ The card needs to know where the caret is:
 ## Floating toolbar and settings panel
 
 - The floating toolbar stays on screen while Pinshuo is the current input method, can be dragged, and has a settings entry and a close button.
+- On Linux and macOS the toolbar shows the current input mode as 中 (Chinese) or 英 (English). A click switches it, the same as tapping Shift on its own. The button is hidden when the `mode-switch-key` setting is `off`.
 - The settings panel is a separate window for the size and position of the voice panel, the recognition engines, sounds, the floating toolbar and so on; changes are written to the configuration files at once.
 - Both are optional parts of the protocol (`Toolbar`, `OpenSettings`). When the helper does not report these capabilities the frontend does not send the messages, and typing is unaffected.
 
