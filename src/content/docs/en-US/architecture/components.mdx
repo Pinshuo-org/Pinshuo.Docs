@@ -9,10 +9,9 @@ sidebar:
 
 | Component | Directory | Language and build | Deployment |
 | --- | --- | --- | --- |
-| fcitx5 frontend | `frontends/fcitx5/` | C++, CMake, links gRPC C++. Pinyin and voice are two plugins plus one shared library. Outside the Cargo workspace | Native, not containerised. Packaged as RPM and DEB, split by component |
-| IBus frontend | `frontends/ibus/` | C++, CMake. One engine program, two engines: "Pinshuo" (pinyin and voice) and "Pinshuo Voice" (voice only) | Native, RPM and DEB |
-| Shared frontend core | `frontends/common/` | C++, uses no framework types: Gateway connection, session, pinyin and voice control, UI client | Built and packaged with the frontends |
-| Rust frontend core | `frontends/core/` | Rust. The port planned in decision 0020: this core first, then the IBus engine and a Rust library plus a thin C++ shell for fcitx5 | Built and packaged with the frontends. The port is not finished |
+| fcitx5 frontend | `frontends/fcitx5/` | A Rust cdylib plus a thin C++ shell (the fcitx5 addon interface is a C++ vtable, decision 0020), built by CMake calling Cargo. Pinyin and voice are two plugins | Native, not containerised. Packaged as RPM and DEB, split by component |
+| IBus frontend | `frontends/ibus/` | Pure Rust built with Cargo; CMake only installs and packages. One engine program, two engines: "Pinshuo" (pinyin and voice) and "Pinshuo Voice" (voice only) | Native, RPM and DEB |
+| Shared frontend core | `frontends/core/` | Rust, independent of any IME framework: Gateway connection, session, pinyin and voice control, UI client. The fcitx5, IBus and macOS frontends link it | Built and packaged with the frontends |
 | Windows frontend | `frontends/tsf/` | Rust, a separate Cargo workspace. `pinshuo-tsf.dll` (a thin TSF DLL) plus `pinshuo-proxy.exe` (a proxy process), cross-compiled on Linux with `cargo-xwin` | Native. Pinyin only in its first version |
 | macOS frontend | `frontends/macos/` | Rust, a separate Cargo workspace. `logic` (platform-independent, tested on Linux) plus `app` (InputMethodKit glue, objc2). Reaches the Gateway over loopback or LAN TCP | Native, pkg (universal binary). Pinyin and voice; the pkg carries the UI helper |
 | UI helper | `frontends/ui/` | Rust, cxx-qt, Qt Quick. A separate Cargo workspace, built and tested in a container. Also owns the system tray and the status panel | Native, RPM and DEB. Started by the frontend |

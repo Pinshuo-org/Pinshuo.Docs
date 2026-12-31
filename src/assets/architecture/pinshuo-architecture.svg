@@ -22,7 +22,7 @@
 <text x="335.0" y="340.0" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">一个引擎程序</text>
 <text x="335.0" y="360.0" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">两个引擎</text>
 <rect x="85" y="384" width="330" height="84" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
-<text x="250.0" y="411.4" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">共用核心 common/</text>
+<text x="250.0" y="411.4" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">共用核心 core/</text>
 <text x="250.0" y="435.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">会话 · 拼音与语音控制</text>
 <text x="250.0" y="455.5" font-size="13" font-weight="400" fill="#4b5563" text-anchor="middle">Gateway 连接 · 界面客户端</text>
 <rect x="85" y="482" width="330" height="50" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>

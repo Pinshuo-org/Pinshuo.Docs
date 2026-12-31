@@ -9,10 +9,9 @@ sidebar:
 
 | 组件 | 目录 | 语言与构建 | 部署 |
 | --- | --- | --- | --- |
-| fcitx5 前端 | `frontends/fcitx5/` | C++,CMake,链接 gRPC C++。拼音和语音是两个插件,外加一个共享库。不进 Cargo 工作区 | 原生,不容器化。发行包是按组件拆分的 RPM 和 DEB |
-| IBus 前端 | `frontends/ibus/` | C++,CMake。一个引擎程序、两个引擎:"拼说"(拼音加语音)和"拼说语音"(只处理语音) | 原生,RPM 和 DEB |
-| 前端共用核心 | `frontends/common/` | C++,不引用任何框架类型:Gateway 连接、会话、拼音与语音控制、界面客户端 | 随前端一起构建和打包 |
-| Rust 前端核心 | `frontends/core/` | Rust。决策 0020 的移植计划:先做这个核心,再做 IBus 引擎和 fcitx5 的 Rust 库加薄 C++ 壳 | 随前端一起构建和打包。移植尚未完成 |
+| fcitx5 前端 | `frontends/fcitx5/` | Rust cdylib 加一层很薄的 C++ 壳(fcitx5 的插件接口是 C++ 虚函数表,决策 0020),CMake 调用 Cargo 构建。拼音和语音是两个插件 | 原生,不容器化。发行包是按组件拆分的 RPM 和 DEB |
+| IBus 前端 | `frontends/ibus/` | 纯 Rust,Cargo 构建,CMake 只管安装和打包。一个引擎程序、两个引擎:"拼说"(拼音加语音)和"拼说语音"(只处理语音) | 原生,RPM 和 DEB |
+| 前端共用核心 | `frontends/core/` | Rust,不依赖任何输入法框架:Gateway 连接、会话、拼音与语音控制、界面客户端。fcitx5、IBus 和 macOS 前端都链接它 | 随前端一起构建和打包 |
 | Windows 前端 | `frontends/tsf/` | Rust,独立的 Cargo 工作区。`pinshuo-tsf.dll`(薄 TSF DLL)加 `pinshuo-proxy.exe`(代理进程),用 `cargo-xwin` 在 Linux 上交叉编译 | 原生。第一版只含拼音 |
 | macOS 前端 | `frontends/macos/` | Rust,独立的 Cargo 工作区。`logic`(与平台无关,在 Linux 上测试)加 `app`(InputMethodKit 胶水,objc2)。连 Gateway 走回环或局域网 TCP | 原生,pkg(通用二进制)。拼音和语音,pkg 里带界面辅助进程 |
 | 界面辅助进程 | `frontends/ui/` | Rust、cxx-qt、Qt Quick。独立的 Cargo 工作区,在容器里构建和测试。还负责系统托盘和状态面板 | 原生,RPM 和 DEB。由前端拉起 |
