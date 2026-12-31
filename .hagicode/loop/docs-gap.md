@@ -5,7 +5,8 @@
 状态:[ ] 未做,[x] 完成,[-] 不做(写理由)。按读者影响排序。
 
 ## A. 过时说法(高)
-- [ ] A1 `site.config.mjs`:FULL_VERSION 0.14.1→0.20.0,MINI_VERSION 0.5.2→0.6.0;MiniFigure、下载页里依赖版本的资产文件名一并核对
+- [x] A1 `site.config.mjs`:FULL_VERSION 0.14.1→0.20.0,MINI_VERSION 0.5.2→0.6.0;MiniFigure、下载页里依赖版本的资产文件名一并核对
+  - 版本常量已改。资产名与两个 Release 对照过(pinshuo-X-macos-universal.pkg、windows 安装器/zip、pinshuo-mini.sh、mini macOS zip 都存在);MiniFigure 不含版本号.
 - [ ] A2 macOS:0.20.0 起有语音、界面辅助进程、本机语音识别,做过一次真 Mac 验收记录(决策 0085、frontends/macos/);全站仍写"只含拼音、没验收"(home.ts、product-overview、faq、download、user-guide/macos-install、architecture/*、compare/choose、vs-native-wanxiang)
 - [ ] A3 拼说mini 0.6.0:有 macOS 前端、arm64 镜像;站点写"mini 没有 macOS 版"(home.ts、faq、mini-install、compare)
 - [ ] A4 首页 home.ts 与 components/home:平台说明、完成/未做清单、引擎名册(缺 azurelive、tinyasr[实验,Proposed])、主题数量与主题库、安装向导结果卡

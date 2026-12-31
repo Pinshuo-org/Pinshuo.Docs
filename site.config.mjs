@@ -29,5 +29,5 @@ export const WANXIANG_REPO_URL = "https://github.com/amzxyz/rime_wanxiang"
 
 // The current official releases. Home page and install pages read these, so a release means editing here only.
 // Both are the numbers on the product repositories' latest GitHub release (`vX.Y.Z` without the "v").
-export const FULL_VERSION = "0.14.1"
-export const MINI_VERSION = "0.5.2"
+export const FULL_VERSION = "0.20.0"
+export const MINI_VERSION = "0.6.0"
