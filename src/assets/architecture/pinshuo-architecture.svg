@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" font-family="Noto Sans CJK SC, Noto Sans SC, Inter, sans-serif">
-<title>拼说 Pinshuo:原生前端、界面辅助进程、Gateway 与可换后端</title><desc>用户机器上,应用经原生前端(fcitx5、IBus)输入;前端经本机界面协议驱动界面辅助进程 pinshuo-ui 画候选卡片、语音面板、工具栏和设置面板。前端经客户端协议(gRPC)连接 Gateway 容器。Gateway 做后端登记、能力发现、健康检查和路由,并负责语音的单引擎与多引擎合并,再经引擎协议(gRPC)连接后端容器:一个万象拼音后端(librime 加万象方案)和四个语音适配后端,后者各接宿主机上的一个识别服务。Gateway 的外发出口、Reducer 和下游记录中心只是预留。Windows TSF 和 macOS 前端还在计划中。</desc>
+<title>拼说 Pinshuo:原生前端、界面辅助进程、Gateway 与可换后端</title><desc>用户机器上,应用经原生前端(fcitx5、IBus)输入;前端经本机界面协议驱动界面辅助进程 pinshuo-ui 画候选卡片、语音面板、工具栏和设置面板。前端经客户端协议(gRPC)连接 Gateway 容器。Gateway 做后端登记、能力发现、健康检查和路由,并负责语音的单引擎与多引擎合并,再经引擎协议(gRPC)连接后端容器:一个万象拼音后端(librime 加万象方案)和四个语音适配后端,后者各接宿主机上的一个识别服务。Gateway 的外发出口和记录中心经采集器读取导出的事件,Reducer 还没做。Windows TSF 前端只含拼音,macOS 前端有拼音和语音。</desc>
 <defs><marker id="h-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-linejoin="round"/></marker></defs>
 <rect width="1600" height="900" fill="#ffffff"/>
 <text x="60" y="48" font-size="30" font-weight="700" fill="#1f2937" text-anchor="start">拼说 Pinshuo:原生前端 + 界面辅助进程 + Gateway + 可换后端</text>
-<text x="60" y="78" font-size="16" font-weight="400" fill="#4b5563" text-anchor="start">蓝色实线 = 已实现    ·    灰色虚线 = 计划或预留    ·    橙色 = 契约(协议)    ·    灰色细框 = 部署边界</text>
+<text x="60" y="78" font-size="16" font-weight="400" fill="#4b5563" text-anchor="start">蓝色实线 = 已实现    ·    橙色 = 契约(协议)    ·    灰色细框 = 部署边界</text>
 <rect x="40" y="110" width="420" height="690" rx="12" fill="none" stroke="#9ca3af" stroke-width="1.8"/>
 <rect x="62" y="96" width="213.009" height="28" rx="14" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
 <text x="168.5045" y="115" font-size="15" font-weight="700" fill="#1f2937" text-anchor="middle">用户机器 · 原生,不容器化</text>
@@ -119,7 +119,7 @@
 <text x="790.0" y="744.5" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">话语列表</text>
 <rect x="860" y="715" width="120" height="50" rx="8" fill="#dbeafe" fill-opacity="0.6" stroke="#1d4ed8" stroke-width="2.2"/>
 <text x="920.0" y="744.5" font-size="14" font-weight="700" fill="#1f2937" text-anchor="middle">引擎对比</text>
-<text x="60" y="828" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">Linux 本机上各识别服务自己读麦克风;macOS 由前端录音上传。Reducer 还没做。</text>
+<text x="60" y="828" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">Linux 上各识别服务默认自己读麦克风,也可改由 Gateway 采音;macOS 由前端录音上传。Reducer 还没做。</text>
 <text x="60" y="850" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">新增后端 = 一个新容器 + 在 gateway.toml 里登记一项;每种能力由后端的声明决定,多引擎语音由 speech_engines 指定。</text>
-<text x="60" y="872" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">验证状态:多拼音融合只用假后端测过;Qwen 适配只测了协议层。macOS 前端只验收过一部分;Windows 没有语音。</text>
+<text x="60" y="872" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">图中语音后端未画出 Azure Live 和实验性的 tinyasr。验证状态:多拼音融合只用假后端测过;Qwen 适配只测了协议层。macOS 前端只验收过一部分;Windows 没有语音。</text>
 </svg>

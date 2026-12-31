@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-![Pinshuo architecture: native frontends, the UI helper, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.svg)
+![Pinshuo architecture: native frontends, the UI helper, the Gateway, swappable engines](../../../../assets/architecture/pinshuo-architecture.en.svg)
 
 On the user's machine there is a native frontend (fcitx5, IBus or Windows TSF, macOS InputMethodKit) and the UI helper it starts. The frontend talks only to the Gateway container, and the Gateway talks to several engine containers (pinyin, voice). The Gateway registers engines, routes requests and picks the best result for pinyin and voice: it asks several engines at once, fuses or merges their results, then hands the result back to the frontend. Everything except the frontend and the UI helper is deployed as containers.
 
@@ -42,7 +42,7 @@ Pinyin and voice follow the same idea: the configuration lists several engines (
 
 ## Use cases
 
-![Pinshuo use cases](../../../../assets/architecture/pinshuo-usecases.svg)
+![Pinshuo use cases](../../../../assets/architecture/pinshuo-usecases.en.svg)
 
 ## Read on
 
