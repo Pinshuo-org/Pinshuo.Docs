@@ -7,7 +7,7 @@ sidebar:
 
 The candidate card, the voice panel, the multi-engine choice card, the floating toolbar, the settings panel and the system tray status panel are drawn by a separate process, `pinshuo-ui`. It is written in Rust and drives Qt Quick through cxx-qt. The frontend (fcitx5 or IBus) starts it and talks to it on a local address using the UI protocol in `protocol/ui/`. It only displays: it does not handle keys and does not talk to the Gateway (decisions 0005 and 0006).
 
-It is currently a **prototype**: the protocol, the rendering and the safety rules work, and on Linux it has an overlay (does not take focus, stays on top, clicks pass through) and follows the caret. The window shells for Windows and macOS are not built; the Windows frontend draws its candidate window inside the TSF DLL for now, until the helper is ported (decision 0015).
+It is currently a **prototype**: the protocol, the rendering and the safety rules work. On Linux it has an overlay (does not take focus, stays on top, clicks pass through) and follows the caret. On Windows it draws the candidate card, floating toolbar and tray. The macOS pkg carries it with its own Qt, where it draws the candidate card, voice panel, floating toolbar and settings panel, with no tray icon; it has not been checked inside real applications yet.
 
 ## Why a separate process
 
@@ -59,4 +59,4 @@ With several pinyin engines the candidate page carries who offered each candidat
 
 ## Build and packaging
 
-The helper needs Qt and is a separate Cargo workspace, built and tested in a container; the host only needs podman. It ships as RPM and DEB packages. Qt is linked dynamically (the LGPL v3 option), and the compliance checklist is in `docs/compliance/` of the project repository.
+The helper needs Qt and is a separate Cargo workspace, built and tested in a container; the host only needs podman. On Linux it ships as RPM and DEB; the Windows installer and the macOS pkg include it too. Qt is linked dynamically (the LGPL v3 option), and the compliance checklist is in `docs/compliance/` of the project repository.

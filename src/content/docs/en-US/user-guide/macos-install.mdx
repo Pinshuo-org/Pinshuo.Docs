@@ -1,26 +1,26 @@
 ---
 title: "Install Pinshuo on macOS"
-description: "The first macOS frontend is pinyin only: start the Gateway and Wanxiang in containers with the setup script, install the pkg, then add the input source in System Settings. The package is unsigned and has not yet been checked on a real Mac."
+description: "Install the full Pinshuo on macOS: start the Gateway and Wanxiang in containers with the script, install the pkg, and add the input source. Voice needs a SenseVoice image built on the Mac. The package is unsigned and only partly checked on a real Mac."
 sidebar:
   order: 2
 ---
 
 import { Aside, Code } from "@astrojs/starlight/components"
-import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL } from "../../../../../site.config.mjs"
+import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL, REPO_URL } from "../../../../../site.config.mjs"
 
 Pinshuo on macOS has two parts. The input method itself is an InputMethodKit program, `Pinshuo.app`, installed from a pkg. The Gateway and the Wanxiang pinyin backend it talks to run in containers, as on Windows, and one script starts them. You need both parts before any text comes out.
 
-<Aside type="caution" title="First version, not yet checked">
-The macOS frontend ships with releases from v0.14.1 on. It compiles, links and packages on GitHub's macOS machines, and its typing logic is tested on Linux, but **nobody has typed with it on a real Mac yet**. If something goes wrong, open an issue in the <a href={ISSUES_URL}>project repository</a> and attach the logs (see "Where to look when something goes wrong" below).
+<Aside type="caution" title="Only partly checked">
+On 2026-12-29, on an Apple silicon Mac (macOS 27.3, developer install, Colima, the 0.19.0 arm64 images), pinyin was typed in TextEdit with the system candidate window. The rest of the acceptance list has not been run: digit selection, Backspace, Enter and Escape; Safari, Terminal and Qt or Electron apps; password fields; and the pkg on a clean Mac. Voice has not been tried with a real microphone, and the UI panels have not been checked inside real applications. If something goes wrong, open an issue in the <a href={ISSUES_URL}>project repository</a> and attach the logs (see "Where to look when something goes wrong" below).
 </Aside>
 
 ## Read this first
 
-- **Pinyin only.** Candidates use the system candidate window (`IMKCandidates`). There is no voice, candidate card, floating toolbar or settings panel.
+- **Pinyin and voice.** From v0.20.0 the pkg carries the UI helper, which draws the candidate card, voice panel, floating toolbar and settings panel; without it the system candidate window is used. Voice needs an image you build yourself, see "Voice input" below.
 - **Requirements:** macOS 12 or later, on Apple silicon or Intel (the pkg is a universal binary).
 - **You need a container runtime:** Docker Desktop, OrbStack or Podman (`podman machine`). The script does not install one for you.
 - **The package is unsigned.** The project has no Apple developer certificate yet, so the pkg is neither signed nor notarized, and macOS blocks it the first time you open it. Step two shows how to allow it.
-- Pinshuo mini has no macOS version.
+- Pinshuo mini also has a macOS version from 0.6.0 on. It installs differently; see the README in its repository.
 
 ## Step one: start the Gateway and Wanxiang
 
@@ -60,7 +60,7 @@ If it is not in the list, log out, log back in and look again. After the first i
 
 ## How to use it
 
-- Switch to 拼说拼音 and type pinyin. The pinyin appears at the cursor and the candidates in the system candidate window.
+- Switch to 拼说拼音 and type pinyin. The pinyin appears at the cursor and the candidates on the candidate card (the system candidate window when the UI helper is missing). Open settings from the input menu (打开设置…) or the gear on the toolbar.
 - Space commits the first candidate, a digit picks that candidate, and you can also click a candidate.
 - Combinations with Command, Control or Option held, Shift plus a letter, and keys pressed while Caps Lock is on go straight to the application, without pinyin.
 - When you switch to another application or another text field, unfinished pinyin is cleared and nothing is committed.
@@ -73,6 +73,16 @@ If it is not in the list, log out, log back in and look again. After the first i
 - **Gateway address:** the first line of `~/.config/pinshuo/gateway-addr` should be `127.0.0.1:50151`. Without the file, the input method uses that address too.
 
 The logs contain no recognized text or typed input, so they are safe to attach to an issue.
+
+## Voice input
+
+Hold right Option, speak, and release. You can change the key with the `voice-key` setting; the settings panel offers only the four right-hand modifiers. Typing another key while holding it cancels the recording and sends the key to the application. The system default input device is used, and the continuous recording available on Linux is not on macOS. Decision 0085 describes this path and is still Proposed: it was tested with synthesized audio, never with a real microphone or the permission prompt for an input method.
+
+The only engine is local SenseVoice. No arm64 image of it is published, so you build it on the Mac from source:
+
+<Code code={`git clone --depth 1 --branch v${FULL_VERSION} ${REPO_URL}.git\ncd pinshuo\ndeploy/macos/pinshuo-install.sh data --voice\ndeploy/macos/pinshuo-install.sh build --voice\ndeploy/macos/pinshuo-install.sh restart --local`} lang="bash" />
+
+`data --voice` downloads a model of about 160 MB. The first time you press the voice key afterwards, macOS asks for microphone access.
 
 ## Update and uninstall
 
@@ -89,8 +99,9 @@ The logs contain no recognized text or typed input, so they are safe to attach t
 
 ## Not done yet
 
-- Checking it app by app on a real Mac: TextEdit, Safari, Terminal, apps written with Qt and Electron, and password fields (secure input).
+- The acceptance items listed in the box above.
 - Signing and notarization, once the project has an Apple developer certificate.
-- The candidate card, floating toolbar, settings panel and voice.
+- Continuous recording and a tray icon on macOS.
+- There is one local speech engine, so nothing to compare between engines; the choice card has not been tried on macOS.
 
-The reasons behind this design are in decision 0074 of the product repository (`docs/decisions/0074-macos-frontend.md`).
+The design is in decisions 0074 (`docs/decisions/0074-macos-frontend.md`) and 0085 (`docs/decisions/0085-macos-voice.md`) of the product repository.

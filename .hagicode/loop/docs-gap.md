@@ -7,8 +7,10 @@
 ## A. 过时说法(高)
 - [x] A1 `site.config.mjs`:FULL_VERSION 0.14.1→0.20.0,MINI_VERSION 0.5.2→0.6.0;MiniFigure、下载页里依赖版本的资产文件名一并核对
   - 版本常量已改。资产名与两个 Release 对照过(pinshuo-X-macos-universal.pkg、windows 安装器/zip、pinshuo-mini.sh、mini macOS zip 都存在);MiniFigure 不含版本号.
-- [ ] A2 macOS:0.20.0 起有语音、界面辅助进程、本机语音识别,做过一次真 Mac 验收记录(决策 0085、frontends/macos/);全站仍写"只含拼音、没验收"(home.ts、product-overview、faq、download、user-guide/macos-install、architecture/*、compare/choose、vs-native-wanxiang)
-- [ ] A3 拼说mini 0.6.0:有 macOS 前端、arm64 镜像;站点写"mini 没有 macOS 版"(home.ts、faq、mini-install、compare)
+- [x] A2 macOS:0.20.0 起有语音、界面辅助进程、本机语音识别,做过一次真 Mac 验收记录(决策 0085、frontends/macos/);全站仍写"只含拼音、没验收"(home.ts、product-overview、faq、download、user-guide/macos-install、architecture/*、compare/choose、vs-native-wanxiang)
+  - 首页 home.ts 的部分随 A4 改。验收范围照 0.20.0 标签的 frontends/macos/README.md 与 plans/0074:只在「文本编辑」里打过拼音(开发者安装、0.19.0 镜像),语音和面板未实机验证,0085 是 Proposed。
+- [x] A3 拼说mini 0.6.0:有 macOS 前端、arm64 镜像;站点写"mini 没有 macOS 版"(home.ts、faq、mini-install、compare)
+  - mini-install 增加了 macOS 安装节(依据 v0.6.0 标签 README);首页随 A4。
 - [ ] A4 首页 home.ts 与 components/home:平台说明、完成/未做清单、引擎名册(缺 azurelive、tinyasr[实验,Proposed])、主题数量与主题库、安装向导结果卡
 - [ ] A5 product-overview、faq:平台、引擎、"日志/记录"说法(记录中心现在可看话语文本与录音,决策 0053、0056、0058,faq 写"不读也不显示识别文字")、LAN Gateway(0.20.0)
 - [ ] A6 download.mdx:资产清单对照 v0.20.0 Release(pinshuo-services、pinshuo-install-macos.sh、ps1、arch 等)、Windows 安装方式对照产品 README

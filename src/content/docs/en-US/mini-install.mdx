@@ -1,6 +1,6 @@
 ---
 title: "Install Pinshuo mini"
-description: "How to install and use Pinshuo mini, the trimmed-down pinyin-only edition: one command on Linux, or install the fcitx5, IBus or Windows frontend by hand, then your first keystrokes, autostart, troubleshooting and uninstall."
+description: "How to install and use Pinshuo mini, the trimmed-down pinyin-only edition: one command on Linux, or install the fcitx5, IBus, Windows or macOS frontend by hand, then your first keystrokes, autostart, troubleshooting and uninstall."
 sidebar:
   order: 3
 ---
@@ -130,6 +130,22 @@ Download `pinshuo-mini-<version>-windows-x86_64-setup.exe` from the <a href={MIN
 - The installer is not code-signed, so the system may show a warning.
 - zh-CN must be in your language list, or the input method will not load.
 - The Windows frontend connects to `tcp:127.0.0.1:7001` by default. The one-command script does not support Windows: start the Gateway and the Wanxiang backend with `deploy/compose.tcp.yaml` from the repository, which maps the port to the local loopback only. Port forwarding from podman on Windows has not been verified (docker has not been verified either). See `deploy/README.md` and `frontends/tsf/README.md` in the repository (both in Chinese).
+
+#### macOS
+
+There is a macOS version from 0.6.0 on. The download holds only the input method, with no Apple Developer ID signature or notarization. The background services run in containers, so you need Docker Desktop, OrbStack, Colima or a Podman machine, and Git.
+
+1. Start the services (the first run downloads a few hundred MB, including the Wanxiang dictionary):
+
+<Code lang="bash" code={`git clone --depth 1 --branch v${MINI_VERSION} ${MINI_REPO_URL}.git\npinshuo-mini/deploy/macos/pinshuo-mini.sh up --version ${MINI_VERSION}`} />
+
+2. Download `pinshuo-mini-<version>-macos-universal.zip` from the <a href={MINI_RELEASES_URL}>releases page</a>, unpack it into `~/Library/Input Methods`, remove the quarantine mark and register it:
+
+<Code lang="bash" code={`mkdir -p ~/Library/Input\\ Methods\nditto -x -k pinshuo-mini-${MINI_VERSION}-macos-universal.zip ~/Library/Input\\ Methods\nxattr -dr com.apple.quarantine ~/Library/Input\\ Methods/PinshuoMini.app\n~/Library/Input\\ Methods/PinshuoMini.app/Contents/MacOS/pinshuo-mini-macos --register ~/Library/Input\\ Methods/PinshuoMini.app`} />
+
+3. Add "Pinshuo mini Pinyin" in System Settings → Keyboard → Input Sources; log out and back in if it is not listed.
+
+This path was followed on one arm64 Mac, and after adding the input method by hand Chinese could be typed. Candidate selection, paging, several applications, Docker Desktop, OrbStack, Podman and x86_64 were not checked in detail.
 
 ### Check what you downloaded
 

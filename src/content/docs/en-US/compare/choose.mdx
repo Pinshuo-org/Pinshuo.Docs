@@ -26,13 +26,13 @@ None is better in general, only better for a given use. Below are recommendation
 3. **fcitx5 must be 5.1.9 or newer.** Ubuntu 24.04 LTS ships 5.1.7 and is not supported.
 4. **The package files are not signed.** The release has `SHA256SUMS`; the APT repository metadata is signed.
 5. **The backend must be started after login.** Run `pinshuo-mini autostart on` once.
-6. **The macOS frontend is new.** Its first version is pinyin only and has not been checked on a real Mac. The Windows frontend needs the TCP variant of the Gateway, and port forwarding from podman on Windows is not verified.
+6. **The macOS version is new.** It exists from 0.6.0 on (a zip, ad hoc signed). Chinese was typed with it on one arm64 Mac; candidate selection, paging and more than one application were not checked. The Windows frontend needs the TCP variant of the Gateway, and port forwarding from podman on Windows is not verified.
 7. **The measured data comes from one machine only.** The engine part is a few milliseconds slower per key than a direct call, but the input method framework and Windows were not measured: see [Measured data](/en-US/compare/measurements/).
 
 ## A decision path
 
 1. Do you need to swap or compare engines? **Yes**: continue. **No**: install Wanxiang directly or use your system's pinyin.
-2. Is your system Linux (fcitx5 5.1.9 or newer, or IBus) or Windows? **Yes**: continue. **No** (for example macOS): Pinshuo mini cannot be used yet.
+2. Is your system Linux (fcitx5 5.1.9 or newer, or IBus), Windows or macOS? **Yes**: continue. **No**: Pinshuo mini cannot be used yet.
 3. Are you willing to install rootless podman and accept a trial version? **Yes**: see [Install Pinshuo mini](/en-US/mini-install/). **No**: take the recommendation for step 1's "No".
 
 ## If you find a mistake

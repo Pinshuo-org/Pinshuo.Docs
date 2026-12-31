@@ -1,6 +1,6 @@
 ---
 title: "拼说mini 安装"
-description: "拼说mini(精简版,只做拼音)的安装和使用:Linux 一条命令装好,或手动装 fcitx5、IBus、Windows 前端,装好后第一次打字、自启动、排查和卸载。"
+description: "拼说mini(精简版,只做拼音)的安装和使用:Linux 一条命令装好,或手动装 fcitx5、IBus、Windows、macOS 前端,装好后第一次打字、自启动、排查和卸载。"
 sidebar:
   order: 3
 ---
@@ -130,6 +130,22 @@ yay -S pinshuo-mini-ibus        # IBus
 - 安装包没有代码签名,系统可能弹出警告。
 - 语言列表里必须有 zh-CN,否则输入法不会加载。
 - Windows 前端默认连 `tcp:127.0.0.1:7001`。一键脚本不支持 Windows,Gateway 和万象后端要用仓库里的 `deploy/compose.tcp.yaml` 起,它会把端口只映射到本机回环。Windows 上 podman 的端口转发还没有验证过(docker 也没有验证过)。详见仓库里的 `deploy/README.md` 和 `frontends/tsf/README.md`。
+
+#### macOS
+
+0.6.0 起有 macOS 版。下载里只有输入法本身,没有用 Apple Developer ID 签名,也没有公证;后台服务在容器里跑,要有 Docker Desktop、OrbStack、Colima 或 Podman machine,还要有 Git。
+
+1. 起后台服务(第一次要下载几百 MB,含万象词库):
+
+<Code lang="bash" code={`git clone --depth 1 --branch v${MINI_VERSION} ${MINI_REPO_URL}.git\npinshuo-mini/deploy/macos/pinshuo-mini.sh up --version ${MINI_VERSION}`} />
+
+2. 从<a href={MINI_RELEASES_URL}>发布页</a>下载 `pinshuo-mini-<版本>-macos-universal.zip`,解压到 `~/Library/Input Methods`,去掉隔离标记并注册:
+
+<Code lang="bash" code={`mkdir -p ~/Library/Input\\ Methods\nditto -x -k pinshuo-mini-${MINI_VERSION}-macos-universal.zip ~/Library/Input\\ Methods\nxattr -dr com.apple.quarantine ~/Library/Input\\ Methods/PinshuoMini.app\n~/Library/Input\\ Methods/PinshuoMini.app/Contents/MacOS/pinshuo-mini-macos --register ~/Library/Input\\ Methods/PinshuoMini.app`} />
+
+3. 在「系统设置 → 键盘 → 输入法」里添加「Pinshuo mini Pinyin」,列表里没有就注销后再登录。
+
+在一台 arm64 Mac 上按这条路装过,手动加上输入法后能打出中文;候选选词、翻页、多个应用、Docker Desktop、OrbStack 和 Podman、x86_64 都没有细查。
 
 ### 核对下载的文件
 

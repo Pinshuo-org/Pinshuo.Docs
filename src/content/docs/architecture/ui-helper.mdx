@@ -7,7 +7,7 @@ sidebar:
 
 候选卡片、语音面板、多引擎选择卡、悬浮工具栏、设置面板和系统托盘的状态面板由一个独立的进程 `pinshuo-ui` 绘制。它用 Rust 写,经 cxx-qt 接 Qt Quick。前端(fcitx5、IBus)拉起它,经本机地址说 `protocol/ui/` 的界面协议。它只显示,不处理按键,也不连 Gateway(决策 0005、0006)。
 
-当前是**原型**:协议、渲染和安全规则可用,Linux 上有覆盖层(不抢焦点、置顶、点击穿透)和光标跟随。Windows 和 macOS 的窗口薄壳还没做;Windows 前端暂时把候选窗画在 TSF DLL 里,等辅助进程移植过去(决策 0015)。
+当前是**原型**:协议、渲染和安全规则可用。Linux 上有覆盖层(不抢焦点、置顶、点击穿透)和光标跟随。Windows 上由它画候选卡片、悬浮工具栏和托盘;macOS 的 pkg 里带着它和自己的 Qt,画候选卡片、语音面板、悬浮工具栏和设置面板,没有托盘图标,在真实应用里还没检查过。
 
 ## 为什么是独立进程
 
@@ -59,4 +59,4 @@ Gateway 经 `WatchStatus` 推送状态,fcitx5 和 IBus 用后台线程订阅,经
 
 ## 构建与发行
 
-辅助进程需要 Qt,是独立的 Cargo 工作区,在容器里构建和测试,宿主只需要 podman。发行包是 RPM 和 DEB。Qt 动态链接(LGPL v3 选项),合规清单在项目仓库的 `docs/compliance/`。
+辅助进程需要 Qt,是独立的 Cargo 工作区,在容器里构建和测试,宿主只需要 podman。Linux 发行包是 RPM 和 DEB;Windows 安装器和 macOS pkg 里也带着它。Qt 动态链接(LGPL v3 选项),合规清单在项目仓库的 `docs/compliance/`。

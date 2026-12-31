@@ -6,7 +6,7 @@ sidebar:
 ---
 
 import { Code } from "@astrojs/starlight/components"
-import { RELEASES_URL, FULL_VERSION } from "../../../../site.config.mjs"
+import { RELEASES_URL, FULL_VERSION, INSTALL_SCRIPT_URL } from "../../../../site.config.mjs"
 
 Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a> of the project repository. The current official version is <strong>v{FULL_VERSION}</strong>. Besides official releases (marked **Latest** with `vX.Y.Z` tags), GitHub Releases also contains non-official pre-releases and test tags—pick the **Latest** official release. The frontend runs on your machine; the Gateway and the backends run as containers. You need both for the input method to produce text.
 
@@ -25,8 +25,10 @@ Every Pinshuo release is attached to the <a href={RELEASES_URL}>releases page</a
 | IBus frontend | RPM, DEB, AUR | Linux | RPM/DEB are also split into `common`, `pinyin`, `voice`; AUR ships as `pinshuo-ibus`. The voice engine handles voice only and passes every other key through |
 | UI helper `pinshuo-ui` | RPM, DEB, AUR | Linux | Candidate card, voice panel, tray and settings panel. Without it the frontend falls back to the system candidate window |
 | One-command script | `pinshuo-install.sh` | Linux | Attached to each official release for quick deployment |
+| Container-free services `pinshuo-services` | RPM, DEB | Linux | Runs the Gateway and Wanxiang as systemd user services, pinyin only (decision 0076) |
+| Windows script | `pinshuo-install.ps1` | Windows | Starts the Gateway and Wanxiang containers with Docker Desktop or Podman |
 | Windows frontend | `pinshuo-<version>-windows-x86_64-setup.exe`, `pinshuo-<version>-windows-x86_64.zip` | Windows | TSF DLL, proxy process, UI helper and registration script. Both installer and portable zip are provided |
-| macOS frontend | `pinshuo-<version>-macos-universal.pkg` | macOS 12 or later | The InputMethodKit input method `Pinshuo.app`, pinyin only, universal binary (Apple silicon and Intel). First version, not yet checked on a real Mac |
+| macOS frontend | `pinshuo-<version>-macos-universal.pkg` | macOS 12 or later | The InputMethodKit input method `Pinshuo.app`, pinyin and voice, with the UI helper, universal binary (Apple silicon and Intel). Only partly checked on a real Mac |
 | macOS setup script | `pinshuo-install-macos.sh` | macOS | Starts the Gateway and Wanxiang containers with Docker Desktop, OrbStack or Podman |
 | Gateway and backends | Container images | Any machine that runs containers | `pinshuo-gateway`, `pinshuo-backend-wanxiang`, and `pinshuo-backend-asr-` plus `sensevoice`, `funasr`, `qwen` or `azure` |
 
@@ -43,6 +45,14 @@ sha256sum -c SHA256SUMS --ignore-missing
 Each file you downloaded should report `OK`.
 
 ## Install the Linux frontend
+
+The easiest way is the one-command script, which downloads the Wanxiang data, starts the Gateway and Wanxiang and installs the input method packages:
+
+<Code code={`curl -fsSL ${INSTALL_SCRIPT_URL} | bash -s -- install`} lang="bash" />
+
+It uses rootless podman or docker by default. Add `--mode host` to skip containers (Fedora, Debian and Ubuntu on x86_64, pinyin only), or `--with-voice` for the voice package, which installs the frontend only; you deploy a recognition service separately. Log out and back in, then add Pinshuo in your input method settings.
+
+To install the packages by hand instead:
 
 Pick one input method framework (fcitx5 or IBus), install its packages, then install the UI helper.
 
@@ -81,11 +91,11 @@ The Windows frontend provides an installer (`pinshuo-<version>-windows-x86_64-se
 2. Registering only makes the system aware of "Pinshuo"; it does not make it the current input method. Add it under Settings > Time & Language > Language & region > Chinese > Keyboards.
 3. To uninstall the portable archive, run `.\register.ps1 -Dir . -Unregister` as Administrator, then delete the folder.
 
-On Windows the Gateway also runs as a container. The repository's `deploy/windows/` has a matching Compose file, which publishes the Gateway on `127.0.0.1:50151`. The first version has no voice and no UI helper, and it has not been checked in a range of real applications one by one.
+The Gateway and Wanxiang also run in containers on Windows, so Docker Desktop or Podman must be installed and running first. If you leave "Run the Pinshuo setup" ticked on the installer's last page, it downloads the Wanxiang data (about 400 MB, checked against a fixed SHA-256), starts the two containers and points the input method at them. You can run it again from the Start menu entry **Pinshuo setup**, or run `pinshuo-install.ps1` from the same release (`pinshuo-install.ps1 doctor` checks what is wrong). The Windows edition is pinyin only and has not been verified application by application.
 
 ## Install the macOS frontend
 
-On macOS, first run `pinshuo-install-macos.sh install` to start the Gateway and Wanxiang in containers, then install `pinshuo-<version>-macos-universal.pkg` and add 拼说拼音 to the input sources in System Settings. The pkg is unsigned, so the first time you open it you have to allow it under Privacy & Security. The full steps are in [Install Pinshuo on macOS](/en-US/user-guide/macos-install/).
+On macOS, run `pinshuo-install-macos.sh install` to start the Gateway and Wanxiang in containers, install `pinshuo-<version>-macos-universal.pkg`, then add 拼说拼音 to the input sources in System Settings. The pkg is unsigned, so allow it under Privacy & Security the first time. Voice also needs a SenseVoice image built on the Mac. For the full steps and what has been checked, see [Install Pinshuo on macOS](/en-US/user-guide/macos-install/).
 
 ## Run the Gateway and backends
 

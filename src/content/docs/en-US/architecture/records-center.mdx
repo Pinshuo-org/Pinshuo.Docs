@@ -40,7 +40,7 @@ There is no database: the service reads the files in the directory, computes in 
 
 ## What it does not show
 
-The API returns counts only, and the overview contains no recognised text or typed content. Events carry no application identifier, so there is no breakdown by application. Pinyin picked in segments inside the panel has no data, so those statistics are low.
+The overview and analysis endpoints return counts only, and those pages hold no recognized text or typed input. The exception is the Utterances page (decision 0058): when the audio directory is mounted, it lists each retained utterance with the final text and what each engine heard, and plays the recording (audio retention is decision 0056 and is off by default). Events carry no application id, so there is no grouping by application. Segment-by-segment pinyin picks in panel input have no data, so those counts run low.
 
 ## Deployment and access
 

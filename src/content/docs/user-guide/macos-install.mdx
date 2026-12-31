@@ -1,26 +1,26 @@
 ---
 title: "在 macOS 上安装拼说"
-description: "macOS 前端第一版只含拼音:先用安装脚本在容器里起 Gateway 和万象,再装 pkg、在系统设置里加上输入法。安装包没有签名,也还没有在真 Mac 上验收过。"
+description: "在 macOS 上安装完整版拼说:用脚本在容器里起 Gateway 和万象,装 pkg,在系统设置里加上输入法。语音要在本机构建 SenseVoice 镜像。安装包没有签名,真机只验收过一部分。"
 sidebar:
   order: 2
 ---
 
 import { Aside, Code } from "@astrojs/starlight/components"
-import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL } from "../../../../site.config.mjs"
+import { FULL_VERSION, ISSUES_URL, MACOS_INSTALL_SCRIPT_URL, RELEASES_URL, REPO_URL } from "../../../../site.config.mjs"
 
 macOS 上的拼说分两块:输入法本身是一个 InputMethodKit 程序 `Pinshuo.app`,用 pkg 安装;它连接的 Gateway 和万象拼音后端在容器里运行,跟 Windows 一样,用一个脚本起。两块都装好才能出字。
 
-<Aside type="caution" title="第一版,还没验收">
-macOS 前端从 v0.14.1 起随发行版提供。它在 GitHub 的 macOS 机器上编译、链接、打包都通过了,打字逻辑也在 Linux 上测过,但**还没有人在真 Mac 上用它打过字**。遇到问题请到<a href={ISSUES_URL}>项目仓库</a>提问题,附上日志(见下文「出问题时看哪里」)。
+<Aside type="caution" title="只验收过一部分">
+2026-12-29 在一台 Apple 芯片的 Mac(macOS 27.3,开发者安装,Colima,0.19.0 的 arm64 镜像)上,用系统候选窗在「文本编辑」里打出过拼音。验收清单的其余各项都还没跑:数字键选词、退格、回车、Esc,Safari、终端、Qt 和 Electron 应用,密码框,以及在干净的 Mac 上装 pkg。语音没有用真实麦克风试过,界面面板没有在真实应用里检查过。遇到问题请到<a href={ISSUES_URL}>项目仓库</a>提问题,附上日志(见下文「出问题时看哪里」)。
 </Aside>
 
 ## 先看这几点
 
-- **只有拼音。** 候选用系统自带的候选窗(`IMKCandidates`)。没有语音,也没有候选卡片、悬浮工具栏和设置面板。
+- **拼音和语音。** pkg 从 v0.20.0 起带界面辅助进程:候选卡片、语音面板、悬浮工具栏和设置面板由它画;它不可用时退回系统候选窗。语音要另外构建镜像,见下文「语音输入」。
 - **系统要求:** macOS 12 或更新版本,Apple 芯片和 Intel 都可以(pkg 是通用二进制)。
 - **要一个容器运行环境:** Docker Desktop、OrbStack 或 Podman(`podman machine`)三选一。脚本不会替你装这个运行环境。
 - **安装包没有签名。** 项目还没有 Apple 开发者证书,所以 pkg 没有签名,也没有公证,第一次打开时 macOS 会拦下来,放行方法见第二步。
-- 拼说mini 没有 macOS 版。
+- 拼说mini 从 0.6.0 起也有 macOS 版,是另一套安装方式,见它仓库的 README。
 
 ## 第一步:起 Gateway 和万象
 
@@ -60,7 +60,7 @@ macOS 前端从 v0.14.1 起随发行版提供。它在 GitHub 的 macOS 机器�
 
 ## 怎么用
 
-- 切到「拼说拼音」后直接打拼音,拼音显示在光标处,候选显示在系统候选窗里。
+- 切到「拼说拼音」后直接打拼音,拼音显示在光标处,候选显示在候选卡片里(没有界面辅助进程时是系统候选窗)。设置面板从输入法菜单的「打开设置…」或工具栏的齿轮打开。
 - 空格上屏第一个候选,数字键选第几个,也可以用鼠标点候选。
 - 按住 Command、Control 或 Option 的组合键、Shift 加字母,以及大写锁定打开时的按键,都直接交给应用,不经过拼音。
 - 切到别的应用或别的输入框时,没打完的拼音会被清掉,不会上屏。
@@ -73,6 +73,16 @@ macOS 前端从 v0.14.1 起随发行版提供。它在 GitHub 的 macOS 机器�
 - **Gateway 地址:** 看 `~/.config/pinshuo/gateway-addr` 的第一行,应该是 `127.0.0.1:50151`。文件不在时,输入法也默认连这个地址。
 
 日志里没有识别文字或输入内容,可以放心贴到问题里。
+
+## 语音输入
+
+按住右 Option 说话,松开后识别。语音键可以改(`voice-key` 设置项),设置面板只提供右侧的四个修饰键。按住时敲了别的键,这次录音取消,按键交给应用。用的是系统默认输入设备,Linux 上的连续录音在 macOS 上没有。这条链路由决策 0085 描述,状态是 Proposed:测过合成音频,没有用真实麦克风和输入法的授权弹窗试过。
+
+引擎只有本机的 SenseVoice。项目没有发布它的 arm64 镜像,要在 Mac 上从源码构建:
+
+<Code code={`git clone --depth 1 --branch v${FULL_VERSION} ${REPO_URL}.git\ncd pinshuo\ndeploy/macos/pinshuo-install.sh data --voice\ndeploy/macos/pinshuo-install.sh build --voice\ndeploy/macos/pinshuo-install.sh restart --local`} lang="bash" />
+
+`data --voice` 下载约 160 MB 的模型。之后第一次按语音键时,macOS 会要麦克风权限。
 
 ## 更新和卸载
 
@@ -89,8 +99,9 @@ macOS 前端从 v0.14.1 起随发行版提供。它在 GitHub 的 macOS 机器�
 
 ## 还没做的
 
-- 在真 Mac 上逐个应用验收:文本编辑、Safari、终端,以及 Qt 和 Electron 写的应用,还有密码框(安全输入)。
+- 上面提示框里列出的验收项。
 - 签名和公证:要等项目有了 Apple 开发者证书。
-- 候选卡片、悬浮工具栏、设置面板和语音。
+- macOS 上的连续录音和托盘图标。
+- 语音只有一个本机引擎,没有多引擎对照;选择卡没有在 macOS 上试过。
 
-为什么这样设计,见产品仓库的决策 0074(`docs/decisions/0074-macos-frontend.md`)。
+设计依据见产品仓库的决策 0074(`docs/decisions/0074-macos-frontend.md`)和 0085(`docs/decisions/0085-macos-voice.md`)。

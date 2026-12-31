@@ -13,10 +13,10 @@ import { DEMO_URL, REPO_URL } from "../../../site.config.mjs"
 
 ## 它由什么组成
 
-- **原生前端。** 在用户机器上运行,负责接收按键和语音、把结果上屏。目前有 Linux 的 fcitx5 和 IBus,Windows 的 TSF 前端(第一版只含拼音),以及 macOS 的 InputMethodKit 前端(第一版只含拼音,还没在真 Mac 上验收)。
+- **原生前端。** 在用户机器上运行,负责接收按键和语音、把结果上屏。Linux 有 fcitx5 和 IBus;Windows 有 TSF 前端,只含拼音;macOS 有 InputMethodKit 前端,从 v0.20.0 起有拼音和语音,真机只验收过一部分。
 - **界面辅助进程。** 一个独立的小进程,画候选卡片、语音面板、多引擎选择卡、悬浮工具栏和设置面板。它不可用时,前端退回系统自带的候选窗。
 - **Gateway。** 前端只连它。它登记多个拼音和语音后端,负责路由、降级,以及拼音和语音的优选:同时询问多个引擎,把结果融合或合并,再交回前端。
-- **后端。** 每个引擎一个容器,位置可以是本机、局域网或远端。拼音有万象(基于 Rime,开源),语音有 Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)和 Azure Speech(云服务)。主仓库不再支持商业授权的输入法。
+- **后端。** 每个引擎一个容器,位置可以是本机、局域网或远端。拼音有万象(基于 Rime,开源),语音有 Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)、Azure Speech 和 `azurelive`(云服务),还有实验性的 `tinyasr`(Proposed,不发布镜像)。Linux 上只要拼音时,也可以不装容器,用 `pinshuo-services` 包以 systemd 用户服务运行 Gateway 和万象。主仓库不再支持商业授权的输入法。
 
 ## 优选:多个引擎同时工作
 
@@ -31,13 +31,13 @@ import { DEMO_URL, REPO_URL } from "../../../site.config.mjs"
 
 ## 目前做到哪一步
 
-目前的端到端在 Linux 上:fcitx5 和 IBus 前端经 gRPC 连 Gateway,Gateway 经引擎协议连后端容器。拼音和语音共用一个会话。Gateway 提供后端登记、能力发现、健康检查、超时与降级;拼音和语音都可以配多个引擎同时工作。词表(热词和语音修正)与引擎无关,由 Gateway 在本地替换,再下发给能用的后端;系统托盘显示 Gateway 和各后端的状态。界面辅助进程是原型,在 KDE Wayland 和 X11 上能把卡片摆在光标旁。
+目前的端到端在 Linux 上:fcitx5 和 IBus 前端经 gRPC 连 Gateway,Gateway 经引擎协议连后端容器。拼音和语音共用一个会话。Gateway 提供后端登记、能力发现、健康检查、超时与降级;拼音和语音都可以配多个引擎同时工作。词表(热词和语音修正)与引擎无关,由 Gateway 在本地替换,再下发给能用的后端;系统托盘显示 Gateway 和各后端的状态。界面辅助进程在 KDE Wayland 和 X11 上能把卡片摆在光标旁,Windows 和 macOS 的安装包里也带着它。v0.20.0 起,Gateway 还可以放在家里的另一台机器上,前端经局域网 TCP 连它(决策 0086,Proposed;没有认证,要靠防火墙限制来源)。
 
-Windows 前端是薄 TSF DLL 加代理进程,用 Rust 实现,第一版只含拼音;语音和界面辅助进程是已知的后续。
+Windows 前端是薄 TSF DLL 加代理进程,用 Rust 实现,只含拼音。macOS 前端的语音见[安装页](/user-guide/macos-install/),记录中心见[记录中心](/architecture/records-center/)。
 
 验证状态要如实说:多拼音融合只用假后端和单元测试验证过,还没有和两个真实的拼音后端一起测过;Qwen 的适配只测了协议层;Azure 需要联网并会上传录音。
 
-下面这些**还没有做**:Windows 和 macOS 上的语音、Reducer。外发出口的下游已有一个参考实现,见[记录中心](/architecture/records-center/)。
+下面这些**还没有做**:Windows 上的语音、Reducer。外发出口的下游已有一个参考实现,见[记录中心](/architecture/records-center/)。
 
 ## 许可证与源码
 

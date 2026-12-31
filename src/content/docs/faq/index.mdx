@@ -13,11 +13,11 @@ import { ISSUES_URL } from "../../../../site.config.mjs"
 
 ## 现在支持哪些平台?
 
-Linux 上有 fcitx5 和 IBus 两个前端;Windows 有 TSF 前端,第一版只含拼音,还没有语音。macOS 有 InputMethodKit 前端,从 v0.14.1 起提供,第一版只含拼音,还没在真 Mac 上验收,安装见[在 macOS 上安装拼说](/user-guide/macos-install/)。
+Linux 上有 fcitx5 和 IBus 两个前端,拼音和语音都有。Windows 有 TSF 前端,只含拼音。macOS 有 InputMethodKit 前端,从 v0.20.0 起拼音和语音都有;真机只验收过一部分,语音还没用真实麦克风试过,安装见[在 macOS 上安装拼说](/user-guide/macos-install/)。
 
 ## 怎么安装?
 
-Linux 装 RPM 或 DEB,Windows 解压后用脚本注册,Gateway 和后端用容器。步骤和校验方法见[下载与安装](/download/)。
+Linux 可以用一键脚本,或从 COPR、PPA、APT、AUR 装包;Windows 运行安装器,再启动容器里的服务;macOS 装 pkg,再用脚本启动容器。步骤和校验方法见[下载与安装](/download/)。
 
 ## 拼音和语音能同时使用吗?
 
@@ -29,7 +29,7 @@ Linux 装 RPM 或 DEB,Windows 解压后用脚本注册,Gateway 和后端用容�
 
 ## 有哪些引擎可以用?
 
-拼音:万象(基于 Rime,开源)。语音:Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)和 Azure Speech(云服务,会上传录音)。万象默认不启动,需要在编排里单独带上;各引擎的验证程度不同,见[产品概览](/product-overview/)里的验证状态。
+拼音:万象(基于 Rime,开源)。语音:Qwen3-ASR、Fun-ASR、SenseVoice(开源模型,本机运行)、Azure Speech 和 Azure 的实时转写 `azurelive`(云服务,会上传录音);另有实验性的 `tinyasr`,决策还是 Proposed,没有发布镜像,要自己构建。万象默认不启动,需要在编排里单独带上;各引擎的验证程度不同,见[产品概览](/product-overview/)里的验证状态。
 
 ## 一个后端不可用,会影响输入吗?
 
@@ -64,7 +64,7 @@ Gateway 把对应能力标为不可用,在后台重连,恢复后自动可用。�
 | 输入方式 | 只做拼音 | 拼音和语音共用一个会话 |
 | 引擎 | 一次只接一个拼音后端:万象(默认)、雾凇、白霜,青简和 libime 是原型 | 拼音和语音都可以同时接多个引擎并优选;自带万象,以及 Qwen3-ASR、Fun-ASR、SenseVoice、Azure Speech 的语音适配 |
 | 候选窗 | 各输入法框架自带的候选窗(Windows 上由 DLL 自己画) | 界面辅助进程画候选卡片、语音面板、选择卡、悬浮工具栏和设置面板;它不可用时退回系统候选窗 |
-| 平台 | Linux(fcitx5、IBus)、Windows(TSF) | Linux(fcitx5、IBus)、Windows(TSF,第一版只含拼音)、macOS(InputMethodKit,第一版只含拼音) |
+| 平台 | Linux(fcitx5、IBus)、Windows(TSF)、macOS(InputMethodKit) | Linux(fcitx5、IBus)、Windows(TSF,只含拼音)、macOS(InputMethodKit,拼音和语音) |
 | 安装 | 一键脚本;包名 `pinshuo-mini-fcitx5`、`pinshuo-mini-ibus` | RPM 或 DEB(Windows 解压后用脚本注册),Gateway 和后端用容器 |
 | 状态 | 试用版:只在一台 Fedora 45、KDE Wayland、fcitx5 的真实桌面上打过字 | 端到端在 Linux 上;多拼音融合只用假后端和单元测试验证过 |
 
@@ -72,7 +72,7 @@ Gateway 把对应能力标为不可用,在后台重连,恢复后自动可用。�
 
 ## 我该装拼说mini,还是完整版?
 
-- **要语音输入,或要多个引擎同时优选:** 完整版(目前语音只在 Linux 上)。
+- **要语音输入,或要多个引擎同时优选:** 完整版(语音在 Linux 上可用,macOS 上只有一个本机引擎、还没用真实麦克风试过)。
 - **只要拼音,想先看看"前端和引擎分开"是什么样,或想比较万象、雾凇、白霜:** 拼说mini。
 - **只想要一个好用的万象拼音:** 直接装万象,更简单也更成熟。
 
@@ -80,7 +80,7 @@ Gateway 把对应能力标为不可用,在后台重连,恢复后自动可用。�
 
 ## 我输入的文字会被记录吗?
 
-日志和错误信息只记录状态、地址、能力名、错误码和后端标识,不记录识别文字或拼音内容。没有 Reducer;记录中心只读计数,不读也不显示识别文字,见[记录中心](/architecture/records-center/)。
+日志和错误信息只记录状态、地址、能力名、错误码和后端标识,不记录识别文字或拼音内容。下面两种功能会把内容存下来,都要你自己开启:事件导出(采集器写下的事件文件里有选中的词和各引擎听到的文字)和语音录音留存。记录中心的总览和分析页只给计数;挂上录音目录后,它的「话语」页会列出每句的文字并播放录音。记录中心没有认证,默认只监听本机回环,见[记录中心](/architecture/records-center/)。
 
 ## 在哪里反馈问题?
 
