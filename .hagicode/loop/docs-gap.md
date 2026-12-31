@@ -21,20 +21,26 @@
   - 完成:deployment、multi-engine-speech、protocols(SpeechAudioUpload、ingest 已实现、局域网)、overview、components、data-flow、ui-helper、records-center、repositories。架构图 svg/png 未改(来自产品仓库,产品侧已改英文,本站中文版是否补 macOS 和记录中心待主人定)。
 
 ## B. 缺页(user-guide/,中英各一;按 skills/pinshuo/references/settings.md)
-- [ ] B1 记录中心使用(统计、话语列表、引擎对比、开启方法、隐私)
-- [ ] B2 词表与个人拼音词库(热词、语音术语、词库、设置页)
-- [ ] B3 命令行 pinshuo 与设置项总览
-- [ ] B4 拼音引擎与融合(pinyin-engines、pinyin-fusion、方案、定时重启)
-- [ ] B5 语音后处理与翻译
-- [ ] B6 语音引擎与后端部署(各引擎要什么、host 模式、局域网 Gateway、麦克风选择、录音留存)
-- [ ] B7 主题库安装(custom-themes 页补充,决策 0075)
-- [ ] B8 排错
-- [ ] B9 中英切换 Shift:提交在 v0.20.0 之后,发布前不写(核实标签)
-- [ ] B10 图片候选(0067)、OpenTelemetry(0087)、词库同步(0061):核实是否随 0.20.0 发布,发布的写进 B3/B6
+- [x] B1 记录中心使用(统计、话语列表、引擎对比、开启方法、隐私)
+- [x] B2 词表与个人拼音词库(热词、语音术语、词库、设置页)
+- [x] B3 命令行 pinshuo 与设置项总览
+- [x] B4 拼音引擎与融合(pinyin-engines、pinyin-fusion、方案、定时重启)
+- [x] B5 语音后处理与翻译
+- [x] B6 语音引擎与后端部署(各引擎要什么、host 模式、局域网 Gateway、麦克风选择、录音留存)
+- [x] B7 主题库安装(custom-themes 页补充,决策 0075)
+- [x] B8 排错
+- [-] B9 中英切换 Shift:提交在 v0.20.0 之后,发布前不写(不做,理由即此)
+- [x] B10 图片候选(0067)、OpenTelemetry(0087)、词库同步(0061):核实是否随 0.20.0 发布,发布的写进 B3/B6
 
 ## C. 决策记录与其他
-- [ ] C1 decisions/index.mdx 只到 0020,补 0021–0090(每条几行;Proposed/Withdrawn/部分实现照原文标状态),中英同步;frontmatter description 一起改
-- [ ] C2 release-notes.mdx:版本列表/链接是否仍合理
-- [ ] C3 PRODUCT.md 能力清单过时
+- [x] C1 decisions/index.mdx 只到 0020,补 0021–0090(每条几行;Proposed/Withdrawn/部分实现照原文标状态),中英同步;frontmatter description 一起改
+- [x] C2 release-notes.mdx:版本列表/链接是否仍合理
+- [x] C3 PRODUCT.md 能力清单过时
 - [ ] C4 全站站内链接、en-US 对应、AGENTS.md 内容地图
 - [ ] C5 compare/measurements、engine-swap、vs-other-ime、blog:只核对状态性说法;实测数字不改
+
+## 第 10 轮遗留(归入 C4/C5 与收尾)
+- [ ] 上一轮(A 组)改过的英文页按 humanizer 过一遍
+- [ ] 首页引擎名册顺序与 deploy/pinshuo.sh 默认优先级一致
+- [ ] 中文架构图是否补 macOS、记录中心
+- [ ] 首页、概览、常见问题等链到新的使用指南页;新页面在浏览器里看一遍
