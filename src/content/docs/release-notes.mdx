@@ -5,8 +5,12 @@ sidebar:
   order: 9
 ---
 
-import { RELEASES_URL, FULL_VERSION } from "../../../site.config.mjs"
+import { RELEASES_URL, FULL_VERSION, MINI_RELEASES_URL, MINI_VERSION } from "../../../site.config.mjs"
 
 拼说的每个版本都在项目仓库的<a href={RELEASES_URL}>发布页</a>上,发布说明由提交记录按 Conventional Commits 生成,安装包和 `SHA256SUMS` 挂在同一个发布下。
 
 当前正式版本是 <strong>v{FULL_VERSION}</strong>。怎么下载和安装见[下载与安装](/download/)。
+
+## 拼说mini
+
+拼说mini 是只做拼音的精简版,版本号单独编排,发布说明和安装包在它自己仓库的<a href={MINI_RELEASES_URL}>发布页</a>上。当前正式版本是 <strong>v{MINI_VERSION}</strong>,安装方法见[安装拼说mini](/mini-install/)。

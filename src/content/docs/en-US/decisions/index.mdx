@@ -1,11 +1,15 @@
 ---
 title: "Decision Records"
-description: "Pinshuo's architecture decisions: native frontends with container engines, gRPC transport, language and engine layout, the frontend split, the UI helper, multi-engine voice and pinyin, the vocabulary, tray status, new engines, the Windows frontend, and the plan to move C++ to Rust."
+description: "Pinshuo decision records 0001 to 0086: architecture and transport, platform frontends, multi-engine voice and pinyin, vocabulary and personal lexicon, the records center, installation, themes, voice translation and continuous recording, each with its original status."
 sidebar:
   order: 1
 ---
 
-One decision per record, never edited after it is written. To overturn one, write a new record and mark the old one as superseded at the top. Each record has background, decision and consequences (including what was given up). The full originals are in `docs/decisions/` of the project repository, written in Chinese.
+import { REPO_URL, FULL_VERSION } from "../../../../../site.config.mjs"
+
+One decision per record, never edited after it is written. To overturn one, write a new record and mark the old one as superseded at the top. Each record has background, decision and consequences (including what was given up). The full originals are in <a href={`${REPO_URL}/tree/v${FULL_VERSION}/docs/decisions`}>`docs/decisions/`</a> of the project repository.
+
+This page covers records up to 0086, with the status each original gives. Records from 0087 on were written after the version this page is based on and are left out. No records exist for the numbers 0012, 0013, 0019 and 0065.
 
 ## 0001 Native frontends, the Gateway and container engines
 
@@ -140,7 +144,7 @@ Status: partly implemented (2026-12-08). Revises 0009's fusion and first-positio
 
 - The sort key is coverage level, majority agreement, consumed letters, RRF score, engine priority and rank. A whole sentence ranks ahead of a candidate that only consumes the first few characters.
 - The fused result keeps only the first 3 pages.
-- Implemented: the ranking rules and the three-page cut. **Not implemented:** engines reading deeper after a pause in typing and integrating pages in the background; no real engine declares the deep-read capability.
+- Implemented: the ranking rules, the three-page cut, and the Gateway side of deeper reading and background merging. **Not implemented:** no real engine declares the deep-read capability, and no updates are pushed to the frontend.
 
 ## 0020 The remaining C++: fcitx5 keeps a thin shell, the rest becomes Rust
 
@@ -149,4 +153,401 @@ Status: accepted (2026-12-08).
 - End state: fcitx5 keeps a C++ shell of about 240 lines, the overlay C++ in the UI helper stays for now, and all other C++ is ported to Rust.
 - Order: the Rust frontend core `frontends/core` first, then the IBus engine and a Rust library plus the shell for fcitx5.
 - No coexistence: once the Rust version passes the ported tests, the matching C++ version is deleted.
-- The port is still under way; the progress is in the original in the project repository.
+- The port is finished (as recorded on 2026-12-08); the remaining C++ is the thin fcitx5 shell and the overlay in the UI helper.
+
+## 0021 Segmented streaming composition: keys do not wait for replies, pending segments can be revisited
+
+Status: withdrawn on the frontend side (2026-12-20); originally proposed.
+
+- The plan echoed keys locally, split the composition into segments at spaces, and matched results that arrived out of order.
+- The frontend's segment engine was deleted together with 0046, and the related client protocol calls were removed the same day.
+
+## 0022 Input context: the frontend reports the program and the text before the cursor, the Gateway reranks locally
+
+Status: accepted (2026-12-09). Only the first tier was built.
+
+- Collection is off by default and needs `PINSHUO_CONTEXT=1`; password and other sensitive fields send no text and no program identifier.
+- The Gateway reranks locally after fusion. Tiers two and three are recorded as not for now.
+
+## 0023 Engine declarations become version plus labels and annotations
+
+Status: accepted.
+
+- A declaration holds the protocol version, engine id, engine version, `labels` and `annotations`; capabilities are `feature.pinshuo.dev/<name>` annotations.
+- A different `major` is incompatible and is not routed to.
+
+## 0024 Windows ships an NSIS installer, not MSIX
+
+Status: accepted (2026-12-09).
+
+- Installs into `Program Files`, supports silent install and uninstall, and upgrades without forcing a reboot.
+- The installer is unsigned; a signing hook is in place.
+
+## 0025 Pinyin engine preference: enable and disable from the settings panel
+
+Status: accepted (2026-12-10).
+
+- It mirrors voice: the preference says which engines you want this time, the configuration stays the upper limit, and nothing restarts.
+- With synchronous composition a change takes effect from the next composition.
+
+## 0026 Backends report resource usage, shown in the tray panel
+
+Status: accepted (2026-12-10).
+
+- A backend declaring `resource-usage` adds raw CPU and memory readings to its health check, and the Gateway converts them.
+
+## 0027 Multi-engine voice: default to the majority, fold the choice card into one line
+
+Status: accepted (2026-12-10). Changes items 5 and 6 of 0007.
+
+- The item with the most votes is picked automatically; at 60% or more and ahead of the runner-up, the countdown is at most 1.5 seconds.
+
+## 0028 Pick a lane in the comparison panel while recognition is still running
+
+Status: accepted (2026-12-10).
+
+- That lane's current text is committed at once and the other engines are cancelled. Such a pick does not count toward the selection rate.
+
+## 0029 Automatic backend registration by scanning a socket directory
+
+Status: accepted (2026-12-10). "Scans only once at startup" is superseded by 0035.
+
+- With `gateway.discover` set, engine lists are built from the sockets in the directory and their declared priorities; a handwritten `[[backend]]` wins.
+
+## 0030 Double-tap the record key to reopen the last comparison panel
+
+Status: accepted (2026-12-11).
+
+- The double tap is detected in the frontend core, shared by fcitx5 and IBus.
+
+## 0031 Open-source pinyin samples: rime-ice, rime-frost, qingjian, libime
+
+Status: accepted (2026-12-11).
+
+- rime-ice and rime-frost run as instances of the Wanxiang backend with their own scheme data.
+- qingjian and libime are prototype backends.
+
+## 0032 Multi-engine voice: merge homophones, vote by slot, set the countdown by uncertainty
+
+Status: accepted (2026-12-11).
+
+- Different spellings with the same pronunciation are merged only when one spelling has strictly more engines; ties stay for a person to decide.
+- Engine weights and slot uncertainty replace the old tie-break and countdown rules. The per-slot selection UI and the language model are not implemented.
+
+## 0033 Batched keys, `more_keys`, for evaluation and stress testing
+
+Status: accepted (2026-12-13).
+
+- Letters and apostrophes only, candidates are read after the last key, and a backend must declare `key-batch`.
+
+## 0034 The Gateway measures calls to each backend
+
+Status: accepted (2026-12-13).
+
+- Throughput, latency, errors and timeouts over a 30-second window, shown in the tray panel.
+
+## 0035 Periodic backend rescan; registrations only grow
+
+Status: accepted (2026-12-14). Partly supersedes 0029.
+
+- Rescans every 5 seconds by default; a backend whose socket disappears shows as unavailable and recovers when it returns.
+
+## 0036 Fuzzy hot word matching by pronunciation
+
+Status: accepted (2026-12-14). Off by default (`voice_fuzzy_correction = false`).
+
+- The Gateway turns fragments that sound like a hot word back into it, only for hot words of three or more Chinese characters; it prefers missing one to changing something wrongly.
+- Correction by a large language model is not done for now.
+
+## 0037 Personal pinyin lexicon: learn from words the user explicitly picked
+
+Status: accepted (2026-12-14). 0042 later turned it on by default.
+
+- Learns only from space, digit keys and selection requests, and uses the result for reranking and for injecting into multi-pinyin results.
+- Tiers one and two are implemented; tier three records options only.
+
+## 0038 Command line `pinshuo`: edit settings and vocabulary files directly
+
+Status: accepted (2026-12-14).
+
+- Phase 1 reads and writes files, so it works with the Gateway stopped; starting and stopping engines is not included.
+
+## 0039 Pinyin engine profiles: switch a group of engines in one click
+
+Status: accepted (2026-12-15).
+
+- Five built-in profiles (balanced, accuracy first, homepage first, speed, single engine); picking one writes the whole list to `pinyin-engines`.
+
+## 0040 Choice card: show a repeated difference once
+
+Status: accepted (2026-12-15).
+
+- A difference column with exactly the same readings as an earlier one is folded after its first appearance.
+
+## 0041 Admin service: the command line changes the running lexicon through the Gateway
+
+Status: accepted (2026-12-15).
+
+- Adds `AdminService`; the files are edited only when the Gateway cannot be reached.
+
+## 0042 The personal pinyin lexicon is on by default
+
+Status: accepted (2026-12-15).
+
+- It learns and writes the lexicon file only with two or more pinyin backends; `lexicon = false` turns it off.
+
+## 0043 A vocabulary page in the settings panel
+
+Status: accepted (2026-12-15).
+
+- Manages voice hot words and voice terms; the UI process reads and writes the files directly without the Gateway.
+
+## 0044 Whole-sentence correction from the personal lexicon
+
+Status: accepted (2026-12-15).
+
+- The lexicon's spelling is substituted into the voted sentence and offered right after it; it moves to first place only with enough use.
+
+## 0045 The Gateway captures the microphone and pushes audio to backends
+
+Status: accepted (2026-12-16). Rewrites the 0007 approach where each recognition service read the microphone itself.
+
+- One capture per press, buffered in memory and pushed to each engine.
+- Only backends declaring `audio-input` switch to pushed audio; the rest still read the microphone themselves.
+
+## 0046 Panel input: automatic chunking by character, click one character to change its chunk
+
+Status: withdrawn (2026-12-20). Panel input and the frontend segment engine are deleted; only in-place input remains.
+
+## 0047 Panel input: a prefix-only candidate splits the segment by letters consumed
+
+Status: proposed (2026-12-16). The panel input it belonged to was later deleted with 0046.
+
+## 0048 The Gateway mounts the host audio socket by default
+
+Status: accepted (2026-12-16).
+
+- The socket is mounted when it exists; recognition containers still read the microphone themselves by default.
+
+## 0049 Decision event export: an in-memory buffer in the Gateway plus a pull service
+
+Status: accepted (2026-12-17). Replaces the "push" of item 5 of 0001.
+
+- Off by default. Events go into a bounded ring buffer and a collector in another container pulls them.
+- The Gateway never connects downstream on its own, and writing never blocks typing.
+
+## 0050 Records center: daily statistics from event files
+
+Status: accepted (2026-12-17).
+
+- A separate container that reads the collector's data directory read-only and serves a read-only API and a statistics page, with no database.
+
+## 0051 Scheduled engine restarts
+
+Status: accepted (2026-12-18).
+
+- `pinshuo-init` supervises each engine as PID 1, and the Gateway sends restarts at times the user sets.
+
+## 0052 Backend login state
+
+Status: proposed (2026-12-18).
+
+- A backend would report "login required" or "login expired" through the health check; logging in stays outside the protocol.
+
+## 0053 Quality and engine comparison in the records center, and speech with no text
+
+Status: accepted (2026-12-18).
+
+- Adds pinyin quality, voice engine comparison and hourly statistics; responses hold counts only, never text.
+
+## 0054 Picked-segment reports, timeouts and speech timing
+
+Status: accepted (2026-12-18). The client call for segment reports was removed with 0046.
+
+- Timeouts are counted apart from failures, and speech events carry key, wait and engine timing.
+
+## 0055 Windows one-click install
+
+Status: proposed (2026-12-19).
+
+- The Gateway and Wanxiang stay in containers and `pinshuo-install.ps1` starts them; no container runtime is installed and voice is not included.
+
+## 0056 Retaining voice recordings
+
+Status: accepted (2026-12-19). Off by default.
+
+- With `speech_audio_retain_dir` set, each utterance is kept as a small Opus file on the machine, never through event export.
+
+## 0057 Voice history tools
+
+Status: accepted (2026-12-19).
+
+- `pinshuo voice-audio` lists, exports and clears recordings; an analysis script writes a review.
+
+## 0058 An utterances page in the records center
+
+Status: accepted (2026-12-19). An exception to the counts-only rule of 0050.
+
+- With the recording store mounted, the page lists utterance text and each engine's result and plays the audio.
+- These routes do not restrict addresses; access control is up to whoever deploys it.
+
+## 0059 Feeding records back into the vocabulary
+
+Status: proposed (2026-12-19). Nothing is implemented.
+
+## 0060 Voice post-processing
+
+Status: proposed (2026-12-19). Steps 0 and 1 are implemented, off by default; step 2 onwards is not.
+
+- The first stage is rules only: Chinese-English spacing, number forms and fillers at the ends of an utterance; on any error the raw text is used.
+
+## 0061 Lexicon sync between devices
+
+Status: proposed (2026-12-19). Phases 1 and 2 are implemented; nothing is wired to the Gateway.
+
+- Only the personal lexicon, off by default, merged with per-device counters and deletion markers.
+
+## 0062 Commit ledger and undo
+
+Status: accepted (2026-12-19). Phase 1 is merged, phase 2 is implemented but not yet accepted in real applications, phases 3 and 4 have not started.
+
+- The ledger lives in memory only, records nothing in sensitive fields, and deletes no text without a mismatch guard.
+
+## 0063 Double pinyin as its own input path
+
+Status: proposed (2026-12-19). Only the backend's partial-selection replay and readiness check exist; the engine feature, contract and routing do not.
+
+## 0064 Utterance lifecycle and hooks
+
+Status: accepted (2026-12-19). Steps 0 to 9 are implemented.
+
+- Each voice input has a named lifecycle with exactly one outcome; hooks are either inline ones that change text or taps that only watch.
+
+## 0066 Voice translation
+
+Status: proposed (2026-12-20). Items 3, 4, 11 and 12, and the data-leaves-the-machine part of item 8, are changed by 0068.
+
+- Translation is the last step before commit, off by default, with the direction chosen on the toolbar.
+- The local model in the original was removed; see 0068 and 0069 for what was done.
+
+## 0067 Image candidates
+
+Status: proposed (2026-12-20). The record's header says nothing is implemented, while its step log says parts are done in code and not yet tried in a real session.
+
+- Pictures from a local gallery appear as candidates; choosing one puts it on the clipboard and pastes it where possible. The `images` setting is off by default.
+
+## 0068 Voice translation through online services
+
+Status: accepted (2026-12-20).
+
+- The local translation model is removed; the Gateway calls Azure AI Translator or the free Google endpoint.
+- When it is on, the text to translate is sent to the chosen service.
+
+## 0069 Voice translation on the settings page
+
+Status: accepted (2026-12-20).
+
+- The switch, service, address, region and key can be set on the page; a missing file falls back to `gateway.toml`.
+
+## 0070 One id per recognition (`utterance_id`)
+
+Status: accepted (2026-12-20).
+
+- The Gateway makes an id on every press and the backend echoes it; a mismatched result is discarded.
+
+## 0071 Pinyin lifecycle
+
+Status: accepted (2026-12-21). Steps 0 to 4 are implemented; the settings page and lexicon tap are not.
+
+- One lifecycle per commit attempt, ending as settled, undone, cancelled, lost or failed.
+
+## 0072 Selectable pinyin fusion strategy, fixed order for shaping steps
+
+Status: accepted (2026-12-21). Steps 1 to 3 and the `weighted` strategy are implemented; offline scoring is partly done.
+
+- The user picks the strategy; lexicon, reranking, correction and truncation follow in a fixed order, with switches.
+
+## 0073 Colour themes are data
+
+Status: accepted (2026-12-22), implemented.
+
+- A theme is a JSON file: five built in, custom ones in `themes/` under the configuration directory, scanned while running.
+
+## 0074 macOS frontend
+
+Status: proposed (2026-12-22). The maintainer has confirmed items 4, 5 and 8.
+
+- One InputMethodKit process in Rust, pinyin first, with the Gateway and Wanxiang in containers.
+- Voice is covered by 0085; real-machine checks of the UI helper are not finished.
+
+## 0075 A theme library from the theme site
+
+Status: accepted (2026-12-22), implemented.
+
+- The client downloads the theme index published by `pinshuo-rime-themes`, searches it and installs from it.
+
+## 0076 A container-free minimal mode (Linux)
+
+Status: accepted (2026-12-22).
+
+- The `pinshuo-services` package runs the Gateway and Wanxiang as systemd user services, pinyin only; Windows and macOS still use containers.
+
+## 0077 A second Azure voice engine, `azurelive`
+
+Status: accepted (2026-12-25).
+
+- Connects to `gpt-live-transcribe` over the realtime WebSocket, with its own configuration, a reused connection and hot words sent as keywords.
+
+## 0078 Tap for continuous recording
+
+Status: accepted (2026-12-26). Item 4 is superseded by 0079 and item 8 is changed by 0081. Linux only.
+
+- A tap starts it, pauses split sentences that are committed one at a time, another tap ends it; hold to speak stays the default.
+
+## 0079 Silence timeout for continuous recording
+
+Status: accepted (2026-12-26).
+
+- The `voice-idle-timeout` setting, 30 seconds by default, with a countdown in the panel.
+
+## 0080 Separate engines for continuous recording
+
+Status: accepted (2026-12-26).
+
+- A second list, `speech-engines-continuous`; without it `speech-engines` applies.
+
+## 0081 More keys that end a continuous recording
+
+Status: accepted (2026-12-26). Linux only.
+
+- The `voice-stop-keys` setting, Return by default; a stop key is not passed to the application.
+
+## 0082 A marker file while recording
+
+Status: accepted (2026-12-27).
+
+- With retention on, an utterance being recorded has an empty `.recording` file in the store.
+
+## 0083 Choosing the microphone for voice input
+
+Status: accepted (2026-12-27).
+
+- The `audio-input-device` setting follows the system by default and falls back to it when the chosen device is missing.
+
+## 0084 tinyasr as an experimental backend
+
+Status: proposed (2026-12-27), on trial on the development machine.
+
+- An optional local voice engine, not built or started by default; its GPL part runs as a separate program.
+
+## 0085 Voice on macOS
+
+Status: proposed (2026-12-29). Not yet tried with a real microphone.
+
+- The input method process records and sends audio over the client protocol; a local SenseVoice container recognises it.
+
+## 0086 A Gateway on another machine of the home network
+
+Status: proposed (2026-12-29).
+
+- The frontend may connect to a private IPv4 address. The Gateway has no authentication and pinyin and audio cross the network unencrypted, so a firewall must allow only the fixed client address.

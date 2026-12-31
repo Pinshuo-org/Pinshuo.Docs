@@ -5,8 +5,12 @@ sidebar:
   order: 9
 ---
 
-import { RELEASES_URL, FULL_VERSION } from "../../../../site.config.mjs"
+import { RELEASES_URL, FULL_VERSION, MINI_RELEASES_URL, MINI_VERSION } from "../../../../site.config.mjs"
 
 Every Pinshuo version is on the <a href={RELEASES_URL}>releases page</a> of the project repository. The release notes are generated from the commit history by Conventional Commits, and the packages and `SHA256SUMS` are attached to the same release.
 
 The current official version is <strong>v{FULL_VERSION}</strong>. For how to download and install it, see [Download and Install](/en-US/download/).
+
+## Pinshuo mini
+
+Pinshuo mini is the pinyin-only edition. It is versioned separately, with its release notes and packages on the <a href={MINI_RELEASES_URL}>releases page</a> of its own repository. The current official version is <strong>v{MINI_VERSION}</strong>; to install it, see [Install Pinshuo mini](/en-US/mini-install/).
