@@ -13,6 +13,8 @@ Pinshuo draws three pieces of interface itself: the candidate card, the floating
 - **配色主题 (Colour theme):** 跟随系统 (follow the system) by default, or one of the five built-in themes: Dai (teal), Indigo, Amber, Rouge and Moss.
 - **明暗 (Light/dark):** follow the system, light, or dark. Every theme has a dark and a light version, so switching light/dark keeps the theme, and switching the theme keeps light/dark.
 
+The voice panel uses the same theme in the versions after 0.20.0: its background and text come from the theme, and the recording indicator uses the accent colour. On a light theme it darkens the status colours and the engine colours so they stay readable. In 0.20.0 and earlier the voice panel is always dark.
+
 To compare the built-in themes on the candidate card, switch between them in the <a href={`${DEMO_URL}/?tour=card-themes`}>online demo</a>.
 
 If none of the five suits you, write your own. A theme is one JSON file in the `themes` folder of the config directory.
@@ -131,7 +133,7 @@ When you delete the custom theme file that is in use, the candidate card goes ba
 ## Not possible yet
 
 - Only three colours per set; secondary text, borders and the other colours cannot be set on their own.
-- Themes do not set fonts, and the voice panel does not follow the theme.
+- Themes do not set fonts.
 - Rime skins or skins of other input methods cannot be imported.
 
 None of this is in the current scope. The design trade-offs are in decision record 0073 of the product repository (`docs/decisions/0073-configurable-themes.md`).

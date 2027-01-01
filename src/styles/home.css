@@ -675,7 +675,7 @@
 /* ---------------------------------------------------------------------------------------------------------------------------
    Preferred-answer demo. The two cards are drawn after the product's Qt Quick helper process (frontends/ui/qml/main.qml):
    same sizes in CSS pixels, same roles and alphas. The pinyin card takes its colours from the theme picker (the --pq-* and
-   --tone-* variables, set by demo-client.ts from theme.ts); the voice panel has a fixed dark palette, as in the product.
+   --tone-* variables, set by demo-client.ts from theme.ts); the voice panel here keeps a fixed dark palette (the product follows the theme).
    --------------------------------------------------------------------------------------------------------------------------- */
 .ph-demo {
   margin-top: 2.5rem;
