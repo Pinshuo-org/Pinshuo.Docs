@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1351" width="1480" height="1351" role="img" font-family="Inter, Noto Sans, Noto Sans CJK SC, sans-serif">
+<title>Pinshuo: sequence of one multi-engine voice input</title><desc>The user holds the voice key and the frontend sends SpeechPress to the Gateway, which presses every speech engine in parallel; by default each engine reads the microphone itself. While recording, the Gateway pushes state, level and drafts. After release it collects the results, waiting up to 4 more seconds after the first one. If the normalized texts agree it commits directly; otherwise it shows a choice card and picks the top-priority engine when the countdown ends.</desc>
+<defs><marker id="h-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#c2410c" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1d4ed8" stroke-width="1.8" stroke-linejoin="round"/></marker><marker id="h-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#4b5563" stroke-width="1.8" stroke-linejoin="round"/></marker></defs>
+<rect width="1480" height="1351" fill="#ffffff"/>
+<text x="60" y="48" font-size="30" font-weight="700" fill="#1f2937" text-anchor="start">Pinshuo: one multi-engine voice input</text>
+<text x="60" y="78" font-size="16" font-weight="400" fill="#4b5563" text-anchor="start">Multi-engine path (two or more entries in speech_engines in gateway.toml). With one engine there is no choice card.</text>
+<text x="60" y="100" font-size="14" font-weight="400" fill="#6b7280" text-anchor="start">Blue = user action    ·    Solid black = call    ·    Dashed = push or return</text>
+<rect x="52" y="118" width="196" height="58" rx="8" fill="#e9f2fe" stroke="#1d4ed8" stroke-width="2.2"/>
+<text x="150" y="142" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">User and application</text>
+<text x="150" y="162" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">types, speaks, reads</text>
+<rect x="352" y="118" width="196" height="58" rx="8" fill="#e9f2fe" stroke="#1d4ed8" stroke-width="2.2"/>
+<text x="450" y="142" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">UI helper</text>
+<text x="450" y="162" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">pinshuo-ui</text>
+<rect x="652" y="118" width="196" height="58" rx="8" fill="#e9f2fe" stroke="#1d4ed8" stroke-width="2.2"/>
+<text x="750" y="142" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">IME frontend</text>
+<text x="750" y="162" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">fcitx5 / IBus</text>
+<rect x="952" y="118" width="196" height="58" rx="8" fill="#e9f2fe" stroke="#1d4ed8" stroke-width="2.2"/>
+<text x="1050" y="142" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">Gateway</text>
+<text x="1050" y="162" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">container</text>
+<rect x="1240" y="126" width="196" height="58" rx="8" fill="#ffffff" stroke="#9ca3af" stroke-width="1.8"/>
+<rect x="1232" y="118" width="196" height="58" rx="8" fill="#e9f2fe" stroke="#1d4ed8" stroke-width="2.2"/>
+<text x="1330" y="142" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">Speech engines × N</text>
+<text x="1330" y="162" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle">asr-* adapter backends</text>
+<line x1="150" y1="176" x2="150" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="450" y1="176" x2="450" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="750" y1="176" x2="750" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="1050" y1="176" x2="1050" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/><line x1="1330" y1="176" x2="1330" y2="1255" stroke="#9ca3af" stroke-width="1.6" stroke-dasharray="6 6"/>
+<text x="24" y="219" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">① Press</text>
+<path d="M150 215 H750" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#h-blue)"/>
+<text x="450.0" y="207" font-size="14" font-weight="600" fill="#1d4ed8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">hold the voice key (default Right Alt)</text>
+<path d="M750 257 H1050" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="900.0" y="249" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechPress</text>
+<text x="900.0" y="274" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">with this press's engine preference</text>
+<path d="M1050 311 H1330" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="1190.0" y="303" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechPress × N in parallel</text>
+<text x="1190.0" y="328" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">by default each engine reads the mic</text>
+<line x1="24" y1="351" x2="1456" y2="351" stroke="#e5e7eb" stroke-width="1.4"/>
+<text x="24" y="369" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">② Recording</text>
+<path d="M1050 365 H750" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-ink)"/>
+<text x="900.0" y="357" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SessionEvents:LISTENING</text>
+<text x="900.0" y="382" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">speech_level · speech_lanes drafts</text>
+<path d="M750 419 H450" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="600.0" y="411" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Scene: speech panel</text>
+<text x="600.0" y="436" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">per-engine drafts · input level</text>
+<line x1="24" y1="459" x2="1456" y2="459" stroke="#e5e7eb" stroke-width="1.4"/>
+<text x="24" y="477" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">③ Release</text>
+<path d="M150 473 H750" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#h-blue)"/>
+<text x="450.0" y="465" font-size="14" font-weight="600" fill="#1d4ed8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">release the voice key</text>
+<path d="M750 515 H1050" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="900.0" y="507" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechRelease</text>
+<path d="M1050 557 H1330" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="1190.0" y="549" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechRelease × N</text>
+<text x="1190.0" y="574" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">then polls SpeechPoll</text>
+<path d="M1330 611 H1050" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-ink)"/>
+<text x="1190.0" y="603" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">final text per engine</text>
+<text x="1190.0" y="628" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechAck at once for each finished one</text>
+<line x1="24" y1="651" x2="1456" y2="651" stroke="#e5e7eb" stroke-width="1.4"/>
+<text x="24" y="679" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">④ Merge</text>
+<rect x="845" y="659" width="410" height="50" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="1050" y="680" font-size="13" font-weight="400" fill="#1f2937" text-anchor="middle">After the first result, wait up to 4 s for the rest</text>
+<text x="1050" y="699" font-size="13" font-weight="400" fill="#1f2937" text-anchor="middle">an engine with no result counts as failed</text>
+<rect x="845" y="721" width="410" height="32" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="1050" y="742" font-size="13" font-weight="400" fill="#1f2937" text-anchor="middle">Compare: punctuation, case, 他/她/它, digits, homophones</text>
+<line x1="24" y1="767" x2="1456" y2="767" stroke="#e5e7eb" stroke-width="1.4"/>
+<text x="24" y="803" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">⑤ Result</text>
+<text x="170" y="795" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">[one text after normalizing]</text>
+<path d="M1050 827 H750" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-ink)"/>
+<text x="900.0" y="819" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechFinal</text>
+<text x="900.0" y="844" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">original text of the top-priority engine</text>
+<path d="M750 881 H150" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="450.0" y="873" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">text committed</text>
+<line x1="100" y1="915" x2="1440" y2="915" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="8 6"/>
+<text x="170" y="939" font-size="13" font-weight="700" fill="#6b7280" text-anchor="start">[two or more different texts]</text>
+<path d="M1050 969 H750" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-ink)"/>
+<text x="900.0" y="961" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">speech_choice</text>
+<text x="900.0" y="986" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">texts · source engines · countdown</text>
+<path d="M750 1023 H450" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="600.0" y="1015" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Scene: choice card</text>
+<text x="600.0" y="1040" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">differences highlighted</text>
+<path d="M150 1077 H750" fill="none" stroke="#1d4ed8" stroke-width="2" marker-end="url(#h-blue)"/>
+<text x="450.0" y="1069" font-size="14" font-weight="600" fill="#1d4ed8" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">number / arrow keys</text>
+<path d="M750 1119 H1050" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="900.0" y="1111" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechChoose</text>
+<text x="900.0" y="1136" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">MOVE stops countdown · CONFIRM picks</text>
+<path d="M1050 1173 H750" fill="none" stroke="#1f2937" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-ink)"/>
+<text x="900.0" y="1165" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">SpeechFinal</text>
+<text x="900.0" y="1190" font-size="12" font-weight="400" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">on timeout: top-priority engine is picked</text>
+<path d="M750 1227 H150" fill="none" stroke="#1f2937" stroke-width="2" marker-end="url(#h-ink)"/>
+<text x="450.0" y="1219" font-size="14" font-weight="600" fill="#1f2937" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">text committed</text>
+<rect x="100" y="777" width="1340" height="478" rx="6" fill="none" stroke="#6b7280" stroke-width="1.6"/>
+<rect x="100" y="777" width="46" height="24" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="123" y="794" font-size="13" font-weight="700" fill="#1f2937" text-anchor="middle">alt</text>
+<text x="60" y="1291" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">Esc: SpeechCancel. The Gateway cancels on every engine still holding the session; nothing is committed.</text>
+<text x="60" y="1315" font-size="14" font-weight="400" fill="#4b5563" text-anchor="start">Recognized text stays in memory and is never logged.</text>
+</svg>
